@@ -93,7 +93,8 @@ function comHeadersSeguranca(resp, { api = false, caminho = "" } = {}) {
   r.headers.set("strict-transport-security", HSTS);
   for (const nome of [...r.headers.keys()]) if (nome.startsWith("access-control-")) r.headers.delete(nome);
   if (api) {
-    r.headers.set("content-type", "application/json; charset=utf-8");
+    // Única exceção ao JSON: a foto de parceiro, que só o painel pede (adminFotoParceiro).
+    if (!/^image\/(jpeg|webp)$/.test(r.headers.get("content-type") || "")) r.headers.set("content-type", "application/json; charset=utf-8");
     r.headers.set("x-content-type-options", "nosniff");
     r.headers.set("cache-control", "no-store");
     r.headers.set("content-security-policy", "default-src 'none'; frame-ancestors 'none'");

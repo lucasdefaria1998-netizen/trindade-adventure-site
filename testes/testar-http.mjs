@@ -322,7 +322,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const cartoes = [...doc.matchAll(/data-pousada="([^"]+)"/g)].map(m => m[1]);
   checar("#25 /pousadas: só as pousadas de parceiros.pousadasAtivas saem no HTML, no máximo 10", cartoes.every(s => ativas.includes(s)) && cartoes.length <= 10, cartoes.join());
   checar("#25 /pousadas: Casa de Madeira Trindade está ativa", ativas.includes("casa-de-madeira") && cartoes.includes("casa-de-madeira") && doc.includes("Casa de Madeira Trindade"));
-  checar("#25 /pousadas: aviso \"em breve\" só com a lista vazia", doc.includes("data-pousadas-vazio") === (cartoes.length === 0));
+  checar("#25 /pousadas: aviso \"em breve\" só com a lista vazia", /<div[^>]*data-pousadas-vazio/.test(doc) === (cartoes.length === 0));
   const xml = await (await pegar("/sitemap.xml")).text();
   checar("#25 sitemap tem 17 URLs, com /pousadas e /pescaria, sem /parceiro", (xml.match(/<loc>/g) || []).length === 17 && xml.includes("/pousadas</loc>") && xml.includes("/pescaria</loc>") && !xml.includes("/parceiro<"), (xml.match(/<loc>/g) || []).length);
   checar("#25 site-config com /pescaria e /pousadas, sem /passeios/fishing", "/pescaria" in SITE.paginas && "/pousadas" in SITE.paginas && !("/passeios/fishing" in SITE.paginas));
@@ -404,7 +404,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     const visiveis = secoes.filter(s => !s.oculta).map(s => s.nome);
     const esperada = c === "/nao-existe" ? "nao-encontrada" : SITE.paginas[c].secao;
     tabela.push([c, visiveis.join(",")]);
-    checar(`E13 ${c} → exatamente 1 seção visível, a da rota (${esperada})`, secoes.length === 12 && visiveis.length === 1 && visiveis[0] === esperada, JSON.stringify(visiveis));
+    checar(`E13 ${c} → exatamente 1 seção visível, a da rota (${esperada})`, secoes.length === 13 && visiveis.length === 1 && visiveis[0] === esperada, JSON.stringify(visiveis));
   }
   for (const plano of ["essencial", "adventure", "boat"]) {
     const doc = await (await pegar("/passeios/" + plano)).text();
@@ -635,7 +635,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const OFICIAL = "https://trindadeadventury.com.br";
   const ANTIGO = "trindade-adventure" + ".pages.dev"; // montado por concatenação para este arquivo não aparecer no rg do domínio antigo
   const locs = [...(await (await pegar("/sitemap.xml")).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
-  checar("E22 sitemap: 16 <loc>, todos começam com o domínio oficial", locs.length === 16 && locs.every(l => l.startsWith(OFICIAL + "/") || l === OFICIAL + "/"), locs.filter(l => !l.startsWith(OFICIAL)).join(","));
+  checar("E22 sitemap: 17 <loc>, todos começam com o domínio oficial", locs.length === 17 && locs.every(l => l.startsWith(OFICIAL + "/") || l === OFICIAL + "/"), locs.filter(l => !l.startsWith(OFICIAL)).join(","));
   const robots = await (await pegar("/robots.txt")).text();
   checar("E22 robots.txt: Sitemap oficial e Disallow /admin e /api/", robots.includes(`Sitemap: ${OFICIAL}/sitemap.xml`) && /Disallow: \/admin/.test(robots) && /Disallow: \/api\//.test(robots) && !robots.includes(ANTIGO));
   const dimJpg = rel => { const b = readFileSync(new URL("../site" + rel, import.meta.url)); let i = 2; while (i < b.length) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return null; };
@@ -703,7 +703,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     const doc = await (await pegar(c)).text();
     const hrefs = [...doc.matchAll(/href="([^"]*instagram\.com[^"]*)"/g)].map(m => m[1]);
     const proprios = hrefs.filter(h => !PARCEIROS.some(p => h.endsWith("/" + p)));
-    checar(`E21 ${c}: sem a conta antiga e todo link do Instagram da empresa é ${SOCIAL} (parceiros intactos)`, !temVelho(doc) && proprios.length > 0 && proprios.every(h => h === SOCIAL) && (c !== "/pousadas" || PARCEIROS.filter(p => p !== SITE.parceiros.restaurante.instagram).every(p => doc.includes("instagram.com/" + p))), hrefs.join(" | "));
+    checar(`E21 ${c}: sem a conta antiga e todo link do Instagram da empresa é ${SOCIAL} (parceiros intactos)`, !temVelho(doc) && proprios.length > 0 && proprios.every(h => h === SOCIAL) && (c !== "/pousadas" || PARCEIROS.every(p => doc.includes("instagram.com/" + p))), hrefs.join(" | "));
     for (const bloco of doc.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
       const j = JSON.parse(bloco[1]);
       if (j.sameAs) checar(`E21 ${c}: JSON-LD sameAs = [${SOCIAL}]`, JSON.stringify(j.sameAs) === JSON.stringify([SOCIAL]), JSON.stringify(j.sameAs));
@@ -762,7 +762,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const todas = ["/", ...[...(await (await pegar("/sitemap.xml")).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => new URL(m[1]).pathname)].filter((u, i, a) => a.indexOf(u) === i);
   let sujas = [];
   for (const u of todas) { const d = await (await pegar(u)).text(); if (/\bTODO\b|PREENCHER/.test(d)) sujas.push(u); }
-  checar(`E19 as ${todas.length} URLs do sitemap sem marcador TODO/PREENCHER`, todas.length === 16 && !sujas.length, sujas.join(","));
+  checar(`E19 as ${todas.length} URLs do sitemap sem marcador TODO/PREENCHER`, todas.length === 17 && !sujas.length, sujas.join(","));
 }
 
 
@@ -993,7 +993,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 
   // Links para as páginas próprias, no lugar das seções longas.
   const blocoLinks = doc.slice(pontos.links);
-  checar("E26 links: Praias e lugares, História, Pousadas parceiras, Adventure (sem Pescaria, removida)", ["/historia#titulo-lugares", "/historia", "/pousadas", "/passeios/adventure"].every(h => blocoLinks.includes(`href="${h}"`)) && !blocoLinks.includes('href="/pescaria"'));
+  checar("E26 links: Praias e lugares, História, Pousadas parceiras, Adventure e Pescaria (voltou em 17/11)", ["/historia#titulo-lugares", "/historia", "/pousadas", "/passeios/adventure"].every(h => blocoLinks.includes(`href="${h}"`)) && blocoLinks.includes('href="/pescaria"'));
 
   // "Cinco praias e três cachoeiras" foi para /historia, não apagado.
   const historiaDoc = await (await pegar("/historia")).text();

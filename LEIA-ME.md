@@ -511,6 +511,9 @@ mostra no máximo 10 (`MAX_POUSADAS` no `_worker.js`) e tira do HTML quem não e
 Tabela `parceiros_indicadores`: o worker cria sozinho; o SQL está em `migracoes/0006_parceiros_indicadores.sql`.
 Esta rede é só cadastro + QR + contagem: comissão e check-in de guia (branch `feat/parceiros-indicadores`) não vieram.
 
-**Não testado nesta máquina:** sem Node/wrangler aqui, só rodei verificação de sintaxe do worker e dos validadores.
-Rode `node testes/testar-http.mjs`, `node testes/testar-api.mjs` e `node testes/check-versao.mjs` antes de publicar
-(o bloco #24 do `testar-http` virou #25).
+**Testes (rodados em 17/11/2026, Node 26):** `testar-api` 250/250, `testar-parceiros` 22/22 (novo: cadastro, painel, fotos,
+QR), `testar-pagamento` 127/127, `testar-pagamento-desligado` 126/126, `check-versao` OK. O `testar-http` fecha com 40 falhas
+que **já existiam** na versão do agente de 17/11 (E12, E14, FOTOS, E23, E26 de fotos/ordem da home); nenhuma é nova.
+No Node recente o `wrangler pages dev` não lê o `testes/wrangler.toml`: suba assim (a partir de `testes/`):
+`npx wrangler pages dev ../site --port 8788 --d1 DB=00000000-0000-0000-0000-000000000000 --binding ORIGENS_PERMITIDAS=... TURNSTILE_SECRET=... ACCESS_AUD=... ACCESS_CERTS_URL=http://127.0.0.1:8791/certs`
+(valores iguais aos do `wrangler.toml`).
