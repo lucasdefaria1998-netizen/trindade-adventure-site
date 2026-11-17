@@ -243,8 +243,8 @@
      (defer) troca para "all". Sem JavaScript, o <noscript> carrega do jeito normal. Até a fonte
      carregar, o texto aparece na fonte do sistema, com métricas parecidas. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" media="print" data-async>
-<link rel="stylesheet" href="/estilo.min.css?v=20261117-24" media="print" data-async>
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261117-24"></noscript>
+<link rel="stylesheet" href="/estilo.min.css?v=20261117-25" media="print" data-async>
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261117-25"></noscript>
 <script src="/boot.js?v=20261116-p12" defer></script>
 <link rel="preload" as="image" href="/assets/otim/hero-cachadaco-retrato-480.webp" imagesrcset="/assets/otim/hero-cachadaco-retrato-480.webp 480w, /assets/otim/hero-cachadaco-retrato-640.webp 640w, /assets/otim/hero-cachadaco-retrato-840.webp 840w" imagesizes="100vw" media="(max-width: 640px)" fetchpriority="high">
 <link rel="preload" as="image" href="/assets/otim/hero-cachadaco-960.webp" imagesrcset="/assets/otim/hero-cachadaco-480.webp 480w, /assets/otim/hero-cachadaco-640.webp 640w, /assets/otim/hero-cachadaco-960.webp 960w, /assets/otim/hero-cachadaco-1280.webp 1280w, /assets/otim/hero-cachadaco-1600.webp 1600w" imagesizes="100vw" media="(min-width: 641px)" fetchpriority="high">
@@ -1491,7 +1491,7 @@
 </section>
 
 <!-- ======================= PESCARIA ======================= -->
-<!-- Voltou em 17/11/2026 SEM fotos (pedido do Lucas): só texto, preço e WhatsApp. -->
+<!-- Voltou em 17/11/2026 SEM fotos de pessoas (pedido do Lucas: quem aparece nas fotos antigas não autorizou). Só peixes, em fotos de domínio público (créditos em /creditos-das-fotos), e reserva pelo WhatsApp como antes. -->
 <section class="secao" id="pescaria" data-secao="pescaria" aria-labelledby="titulo-pescaria">
   <header class="pagina-cabeca pagina-cabeca-linha">
     <div>
@@ -1508,6 +1508,28 @@
     <p class="oferta-dica">Converse com a equipe para combinar a data e conhecer os detalhes do passeio.</p>
     <a class="btn btn-primario btn-largo" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre a Pescaria em Alto Mar, com guia experiente e valor fixo de R$ 500. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Consultar pescaria no WhatsApp</a>
   </div>
+
+  <section class="bloco peixes-costa" aria-labelledby="titulo-peixes">
+    <header class="cabeca">
+      <h2 id="titulo-peixes">Peixes da costa de Trindade</h2>
+      <p>Águas abertas, praias e costões fazem parte do cenário da pesca local. Conheça seis peixes documentados em estudos sobre a comunidade de Trindade e a região de Paraty.</p>
+    </header>
+    <div class="peixes-grid">
+      <article class="peixe-card"><img class="peixe-foto" src="/assets/peixe-cavala.jpg" width="720" height="161" alt="Cavala (Scomberomorus cavalla), foto ilustrativa" loading="lazy" decoding="async"><span class="peixe-habitat">Mar aberto</span><h3>Cavala</h3><i class="peixe-cientifico">Scomberomorus cavalla</i><p>Peixe de águas abertas, citado entre os mais consumidos pelos pescadores de Trindade, Praia do Sono e Ponta Negra.</p><a href="#fonte-pesca-diagnostico" data-fish-source="fonte-pesca-diagnostico">Referência</a></article>
+      <article class="peixe-card"><img class="peixe-foto" src="/assets/peixe-sororoca.jpg" width="720" height="191" alt="Sororoca (Scomberomorus brasiliensis), foto ilustrativa" loading="lazy" decoding="async"><span class="peixe-habitat">Águas costeiras</span><h3>Sororoca</h3><i class="peixe-cientifico">Scomberomorus brasiliensis</i><p>Tem corpo alongado e manchas amareladas nos flancos. Vive junto a ilhas, costões e praias; aparece nos registros pesqueiros de Trindade.</p><a href="#fonte-pesca-panorama" data-fish-source="fonte-pesca-panorama">Referência</a></article>
+      <article class="peixe-card"><span class="peixe-habitat">Corpo prateado</span><h3>Peixe-espada</h3><i class="peixe-cientifico">Trichiurus lepturus</i><p>O corpo comprido, achatado e brilhante lembra uma fita de prata. A espécie foi registrada nos desembarques da comunidade.</p><a href="#fonte-pesca-panorama" data-fish-source="fonte-pesca-panorama">Referência</a></article>
+      <article class="peixe-card"><img class="peixe-foto" src="/assets/peixe-tainha.jpg" width="720" height="228" alt="Tainha (Mugil), ilustração histórica" loading="lazy" decoding="async"><span class="peixe-habitat">Tradição caiçara</span><h3>Tainha</h3><i class="peixe-cientifico">Mugil spp.</i><p>Registrada na pesca local, faz parte da cultura pesqueira do litoral. A tainha Mugil liza utiliza estuários e lagoas costeiras durante seu crescimento.</p><a href="#fonte-pesca-tainha" data-fish-source="fonte-pesca-tainha">Referência</a></article>
+      <article class="peixe-card"><img class="peixe-foto" src="/assets/peixe-anchova.jpg" width="720" height="247" alt="Anchova (Pomatomus saltatrix), foto ilustrativa" loading="lazy" decoding="async"><span class="peixe-habitat">Registro local</span><h3>Anchova</h3><i class="peixe-cientifico">Pomatomus saltatrix</i><p>Também conhecida como enchova. Está entre os peixes identificados em desembarques de Trindade no estudo que comparou comunidades pesqueiras de Paraty.</p><a href="#fonte-pesca-estudo" data-fish-source="fonte-pesca-estudo">Referência</a></article>
+      <article class="peixe-card"><img class="peixe-foto" src="/assets/peixe-bonito.jpg" width="720" height="270" alt="Bonito-pintado (Euthynnus alletteratus), foto ilustrativa" loading="lazy" decoding="async"><span class="peixe-habitat">Registro local</span><h3>Bonito-pintado</h3><i class="peixe-cientifico">Euthynnus alletteratus</i><p>O bonito registrado no levantamento de Trindade pertence a esta espécie. Nomes populares podem designar peixes diferentes de uma região para outra.</p><a href="#fonte-pesca-estudo" data-fish-source="fonte-pesca-estudo">Referência</a></article>
+    </div>
+    <p class="nota-rodape">A presença varia com a época e as condições do mar; os registros não garantem captura em um passeio. As fotos dos peixes são ilustrativas, de bancos de imagens públicos (domínio público), e não mostram o passeio nem pessoas de Trindade — <a class="link-texto" href="/creditos-das-fotos#peixes">créditos</a>.</p>
+    <details class="fontes"><summary>Fontes e pesquisa sobre a região</summary><ul>
+      <li id="fonte-pesca-estudo"><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3824866/" target="_blank" rel="noopener">Pesquisa sobre desembarques em Trindade, Praia Grande e Tarituba (2013), tabela 4</a> — ocorrência local das espécies.</li>
+      <li id="fonte-pesca-diagnostico"><a href="https://www.gov.br/icmbio/pt-br/assuntos/biodiversidade/unidade-de-conservacao/unidades-de-biomas/marinho/lista-de-ucs/esec-de-tamoios/arquivos/IBIO_2009_Sntese_do_Diagnstico_Socioambiental_das_Comunidades_de_Pescadores_Artesanais_da_BIG.pdf" target="_blank" rel="noopener">Diagnóstico socioambiental da pesca artesanal na Baía da Ilha Grande (2009), disponível no ICMBio</a> — cavala e comunidades de Paraty.</li>
+      <li id="fonte-pesca-panorama"><a href="https://www.gov.br/mpa/pt-br/assuntos/pesca-amadora-e-esportiva/PANORAMAPESCAAMADORAEESPORTIVA_site2_compressed.pdf" target="_blank" rel="noopener">Ministério da Pesca e Aquicultura — Panorama da Pesca Amadora e Esportiva no Brasil</a> — características do peixe-espada e da sororoca.</li>
+      <li id="fonte-pesca-tainha"><a href="https://www.pesca.sp.gov.br/blog/ip-na-midia-16/como-criar-tainha-ii-7779" target="_blank" rel="noopener">Instituto de Pesca de São Paulo — biologia da tainha</a> — uso de estuários e lagoas costeiras.</li>
+    </ul><p>Pesquisa consultada em 24/09/2026. Os estudos locais são registros históricos da pesca, não uma medição da abundância atual.</p></details>
+  </section>
 </section>
 
 <!-- ======================= HISTÓRIA ======================= -->
@@ -1687,6 +1709,21 @@
     <p>Autor, licença e origem das fotos de terceiros usadas no site. As demais fotos são da equipe Trindade Adventure ou de parceiros.</p>
   </header>
   <article class="texto-legal">
+    <h2 id="peixes">Fotos de peixes em /pescaria (Wikimedia Commons)</h2>
+    <div class="tabela-wrap">
+      <table class="tabela-creditos">
+        <thead><tr><th>Foto</th><th>Autor</th><th>Licença</th><th>Origem</th></tr></thead>
+        <tbody>
+          <tr><td>Cavala (Scomberomorus cavalla)</td><td>U.S. Food and Drug Administration</td><td>Domínio público</td><td><a href="https://commons.wikimedia.org/wiki/File:Scomberomorus_cavalla_(FDA_080).jpg" target="_blank" rel="noopener">Wikimedia Commons</a></td></tr>
+          <tr><td>Sororoca (Scomberomorus brasiliensis)</td><td>Russ Pangratz</td><td>Domínio público</td><td><a href="https://commons.wikimedia.org/wiki/File:Scomberomorus_brasiliensis.jpg" target="_blank" rel="noopener">Wikimedia Commons</a></td></tr>
+          <tr><td>Bonito-pintado (Euthynnus alletteratus)</td><td>U.S. Food and Drug Administration</td><td>Domínio público</td><td><a href="https://commons.wikimedia.org/wiki/File:Euthynnus_alletteratus_(FDA_086).jpg" target="_blank" rel="noopener">Wikimedia Commons</a></td></tr>
+          <tr><td>Anchova (Pomatomus saltatrix)</td><td>NOAA / SEFSC Pascagoula Laboratory</td><td>Domínio público</td><td><a href="https://commons.wikimedia.org/wiki/File:Fish4397_-_Flickr_-_NOAA_Photo_Library.jpg" target="_blank" rel="noopener">Wikimedia Commons</a></td></tr>
+          <tr><td>Tainha (ilustração histórica)</td><td>H. L. Todd</td><td>Domínio público</td><td><a href="https://commons.wikimedia.org/wiki/File:FMIB_51051_White_Mullet.jpeg" target="_blank" rel="noopener">Wikimedia Commons</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Modificação: só corte das legendas e réguas do arquivo original, redimensionamento e conversão para JPEG. São fotos ilustrativas das espécies, não do passeio.</p>
+
     <h2>Fotos do Saco do Mamanguá (Wikimedia Commons)</h2>
     <div class="tabela-wrap">
       <table class="tabela-creditos">

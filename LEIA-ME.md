@@ -492,7 +492,7 @@ copie o cartão da Casa de Madeira Trindade (já ativa, `parceiros.pousadasAtiva
 os textos, as fotos e os contatos, e acrescente o slug em `pousadasAtivas`. Não precisa preencher todas. O servidor
 mostra no máximo 10 (`MAX_POUSADAS` no `_worker.js`) e tira do HTML quem não está na lista.
 
-**/pescaria voltou, sem fotos** (texto, R$ 500 e botão de WhatsApp). Está no menu, no rodapé e no sitemap.
+**/pescaria voltou, sem fotos de pessoas** (as antigas mostravam gente que não autorizou): texto, R$ 500, reserva pelo WhatsApp como antes e os 6 cartões "Peixes da costa" com fotos de peixes de domínio público (FDA, NOAA, Russ Pangratz, H. L. Todd; créditos em `/creditos-das-fotos#peixes`). Cartão do **peixe-espada ainda sem foto** (o Wikimedia limitou os downloads); para pôr: salvar `peixe-espada.jpg` em `assets/` (720 px) e acrescentar o `<img class="peixe-foto">` no cartão. Está no menu, no rodapé e no sitemap.
 `/passeios/fishing` continua redirecionando para `/passeios`. A galeria e as fotos da pesca continuam apagadas.
 
 **Parceiros por QR.**

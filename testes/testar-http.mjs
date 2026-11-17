@@ -314,7 +314,12 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const pe = await pegar("/pescaria"); const docPe = await pe.text();
   checar("#25 /pescaria → 200 com title/canonical próprios", pe.status === 200 && /<link rel="canonical" href="[^"]*\/pescaria">/.test(docPe) && /<title>Pescaria[^<]*<\/title>/.test(docPe), `${pe.status}`);
   const secPe = (docPe.match(/<section class="secao" id="pescaria"[\s\S]*?<\/section>/) || [""])[0];
-  checar("#25 /pescaria: texto, R$ 500 e WhatsApp, sem nenhuma <img> na seção", /R\$ 500/.test(secPe) && /wa\.me/.test(secPe) && !/<img/i.test(secPe) && !/fishingGallery|foto-pesca/.test(docPe));
+  const imgsPe = [...secPe.matchAll(/<img[^>]*src="([^"]+)"/gi)].map(m => m[1]);
+  checar("#25 /pescaria: R$ 500, WhatsApp e só fotos de peixe (/assets/peixe-*), nenhuma foto de pessoas", /R\$ 500/.test(secPe) && /wa\.me/.test(secPe) && imgsPe.length >= 5 && imgsPe.every(u => /^\/assets\/peixe-[a-z]+\.jpg$/.test(u)) && !/fishingGallery|foto-pesca/.test(docPe), imgsPe.join());
+  checar("#25 /pescaria: 6 cartões de peixes e fontes da pesquisa", (secPe.match(/class="peixe-card"/g) || []).length === 6 && secPe.includes("fonte-pesca-estudo"));
+  for (const u of imgsPe) { const r = await pegar(u); await r.arrayBuffer(); checar(`#25 ${u} existe (200, image/jpeg)`, r.status === 200 && /image\/jpeg/.test(r.headers.get("content-type") || ""), r.status); }
+  const cred = await (await pegar("/creditos-das-fotos")).text();
+  checar("#25 /creditos-das-fotos cita as fotos de peixes (FDA, NOAA, Russ Pangratz, H. L. Todd)", ["Food and Drug Administration", "NOAA", "Russ Pangratz", "H. L. Todd"].every(t => cred.includes(t)));
   const p = await pegar("/pousadas"); const doc = await p.text();
   checar("#25 /pousadas → 200 com title/canonical próprios", p.status === 200 && /<link rel="canonical" href="[^"]*\/pousadas">/.test(doc) && /<title>Pousadas parceiras[^<]*<\/title>/.test(doc), `${p.status}`);
   checar("#25 /pousadas explica o voucher (Adventure e Boat, R$ 60 por pessoa)", doc.includes("Como funciona o voucher") && /R\$ 60 por pessoa/.test(doc) && /Trindade Adventure e Trindade Boat/.test(doc));
