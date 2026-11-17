@@ -1,0 +1,72 @@
+"use strict";
+/* Cadastro de parceiro (página /parceiro, destino do QR do convite).
+   As fotos são reduzidas aqui (canvas → JPEG) para caberem no limite do servidor (330 mil caracteres cada). */
+(function () {
+  var form = document.getElementById("formParceiro");
+  if (!form) return;
+  var msg = document.getElementById("msgParceiro");
+  var botao = document.getElementById("enviarParceiro");
+  var convite = new URLSearchParams(location.search).get("c") || "";
+  var LIMITE = 330000;
+  var fotos = { foto1: "", foto2: "" };
+
+  function mostrar(texto, erro) { msg.textContent = texto || ""; msg.className = "parceiro-msg" + (erro ? " erro" : ""); }
+
+  function reduzir(arquivo) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(arquivo);
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var lados = [1000, 800, 640], qualidades = [0.8, 0.65, 0.5];
+        for (var i = 0; i < lados.length; i++) {
+          var esc = Math.min(1, lados[i] / Math.max(img.naturalWidth, img.naturalHeight));
+          var c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(img.naturalWidth * esc));
+          c.height = Math.max(1, Math.round(img.naturalHeight * esc));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          for (var j = 0; j < qualidades.length; j++) {
+            var d = c.toDataURL("image/jpeg", qualidades[j]);
+            if (d.length <= LIMITE) return resolve(d);
+          }
+        }
+        reject(new Error("grande"));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("invalida")); };
+      img.src = url;
+    });
+  }
+
+  ["foto1", "foto2"].forEach(function (nome, idx) {
+    form.elements[nome].addEventListener("change", function (e) {
+      var arq = e.target.files && e.target.files[0];
+      var previa = form.querySelector('[data-previa="' + (idx + 1) + '"]');
+      fotos[nome] = ""; previa.hidden = true;
+      if (!arq) return;
+      reduzir(arq).then(function (d) { fotos[nome] = d; previa.src = d; previa.hidden = false; mostrar(""); })
+        .catch(function () { e.target.value = ""; mostrar("Não consegui usar essa foto. Tente outra (JPEG, PNG ou WebP).", true); });
+    });
+  });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = form.elements;
+    if (!fotos.foto1 || !fotos.foto2) return mostrar("Envie as duas fotos do seu negócio.", true);
+    botao.disabled = true; mostrar("Enviando…");
+    fetch("/api/parceiros/cadastro", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        convite: convite, nome: f.nome.value, tipo: f.tipo.value, responsavel: f.responsavel.value,
+        whatsapp: f.whatsapp.value, instagram: f.instagram.value, descricao: f.descricao.value,
+        foto1: fotos.foto1, foto2: fotos.foto2
+      })
+    }).then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (x.j && x.j.ok) { form.hidden = true; document.getElementById("okParceiro").hidden = false; window.scrollTo(0, 0); return; }
+        mostrar((x.j && x.j.erro) || "Não foi possível enviar agora. Tente de novo em instantes.", true);
+        botao.disabled = false;
+      })
+      .catch(function () { mostrar("Sem conexão. Tente de novo.", true); botao.disabled = false; });
+  });
+})();

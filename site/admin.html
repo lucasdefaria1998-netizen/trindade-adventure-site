@@ -114,6 +114,7 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
     <button role="tab" data-aba="origem" aria-current="false">Origem</button>
     <button role="tab" data-aba="config" aria-current="false">Ajustes</button>
     <button role="tab" data-aba="aceites" aria-current="false">Aceites</button>
+    <button role="tab" data-aba="parceiros" aria-current="false">Parceiros</button>
   </nav>
 
   <section class="painel" id="painel-hoje">
@@ -153,6 +154,24 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
       <h3>Aceites dos Termos do Passeio</h3>
       <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Somente leitura. O IP e o navegador ficam no banco e não aparecem aqui. Retenção: 5 anos.</p>
       <div class="scroll-x"><table id="tabelaAceites"></table></div>
+    </div>
+  </section>
+
+  <section class="painel" id="painel-parceiros" hidden>
+    <div class="card">
+      <h3>QR do convite (para a empresa parceira se cadastrar)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Quem ler este QR abre o cadastro (nome, dados e 2 fotos). O cadastro cai aqui embaixo como <b>pendente</b>, já com o QR de indicação dela para imprimir. Se você configurou a variável <code>CONVITE_PARCEIRO</code> no Cloudflare, digite o mesmo valor abaixo; senão, deixe em branco.</p>
+      <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <input id="pConvite" type="text" placeholder="convite (opcional)" style="max-width:220px">
+        <div id="pQrConvite" style="width:140px;height:140px"></div>
+        <button class="btn sm" id="pImprimirConvite">Imprimir QR do convite</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin-top:8px" id="pLinkConvite"></p>
+    </div>
+    <div class="card">
+      <h3>Parceiros cadastrados</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Aprove para ativar o QR de indicação (quem lê vai para o site e a reserva entra em <b>Origem</b> como <code>link:parceiro-código</code>). Recusado = o QR deixa de contar. Escaneamentos = quantas vezes o QR foi lido.</p>
+      <div id="listaParceiros"></div>
     </div>
   </section>
 
@@ -207,6 +226,7 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
   </div>
 </dialog>
 
+<script src="/vendor/qrcode-generator-0.14.0.js"></script>
 <script>
 "use strict";
 const API = "/api/admin";
@@ -242,6 +262,7 @@ $$(".abas button").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.aba === "origem") carregarOrigem();
   if (b.dataset.aba === "config") carregarConfig();
   if (b.dataset.aba === "aceites") carregarAceites();
+  if (b.dataset.aba === "parceiros") carregarParceiros();
 }));
 
 /* ------- HOJE + AGENDA ------- */
@@ -411,6 +432,64 @@ async function carregarAceites() {
       "</td><td>" + esc(nomePlano(a.plano)) + "</td><td>" + esc(a.termo_versao) + "</td><td style=\"font-family:var(--mono);font-size:11px\">" +
       esc(a.termo_hash) + "</td><td>" + (a.consentiu_whatsapp ? "autorizou" : "não autorizou") + "</td></tr>").join("") + "</tbody>";
 }
+
+/* ------- PARCEIROS ------- */
+function qrSvg(texto, celula) {
+  const q = qrcode(0, "M");
+  q.addData(texto);
+  q.make();
+  return q.createSvgTag(celula || 4, 2);
+}
+function imprimirQr(titulo, sub, texto) {
+  const w = window.open("", "_blank");
+  if (!w) return aviso("O navegador bloqueou a janela de impressão. Permita pop-ups para este painel.", true);
+  w.document.write('<!doctype html><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>body{font-family:system-ui,sans-serif;text-align:center;margin:40px}svg{width:320px;height:320px}h1{font-size:26px;margin:0 0 4px}p{color:#444;margin:4px 0}</style>' +
+    "<h1>" + esc(titulo) + "</h1><p>" + esc(sub) + "</p>" + qrSvg(texto, 8) + "<p>" + esc(texto) + "</p><script>window.onload=function(){window.print()}<\/script>");
+  w.document.close();
+}
+function atualizarConvite() {
+  const c = $("#pConvite").value.trim();
+  const url = location.origin + "/parceiro" + (c ? "?c=" + encodeURIComponent(c) : "");
+  $("#pQrConvite").innerHTML = qrSvg(url, 3);
+  $("#pLinkConvite").textContent = url;
+  return url;
+}
+$("#pConvite").addEventListener("input", atualizarConvite);
+$("#pImprimirConvite").addEventListener("click", () => imprimirQr("Seja parceiro da Trindade Adventure", "Aponte a câmera para se cadastrar", atualizarConvite()));
+
+const URL_PARCEIRO = codigo => location.origin + "/p/" + codigo;
+async function carregarParceiros() {
+  atualizarConvite();
+  let d;
+  try { d = await api("/parceiros"); } catch (e) { return aviso("Erro: " + e.message, true); }
+  const L = $("#listaParceiros");
+  if (!d.parceiros.length) { L.innerHTML = '<p class="vazio">Nenhum parceiro cadastrado ainda.</p>'; return; }
+  L.innerHTML = d.parceiros.map(p =>
+    '<div class="card" style="display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start">' +
+      '<div><div style="width:120px;height:120px">' + qrSvg(URL_PARCEIRO(p.codigo), 3) + "</div>" +
+        '<button class="btn sm" data-imprimir="' + esc(p.codigo) + '" data-nome="' + esc(p.nome) + '" style="margin-top:6px">Imprimir QR</button></div>' +
+      "<div><b>" + esc(p.nome) + "</b> · " + esc(p.tipo) + ' <span class="pill ' + (p.status === "ativo" ? "confirmada" : "pendente") + '">' + esc(p.status) + "</span>" +
+        "<div>Responsável: " + esc(p.responsavel) + " · " + esc(p.whatsapp) + (p.instagram ? " · @" + esc(p.instagram) : "") + "</div>" +
+        (p.descricao ? "<div>" + esc(p.descricao) + "</div>" : "") +
+        '<div style="font-size:12px;color:var(--muted)">código ' + esc(p.codigo) + " · " + Number(p.escaneamentos) + " escaneamentos · cadastro " + esc(String(p.criado_em).slice(0, 10)) + "</div>" +
+        '<div style="display:flex;gap:8px;margin-top:8px"><img alt="Foto 1 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/1" style="width:140px;height:105px;object-fit:cover;border-radius:8px">' +
+        '<img alt="Foto 2 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/2" style="width:140px;height:105px;object-fit:cover;border-radius:8px"></div></div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px">' +
+        (p.status !== "ativo" ? '<button class="btn primary sm" data-status="ativo" data-id="' + Number(p.id) + '">Aprovar</button>' : "") +
+        (p.status !== "recusado" ? '<button class="btn sm" data-status="recusado" data-id="' + Number(p.id) + '">Recusar</button>' : "") +
+        (p.status !== "pendente" ? '<button class="btn sm" data-status="pendente" data-id="' + Number(p.id) + '">Voltar a pendente</button>' : "") +
+      "</div></div>").join("");
+}
+$("#listaParceiros").addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.imprimir) return imprimirQr(b.dataset.nome, "Indicação de parceiro Trindade Adventure", URL_PARCEIRO(b.dataset.imprimir));
+  if (b.dataset.status) {
+    try { await api("/parceiros/" + b.dataset.id, { method: "PATCH", body: JSON.stringify({ status: b.dataset.status }) }); }
+    catch (err) { return aviso("Erro: " + err.message, true); }
+    carregarParceiros();
+  }
+});
 
 /* ------- ORIGEM ------- */
 async function carregarOrigem() {

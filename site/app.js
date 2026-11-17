@@ -415,7 +415,6 @@ const normalizarCaminho = c => (c.length > 1 ? c.replace(/\/+$/, "") : c) || "/"
 // Endereços que mudaram de lugar (o servidor responde 301; aqui vale para a navegação sem recarregar
 // e para links antigos com "#/"). Mesma tabela do _worker.js (REDIRECIONAMENTOS).
 const REDIRECIONAMENTOS = {
-  "/pescaria": "/passeios",
   "/passeios/fishing": "/passeios",
   "/voo-de-parapente": "/passeios",
 };

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seja parceiro | Trindade Adventure</title>
+<meta name="description" content="Cadastro de empresas parceiras da Trindade Adventure.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo.min.css?v=20261117-24">
+<link rel="stylesheet" href="/parceiro.css?v=20261117-qr">
+</head>
+<body class="parceiro-body">
+<main class="parceiro-pagina">
+  <header class="parceiro-topo">
+    <a class="parceiro-marca" href="/">Trindade Adventure</a>
+    <h1>Seja nosso parceiro</h1>
+    <p>Preencha os dados do seu negócio e envie duas fotos. Quando a parceria for confirmada, a equipe te entrega o seu QR Code de indicação.</p>
+  </header>
+
+  <form class="parceiro-form" id="formParceiro" novalidate>
+    <label>Nome do negócio
+      <input name="nome" type="text" maxlength="80" autocomplete="organization" required>
+    </label>
+    <label>Tipo de negócio
+      <select name="tipo" required>
+        <option value="">Escolha…</option>
+        <option>Pousada</option>
+        <option>Restaurante</option>
+        <option>Estacionamento</option>
+        <option>Comércio</option>
+        <option>Guia / agência</option>
+        <option>Outro</option>
+      </select>
+    </label>
+    <label>Nome do responsável
+      <input name="responsavel" type="text" maxlength="80" autocomplete="name" required>
+    </label>
+    <label>WhatsApp (com DDD)
+      <input name="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="(24) 99999-9999" required>
+    </label>
+    <label>Instagram <span class="opcional">(opcional, só o usuário)</span>
+      <input name="instagram" type="text" maxlength="31" autocapitalize="none" placeholder="minhapousada">
+    </label>
+    <label>Fale um pouco do seu negócio <span class="opcional">(opcional)</span>
+      <textarea name="descricao" rows="3" maxlength="400"></textarea>
+    </label>
+
+    <fieldset class="parceiro-fotos">
+      <legend>Duas fotos do seu negócio</legend>
+      <label class="parceiro-foto">Foto 1
+        <input name="foto1" type="file" accept="image/jpeg,image/png,image/webp" required>
+        <img alt="" hidden data-previa="1">
+      </label>
+      <label class="parceiro-foto">Foto 2
+        <input name="foto2" type="file" accept="image/jpeg,image/png,image/webp" required>
+        <img alt="" hidden data-previa="2">
+      </label>
+    </fieldset>
+
+    <p class="parceiro-msg" id="msgParceiro" role="status" aria-live="polite"></p>
+    <button class="btn btn-primario btn-largo" type="submit" id="enviarParceiro">Enviar cadastro</button>
+  </form>
+
+  <section class="parceiro-ok" id="okParceiro" hidden>
+    <h2>Cadastro enviado!</h2>
+    <p>Recebemos os dados do seu negócio. A equipe da Trindade Adventure vai chamar você no WhatsApp para confirmar a parceria e entregar o seu QR Code.</p>
+    <a class="btn btn-secundario" href="/">Voltar ao site</a>
+  </section>
+</main>
+<script src="/parceiro.js?v=20261117-qr" defer></script>
+</body>
+</html>

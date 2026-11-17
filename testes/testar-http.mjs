@@ -300,45 +300,48 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 }
 
 
-// ---------- #24 (17/11/2026) — pescaria fora do site, /pousadas de volta, restaurante fictício ----------
+// ---------- #25 (17/11/2026) — pescaria volta SEM fotos, /pousadas com Casa de Madeira (até 10), restaurante fora, parceiros por QR ----------
 {
-  for (const [caminho, esperado] of [["/pescaria", "/passeios"], ["/pescaria/", "/passeios"], ["/pescaria?x=1", "/passeios?x=1"], ["/passeios/fishing", "/passeios"], ["/passeios/fishing/?a=1&b=2", "/passeios?a=1&b=2"]]) {
+  for (const [caminho, esperado] of [["/passeios/fishing", "/passeios"], ["/passeios/fishing/?a=1&b=2", "/passeios?a=1&b=2"]]) {
     const r = await pegar(caminho); await r.arrayBuffer();
     const loc = r.headers.get("location") || "";
-    checar(`#24 ${caminho} → 301 para ${esperado} (um salto só)`, r.status === 301 && new URL(loc, BASE).pathname + new URL(loc, BASE).search === esperado, `${r.status} ${loc}`);
+    checar(`#25 ${caminho} → 301 para ${esperado} (um salto só)`, r.status === 301 && new URL(loc, BASE).pathname + new URL(loc, BASE).search === esperado, `${r.status} ${loc}`);
   }
-  const head = await fetch(BASE + "/pescaria", { method: "HEAD", redirect: "manual" });
-  checar("#24 HEAD /pescaria → 301", head.status === 301, head.status);
-  for (const f of ["/pescaria-galeria.js", "/assets/foto-pesca-peixe-480.webp", "/assets/otim/restaurante-hymbe-1-recorte-480.webp"]) {
+  for (const f of ["/pescaria-galeria.js", "/assets/foto-pesca-peixe-480.webp", "/assets/pousada-hymbe-1-480.webp"]) {
     const r = await pegar(f); await r.arrayBuffer();
-    checar(`#24 ${f} foi apagado (404)`, r.status === 404, r.status);
+    checar(`#25 ${f} não existe (404)`, r.status === 404, r.status);
   }
+  const pe = await pegar("/pescaria"); const docPe = await pe.text();
+  checar("#25 /pescaria → 200 com title/canonical próprios", pe.status === 200 && /<link rel="canonical" href="[^"]*\/pescaria">/.test(docPe) && /<title>Pescaria[^<]*<\/title>/.test(docPe), `${pe.status}`);
+  const secPe = (docPe.match(/<section class="secao" id="pescaria"[\s\S]*?<\/section>/) || [""])[0];
+  checar("#25 /pescaria: texto, R$ 500 e WhatsApp, sem nenhuma <img> na seção", /R\$ 500/.test(secPe) && /wa\.me/.test(secPe) && !/<img/i.test(secPe) && !/fishingGallery|foto-pesca/.test(docPe));
   const p = await pegar("/pousadas"); const doc = await p.text();
-  checar("#24 /pousadas → 200 com title/canonical próprios", p.status === 200 && /<link rel="canonical" href="[^"]*\/pousadas">/.test(doc) && /<title>Pousadas parceiras[^<]*<\/title>/.test(doc), `${p.status}`);
-  checar("#24 /pousadas explica o voucher (Adventure e Boat, R$ 60 por pessoa)", doc.includes("Como funciona o voucher") && /R\$ 60 por pessoa/.test(doc) && /Trindade Adventure e Trindade Boat/.test(doc));
+  checar("#25 /pousadas → 200 com title/canonical próprios", p.status === 200 && /<link rel="canonical" href="[^"]*\/pousadas">/.test(doc) && /<title>Pousadas parceiras[^<]*<\/title>/.test(doc), `${p.status}`);
+  checar("#25 /pousadas explica o voucher (Adventure e Boat, R$ 60 por pessoa)", doc.includes("Como funciona o voucher") && /R\$ 60 por pessoa/.test(doc) && /Trindade Adventure e Trindade Boat/.test(doc));
   const ativas = SITE.parceiros.pousadasAtivas;
   const cartoes = [...doc.matchAll(/data-pousada="([^"]+)"/g)].map(m => m[1]);
-  checar("#24 /pousadas: só as pousadas de parceiros.pousadasAtivas saem no HTML (as outras nem escondidas)", cartoes.every(s => ativas.includes(s)) && (ativas.length > 0 || !doc.includes("demadeiratrindade")), cartoes.join());
-  checar("#24 /pousadas: aviso \"em breve\" só com a lista vazia", doc.includes("data-pousadas-vazio") === (cartoes.length === 0));
+  checar("#25 /pousadas: só as pousadas de parceiros.pousadasAtivas saem no HTML, no máximo 10", cartoes.every(s => ativas.includes(s)) && cartoes.length <= 10, cartoes.join());
+  checar("#25 /pousadas: Casa de Madeira Trindade está ativa", ativas.includes("casa-de-madeira") && cartoes.includes("casa-de-madeira") && doc.includes("Casa de Madeira Trindade"));
+  checar("#25 /pousadas: aviso \"em breve\" só com a lista vazia", doc.includes("data-pousadas-vazio") === (cartoes.length === 0));
   const xml = await (await pegar("/sitemap.xml")).text();
-  checar("#24 sitemap tem 16 URLs, com /pousadas e sem pescaria/fishing", (xml.match(/<loc>/g) || []).length === 16 && xml.includes("/pousadas</loc>") && !/pescaria|fishing/.test(xml), (xml.match(/<loc>/g) || []).length);
-  checar("#24 site-config sem /pescaria nem /passeios/fishing, com /pousadas", !("/pescaria" in SITE.paginas) && !("/passeios/fishing" in SITE.paginas) && "/pousadas" in SITE.paginas);
+  checar("#25 sitemap tem 17 URLs, com /pousadas e /pescaria, sem /parceiro", (xml.match(/<loc>/g) || []).length === 17 && xml.includes("/pousadas</loc>") && xml.includes("/pescaria</loc>") && !xml.includes("/parceiro<"), (xml.match(/<loc>/g) || []).length);
+  checar("#25 site-config com /pescaria e /pousadas, sem /passeios/fishing", "/pescaria" in SITE.paginas && "/pousadas" in SITE.paginas && !("/passeios/fishing" in SITE.paginas));
 
-  // Nenhuma página servida fala de pescaria nem do restaurante antigo (a Pousada Hymbé é outra coisa e já está fora).
-  const nome = SITE.parceiros.restaurante.nome;
+  // O restaurante do almoço (e o Hymbé) saiu do site: nenhuma página fala dele.
   for (const c of [...Object.keys(SITE.paginas), "/nao-existe"]) {
     const d = await (await pegar(c)).text();
-    checar(`#24 ${c}: sem pescaria, fishing nem restaurante Hymbé`, !/pescaria|fishing|fishingGallery|foto-pesca/i.test(d) && !/restaurante[ -]hymb|hymberestaurante/i.test(d), (d.match(/.{0,50}(pescaria|fishing|restaurante[ -]hymb|hymberestaurante).{0,50}/i) || [""])[0]);
+    checar(`#25 ${c}: sem restaurante nem Hymbé`, !/data-restaurante|Restaurante Exemplo|hymb[eé]/i.test(d), (d.match(/.{0,50}(data-restaurante|Restaurante Exemplo|hymb[eé]).{0,50}/i) || [""])[0]);
   }
   const passeios = await (await pegar("/passeios")).text();
-  checar(`#24 /passeios: o restaurante do almoço é o do site-config (${nome}), escrito pelo servidor`, passeios.includes(`>${nome}</span>, na praia`) && !passeios.includes("data-restaurante-nome"), "");
-  checar("#24 /passeios: nome provisório marcado como tal e sem link de Instagram com usuário vazio", SITE.parceiros.restaurante.provisorio === true ? passeios.includes(">Nome provisório</span>") : !passeios.includes("Nome provisório"));
-  checar("#24 /passeios: sem link de Instagram do restaurante enquanto o usuário está vazio", SITE.parceiros.restaurante.instagram ? passeios.includes("instagram.com/" + SITE.parceiros.restaurante.instagram) : !passeios.includes("data-restaurante-instagram") && !passeios.includes('href="https://instagram.com/"'));
-  checar("#24 /passeios: os dois avisos do voucher citam as pousadas parceiras", (passeios.match(/<a class="link-texto" href="\/pousadas">pousadas parceiras<\/a>/g) || []).length >= 2);
-  const termos = await (await pegar("/termos-do-passeio")).text();
-  checar("#24 termos: voucher vale no restaurante ou nas pousadas parceiras; §11 sem Fishing", termos.includes(`almoço no <span>${nome}</span>, na praia, ou nas <a href="/pousadas">pousadas parceiras</a>`) && !/Fishing/.test(termos));
+  checar("#25 /passeios: voucher cita o almoço na praia e as pousadas parceiras", passeios.includes("almoço, na praia, ou nas") && (passeios.match(/<a class="link-texto" href="\/pousadas">pousadas parceiras<\/a>/g) || []).length >= 2);
   const home = await (await pegar("/")).text();
-  checar("#24 menu e rodapé com Pousadas parceiras, sem Pescaria", home.includes('<a href="/pousadas" data-rota="pousadas">Pousadas</a>') && home.includes('<li><a href="/pousadas">Pousadas parceiras</a></li>') && !home.includes('href="/pescaria"'));
+  checar("#25 menu e rodapé com Pescaria e Pousadas parceiras", home.includes('<a href="/pescaria" data-rota="pescaria">Pescaria</a>') && home.includes('<a href="/pousadas" data-rota="pousadas">Pousadas</a>') && home.includes('<li><a href="/pousadas">Pousadas parceiras</a></li>'));
+
+  // Parceiros por QR: página de cadastro avulsa e QR de indicação.
+  const pa = await pegar("/parceiro"); const docPa = await pa.text();
+  checar("#25 /parceiro → 200, noindex, formulário com 2 fotos", pa.status === 200 && /noindex/i.test(pa.headers.get("x-robots-tag") || "") && docPa.includes('name="foto1"') && docPa.includes('name="foto2"'), pa.status);
+  const qr = await fetch(BASE + "/p/aaaaaaaa", { redirect: "manual" }); await qr.arrayBuffer();
+  checar("#25 /p/<código> desconhecido → 302 para a home, sem fonte", qr.status === 302 && new URL(qr.headers.get("location") || "", BASE).pathname === "/" && !(qr.headers.get("location") || "").includes("fonte"), `${qr.status} ${qr.headers.get("location")}`);
 }
 
 
@@ -690,7 +693,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const VELHO = "trindadeadventure" + "rj"; // conta que não é do Lucas; montada por concatenação para este arquivo não a citar
   const temVelho = txt => txt.toLowerCase().includes(VELHO);
   // Perfis de parceiros que aparecem no HTML servido: as pousadas ativas (o restaurante do almoço é fictício e sem Instagram desde 17/11, #24).
-  const PARCEIROS = [...(SITE.parceiros.restaurante.instagram ? [SITE.parceiros.restaurante.instagram] : []), ...(SITE.parceiros.pousadasAtivas.includes("casa-de-madeira") ? ["demadeiratrindade"] : [])];
+  const PARCEIROS = [...[], ...(SITE.parceiros.pousadasAtivas.includes("casa-de-madeira") ? ["demadeiratrindade"] : [])];
   let achados = "";
   try { achados = execFileSync("git", ["-C", raiz, "grep", "-n", "-i", VELHO], { encoding: "utf8" }); } catch (e) { achados = e.stdout || ""; }
   checar("E21 nenhum arquivo versionado cita a conta antiga do Instagram (git grep vazio)", achados.trim() === "", achados.trim().slice(0, 200));
@@ -996,7 +999,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const historiaDoc = await (await pegar("/historia")).text();
   checar("E26 \"Cinco praias e três cachoeiras\" mudou para /historia (não foi apagado)", historiaDoc.includes("Cinco praias e três cachoeiras") && historiaDoc.includes("Praia do Cepilho") && historiaDoc.includes('id="titulo-lugares"'));
 
-  checar("E26 site-config: paginas com 17 entradas (sem pescaria/voo-de-parapente, com pousadas, city-tour-paraty e creditos-das-fotos)", Object.keys(SITE.paginas).length === 17, Object.keys(SITE.paginas).length);
+  checar("E26 site-config: paginas com 18 entradas (com pescaria e pousadas, sem voo-de-parapente, city-tour-paraty e creditos-das-fotos)", Object.keys(SITE.paginas).length === 18, Object.keys(SITE.paginas).length);
 
   checar("E26 sem style= inline na home nova", !docHome.includes("style="));
   checar("E26 sem marcador de pendência na home nova", !/PREENCHER|TODO|\[[A-ZÇÃÕÉ ]{3,}\]/.test(docHome));

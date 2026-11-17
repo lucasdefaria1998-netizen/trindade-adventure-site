@@ -210,6 +210,7 @@ const ORIGENS_PADRAO = ["https://trindadeadventury.com.br", "https://trindade-ad
 const ROTAS_PUBLICAS = {
   "/api/reservas": { tipos: ["application/json"], maxBytes: 8 * 1024, limite: { max: 5, janelaS: 600 }, turnstile: true },
   "/api/reservas/cancelar": { tipos: ["application/json"], maxBytes: 4 * 1024, limite: { max: 5, janelaS: 600 }, turnstile: true },
+  "/api/parceiros/cadastro": { tipos: ["application/json"], maxBytes: 780 * 1024, limite: { max: 3, janelaS: 600 } },
   "/api/eventos": { tipos: ["application/json"], maxBytes: 2 * 1024, limite: { max: 60, janelaS: 60 } },
   // Relatórios de violação da CSP. O navegador manda sem cookie e, conforme a versão, sem Origin; o corpo do
   // formato "reports+json" é uma lista. Por isso aceitaLista/origemOpcional — o resto do portão vale igual.
@@ -391,7 +392,6 @@ async function verificarTurnstile(token, ip, env, buscar = fetch) {
 // /pousadas voltou como página própria). O app.js tem a mesma tabela (REDIRECIONAMENTOS) para a navegação sem
 // recarregar e para os links antigos com "#/".
 const REDIRECIONAMENTOS = Object.assign(Object.create(null), {
-  "/pescaria": "/passeios",
   "/passeios/fishing": "/passeios",
   "/voo-de-parapente": "/passeios",
 });
@@ -410,6 +410,19 @@ async function servirSite(request, env, url) {
   }
 
   if (metodo !== "GET" && metodo !== "HEAD") return env.ASSETS.fetch(request);
+
+  // QR do parceiro (/p/<código>): conta a leitura e manda para a home com a fonte do parceiro.
+  const qr = /^\/p\/([a-z2-7]{8})\/?$/.exec(p);
+  if (qr) return irParaParceiro(env, url, qr[1]);
+
+  // Cadastro de parceiro (página avulsa, fora do menu e do sitemap, noindex): é o destino do QR do convite.
+  if (p === "/parceiro" || p === "/parceiro/") {
+    const r = await env.ASSETS.fetch(request);
+    const h = comHeadersSeguranca(r, { caminho: p });
+    h.headers.set("x-robots-tag", "noindex, nofollow");
+    h.headers.set("cache-control", "no-store");
+    return h;
+  }
 
   // Endereços que mudaram de lugar: 301 permanente, mantendo a query string. Vale com ou sem
   // barra no fim (um salto só, sem passar pelo endereço sem barra).
@@ -796,33 +809,19 @@ function aplicarMetadados(resposta, m, naoEncontrada, env, rota) {
   return rw.transform(resposta);
 }
 
-/* Parceiros do voucher (#24), lidos de site-config → parceiros:
-   - [data-restaurante-nome]: recebe restaurante.nome (texto, escapado). Sem nome, fica o do index.html.
-   - [data-restaurante-provisorio] (selo "Nome provisório"): só fica com restaurante.provisorio === true.
-   - [data-restaurante-instagram]: com um usuário válido em restaurante.instagram, vira o link do perfil;
-     sem usuário, sai do HTML (não fica link para perfil nenhum).
+/* Pousadas do voucher (#24), lidas de site-config → parceiros:
    - [data-pousada="slug"]: só fica se o slug estiver em pousadasAtivas — quem não autorizou por escrito
-     não vai nem escondido no HTML. [data-pousadas-vazio] (aviso "em breve") sai quando há alguma ativa. */
+     não vai nem escondido no HTML. [data-pousadas-vazio] (aviso "em breve") sai quando há alguma ativa.
+   (O restaurante do almoço saiu do site em 17/11/2026.) */
+const MAX_POUSADAS = 10;
 function reescreverParceiros(rw, parceiros) {
   const p = parceiros && typeof parceiros === "object" ? parceiros : {};
-  const r = p.restaurante && typeof p.restaurante === "object" ? p.restaurante : {};
-  const nome = typeof r.nome === "string" ? r.nome.trim().slice(0, 80) : "";
-  const insta = typeof r.instagram === "string" && /^[A-Za-z0-9._]{1,30}$/.test(r.instagram.trim()) ? r.instagram.trim() : "";
   const ativas = new Set(Array.isArray(p.pousadasAtivas) ? p.pousadasAtivas.filter(s => typeof s === "string") : []);
-  if (nome) rw = rw.on("[data-restaurante-nome]", { element(el) { el.setInnerContent(nome); el.removeAttribute("data-restaurante-nome"); } });
-  rw = rw.on("[data-restaurante-provisorio]", { element(el) {
-    if (r.provisorio === true) el.removeAttribute("data-restaurante-provisorio"); else el.remove();
-  } });
-  rw = rw.on("[data-restaurante-instagram]", { element(el) {
-    if (!insta) { el.remove(); return; }
-    el.setAttribute("href", "https://instagram.com/" + insta);
-    el.removeAttribute("hidden");
-    el.removeAttribute("data-restaurante-instagram");
-    el.prepend("Instagram @" + insta);
-  } });
   let algumaAtiva = false;
+  let mostradas = 0;
   rw = rw.on("[data-pousada]", { element(el) {
-    if (ativas.has(el.getAttribute("data-pousada"))) algumaAtiva = true; else el.remove();
+    // No máximo MAX_POUSADAS cartões; os que passarem do limite saem do HTML.
+    if (ativas.has(el.getAttribute("data-pousada")) && mostradas < MAX_POUSADAS) { algumaAtiva = true; mostradas++; } else el.remove();
   } });
   // O aviso vem depois dos cartões no index.html: quando o HTMLRewriter chega nele, algumaAtiva já está certo.
   return rw.on("[data-pousadas-vazio]", { element(el) { if (algumaAtiva) el.remove(); } });
@@ -933,6 +932,7 @@ async function rotearAPI(request, env, url) {
     if (p === "/api/csp-report") return registrarRelatorioCsp(entrada.corpo);
     if (p === "/api/reservas") return criarReserva(entrada.corpo, env, request);
     if (p === "/api/reservas/cancelar") return cancelarReservaCliente(entrada.corpo, env);
+    if (p === "/api/parceiros/cadastro") return cadastrarParceiro(entrada.corpo, env);
     return registrarEvento(entrada.corpo, env);
   }
 
@@ -963,6 +963,9 @@ async function rotearAPI(request, env, url) {
       return adminRemoverBloqueio(env, p.split("/").pop());
     if (p === "/api/admin/origem" && metodo === "GET") return adminOrigem(env, url);
     if (p === "/api/admin/aceites" && metodo === "GET") return adminListarAceites(env, url);
+    if (p === "/api/admin/parceiros" && metodo === "GET") return adminListarParceiros(env);
+    if (p.match(/^\/api\/admin\/parceiros\/\d+$/) && metodo === "PATCH") return adminAtualizarParceiro(request, env, p.split("/").pop());
+    if (p.match(/^\/api\/admin\/parceiros\/\d+\/foto\/[12]$/) && metodo === "GET") return adminFotoParceiro(env, p.split("/")[4], p.split("/")[6]);
     if (p === "/api/admin/config" && metodo === "GET") return adminLerConfig(env);
     if (p === "/api/admin/config" && metodo === "POST") return adminGravarConfig(request, env);
 
@@ -2594,6 +2597,132 @@ async function registrarEvento(b, env) {
     .run();
 
   return ok({ ok: true });
+}
+
+/* ------------------------------ parceiros indicadores (cadastro por QR) ------------------------------
+
+   Fluxo: a empresa parceira lê o QR do convite (/parceiro), preenche o cadastro e manda 2 fotos
+   (POST /api/parceiros/cadastro). O cadastro cai no painel (aba Parceiros) como "pendente", já com o código
+   e o QR próprio dela (/p/<código>) para imprimir em cartões e adesivos. Quando alguém lê esse QR, o
+   servidor conta o escaneamento e manda o visitante para /?fonte=parceiro-<código>: o rastreio de origem que
+   já existe (reserva + painel "Origem") registra a indicação sem nenhuma mudança na reserva.
+
+   - Convite: se env.CONVITE_PARCEIRO existir, o cadastro só vale com esse valor (vai na URL do QR do convite,
+     ?c=…). Sem a variável, o cadastro fica aberto — o limite por IP e a aprovação no painel seguem valendo.
+   - Fotos: JPEG ou WebP em data URL, até 330 mil caracteres cada (o navegador reduz a foto antes de enviar).
+     Ficam no D1 e só saem pelo painel (/api/admin/parceiros/<id>/foto/<1|2>); nada é público antes de você aprovar.
+   - A tabela se cria sozinha; o mesmo SQL está em migracoes/0006_parceiros_indicadores.sql. */
+const PARCEIRO_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Comércio", "Guia / agência", "Outro"];
+const PARCEIRO_STATUS = ["pendente", "ativo", "recusado"];
+const FOTO_PARCEIRO_MAX = 330000;
+const SQL_CRIAR_PARCEIROS =
+  "CREATE TABLE IF NOT EXISTS parceiros_indicadores (id INTEGER PRIMARY KEY AUTOINCREMENT, codigo TEXT NOT NULL UNIQUE, " +
+  "nome TEXT NOT NULL, tipo TEXT NOT NULL, responsavel TEXT NOT NULL, whatsapp TEXT NOT NULL, instagram TEXT NOT NULL DEFAULT '', " +
+  "descricao TEXT NOT NULL DEFAULT '', foto1 TEXT NOT NULL, foto2 TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pendente', " +
+  "escaneamentos INTEGER NOT NULL DEFAULT 0, criado_em TEXT NOT NULL, atualizado_em TEXT NOT NULL)";
+let tabelaParceirosPronta = false;
+async function garantirEsquemaParceiros(env) {
+  if (tabelaParceirosPronta) return;
+  await env.DB.prepare(SQL_CRIAR_PARCEIROS).run();
+  tabelaParceirosPronta = true;
+}
+
+function codigoDeParceiro() {
+  let s = "";
+  for (const x of crypto.getRandomValues(new Uint8Array(8))) s += ALFABETO_CODIGO[x & 31];
+  return s.toLowerCase();
+}
+const CODIGO_PARCEIRO = /^[a-z2-7]{8}$/;
+
+function fotoParceiroValida(v) {
+  if (typeof v !== "string" || v.length > FOTO_PARCEIRO_MAX) return false;
+  // Só JPEG ou WebP (o navegador reencoda por canvas); o começo do conteúdo tem de bater com o tipo declarado.
+  return /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+\/]+={0,2}$/.test(v) || /^data:image\/webp;base64,UklGR[A-Za-z0-9+\/]+={0,2}$/.test(v);
+}
+
+function validarCadastroParceiro(b) {
+  const texto = (v, max) => (typeof v === "string" ? limparLinha(v).slice(0, max) : "");
+  const nome = texto(b.nome, 80), responsavel = texto(b.responsavel, 80);
+  const tipo = PARCEIRO_TIPOS.includes(b.tipo) ? b.tipo : "";
+  const whatsapp = normalizarTelefone(typeof b.whatsapp === "string" ? b.whatsapp : "");
+  const insta = typeof b.instagram === "string" ? b.instagram.trim().replace(/^@/, "") : "";
+  if (nome.length < 2) return { erro: "Informe o nome do seu negócio." };
+  if (responsavel.length < 2) return { erro: "Informe o nome do responsável." };
+  if (!tipo) return { erro: "Escolha o tipo de negócio." };
+  if (!whatsapp) return { erro: "Informe um WhatsApp válido, com DDD." };
+  if (insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta)) return { erro: "Instagram: só o usuário, sem espaços (ex.: minhapousada)." };
+  const descricao = typeof b.descricao === "string" ? limparTextoLivre(b.descricao).slice(0, 400) : "";
+  if (!fotoParceiroValida(b.foto1) || !fotoParceiroValida(b.foto2)) return { erro: "Envie as duas fotos (JPEG ou WebP, até 240 KB cada)." };
+  return { v: { nome, responsavel, tipo, whatsapp, instagram: insta, descricao, foto1: b.foto1, foto2: b.foto2 } };
+}
+
+async function cadastrarParceiro(b, env) {
+  if (env.CONVITE_PARCEIRO && !mesmoSegredo(b.convite, env.CONVITE_PARCEIRO)) return erro("Convite inválido. Peça o QR do convite à equipe.", 403);
+  const r = validarCadastroParceiro(b);
+  if (r.erro) return erro(r.erro, 422);
+  await garantirEsquemaParceiros(env);
+  const v = r.v, agora = new Date().toISOString();
+  // Mesmo WhatsApp + mesmo nome em 24 h = reenvio: devolve o cadastro que já existe, sem criar outro código.
+  const igual = await env.DB.prepare(
+    "SELECT codigo FROM parceiros_indicadores WHERE whatsapp = ?1 AND nome = ?2 AND criado_em > ?3 LIMIT 1"
+  ).bind(v.whatsapp, v.nome, new Date(Date.now() - 86400000).toISOString()).first();
+  if (igual) return ok({ ok: true, repetido: true });
+  for (let i = 0; i < 5; i++) {
+    try {
+      await env.DB.prepare(
+        "INSERT INTO parceiros_indicadores (codigo, nome, tipo, responsavel, whatsapp, instagram, descricao, foto1, foto2, status, escaneamentos, criado_em, atualizado_em) " +
+        "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'pendente', 0, ?10, ?10)"
+      ).bind(codigoDeParceiro(), v.nome, v.tipo, v.responsavel, v.whatsapp, v.instagram, v.descricao, v.foto1, v.foto2, agora).run();
+      return ok({ ok: true }, 201);
+    } catch (e) {
+      if (!/UNIQUE/i.test(String(e && e.message))) throw e; // colisão de código: tenta outro
+    }
+  }
+  return erro(ERRO_GENERICO, 500);
+}
+
+/* Leitura do QR: conta e manda para a home com a fonte do parceiro. Código inexistente ou recusado vai para a
+   home sem fonte (nunca um erro na cara de um turista). Se o banco falhar, o turista ainda chega ao site. */
+async function irParaParceiro(env, url, codigo) {
+  let fonte = "";
+  try {
+    if (env.DB && CODIGO_PARCEIRO.test(codigo)) {
+      await garantirEsquemaParceiros(env);
+      const r = await env.DB.prepare(
+        "UPDATE parceiros_indicadores SET escaneamentos = escaneamentos + 1 WHERE codigo = ?1 AND status <> 'recusado' RETURNING codigo"
+      ).bind(codigo).first();
+      if (r) fonte = "?fonte=parceiro-" + codigo;
+    }
+  } catch (e) { console.error("[parceiro-qr]", mascarar(e && e.message ? e.message : String(e))); }
+  const resp = Response.redirect(url.origin + "/" + fonte, 302);
+  return comHeadersSeguranca(resp, { caminho: url.pathname });
+}
+
+async function adminListarParceiros(env) {
+  await garantirEsquemaParceiros(env);
+  const { results } = await env.DB.prepare(
+    "SELECT id, codigo, nome, tipo, responsavel, whatsapp, instagram, descricao, status, escaneamentos, criado_em FROM parceiros_indicadores ORDER BY CASE status WHEN 'pendente' THEN 0 WHEN 'ativo' THEN 1 ELSE 2 END, id DESC LIMIT 500"
+  ).all();
+  return ok({ ok: true, parceiros: results || [] });
+}
+
+async function adminAtualizarParceiro(request, env, id) {
+  let b; try { b = await request.json(); } catch { return erro("Corpo inválido.", 400); }
+  if (!b || !PARCEIRO_STATUS.includes(b.status)) return erro("Status inválido.", 422);
+  await garantirEsquemaParceiros(env);
+  const r = await env.DB.prepare("UPDATE parceiros_indicadores SET status = ?1, atualizado_em = ?2 WHERE id = ?3 RETURNING id")
+    .bind(b.status, new Date().toISOString(), Number(id)).first();
+  return r ? ok({ ok: true }) : erro("Parceiro não encontrado.", 404);
+}
+
+async function adminFotoParceiro(env, id, n) {
+  await garantirEsquemaParceiros(env);
+  const r = await env.DB.prepare("SELECT foto1, foto2 FROM parceiros_indicadores WHERE id = ?1").bind(Number(id)).first();
+  const f = r && (n === "1" ? r.foto1 : n === "2" ? r.foto2 : "");
+  const m = typeof f === "string" && /^data:(image\/(?:jpeg|webp));base64,(.+)$/.exec(f);
+  if (!m) return erro("Foto não encontrada.", 404);
+  const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+  return new Response(bin, { headers: { "content-type": m[1], "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
 }
 
 /* ------------------------------ relatórios de violação da CSP ------------------------------

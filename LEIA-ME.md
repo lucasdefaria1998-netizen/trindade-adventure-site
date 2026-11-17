@@ -294,12 +294,11 @@ site. Só mexa neles de novo se for trocar de banco ou de política de acesso.
 
 ## Pendências antes de divulgar o link
 
-1. **Pescaria saiu e Pousadas voltou em 17/11/2026 (#24, pedido do cliente).** `/pescaria` e
-   `/passeios/fishing` respondem 301 para `/passeios`; fotos da pesca e `pescaria-galeria.js`
-   apagados — **depois do deploy, purgar o cache do Cloudflare**. `/pousadas` voltou como página
-   do voucher; nenhuma pousada aparece até entrar em `parceiros.pousadasAtivas` (precisa de
-   autorização por escrito da pousada). Voo de Parapente segue fora desde 05/11/2026; as fotos
-   `pousada-hymbe-*` e `parapente-voo-*` continuam em `assets/` sem uso.
+1. **Pescaria voltou sem fotos e Pousadas voltou (17/11/2026).** `/pescaria` é só texto, R$ 500 e WhatsApp;
+   `/passeios/fishing` segue em 301 para `/passeios`. Fotos da pesca e `pescaria-galeria.js` continuam apagados.
+   O restaurante (e as fotos `pousada-hymbe-*`) saíram do site. Casa de Madeira Trindade está ativa em `/pousadas`
+   — confirme por escrito que o voucher vale lá. **Depois do deploy, purgar o cache do Cloudflare.** Detalhes na
+   seção "Pousadas (até 10), pescaria sem fotos e parceiros por QR".
 2. **As câmeras não existem.** A seção está marcada como demonstração. Quando
    houver câmera de verdade, ela precisa de uma URL de transmissão HLS e o
    quadro passa a exibir vídeo real. Enquanto isso, considere esconder a aba.
@@ -339,18 +338,12 @@ site. Só mexa neles de novo se for trocar de banco ou de política de acesso.
 Tudo em `parceiros`, na tabela `site-config` do `index.html`; o `_worker.js` aplica no HTML
 antes de entregar a página (funciona sem JavaScript).
 
-- **Restaurante do almoço** (voucher do Adventure e do Boat) — desde 17/11/2026 (#24) o nome é
-  fictício de propósito: `restaurante.nome = "Restaurante Exemplo"`, com `provisorio: true`
-  (selo "Nome provisório") e foto "em breve". Para pôr o restaurante real: troque `nome`,
-  ponha `provisorio: false` e, se quiser o link, `instagram` (só o usuário, sem @). O nome vai
-  para todo elemento com `data-restaurante-nome` (Passeios, roteiros, Termos, /pousadas).
+- **Restaurante do almoço:** removido do site em 17/11/2026 (nome, bloco e configuração).
 - **Pousadas** (`/pousadas`) — cada pousada é um `<article data-pousada="slug">`. Só aparece
   quem está em `parceiros.pousadasAtivas`; as outras saem do HTML no servidor. Lista vazia =
   aviso "estamos fechando as primeiras pousadas". **Casa de Madeira Trindade**
   (`casa-de-madeira`, `@demadeiratrindade`, WhatsApp `5524987873576`) já está no HTML,
-  esperando a confirmação de que o voucher vale lá.
-- **Não publique com o nome fictício** sem o OK do Lucas: enquanto `provisorio` for `true`, o
-  bloco do restaurante sai com o selo "Nome provisório" para todo mundo.
+  ativa desde 17/11/2026 (confirmar por escrito que o voucher vale lá).
 - `parceiros.pousadasAtivas` (vitrine do site) e a tabela `parceiros` do D1 (códigos TRI do
   painel de parceiros) são **listas independentes**: o site não lê o D1. Ao ativar ou tirar
   uma pousada, confira as duas.
@@ -488,3 +481,36 @@ citarem o mesmo pedido no WhatsApp.
    (como o parapente era): preço fixo (R$ 200/pessoa, unidade a confirmar), sem agenda, reserva só por WhatsApp,
    sem pagamento online. Preencher esses dados em `app.js` (PLANOS) e em `index.html` (seção `#city-tour-paraty`
    e card em `/passeios`) quando o Lucas decidir.
+
+## Pousadas (até 10), pescaria sem fotos e parceiros por QR (17/11/2026)
+
+**Restaurante fora.** O bloco do restaurante e o nome "Restaurante Exemplo" saíram do site e do `site-config`
+(o voucher agora diz "almoço, na praia, ou nas pousadas parceiras"). As fotos `pousada-hymbe-*` foram apagadas.
+
+**/pousadas com até 10 pousadas.** Cada pousada é um `<article data-pousada="slug">` no `index.html`. Para adicionar:
+copie o cartão da Casa de Madeira Trindade (já ativa, `parceiros.pousadasAtivas: ["casa-de-madeira"]`), troque o slug,
+os textos, as fotos e os contatos, e acrescente o slug em `pousadasAtivas`. Não precisa preencher todas. O servidor
+mostra no máximo 10 (`MAX_POUSADAS` no `_worker.js`) e tira do HTML quem não está na lista.
+
+**/pescaria voltou, sem fotos** (texto, R$ 500 e botão de WhatsApp). Está no menu, no rodapé e no sitemap.
+`/passeios/fishing` continua redirecionando para `/passeios`. A galeria e as fotos da pesca continuam apagadas.
+
+**Parceiros por QR.**
+1. No painel → aba **Parceiros** há o *QR do convite* (`/parceiro`). Imprima e entregue à empresa que vai fechar parceria.
+2. A empresa lê o QR, preenche nome, tipo, responsável, WhatsApp, Instagram e **2 fotos** (reduzidas no celular). Página
+   avulsa `parceiro.html` (+ `parceiro.js`, `parceiro.css`), noindex, fora do sitemap. Limite: 3 cadastros por IP a cada 10 min.
+3. O cadastro cai no painel como **pendente**, já com o **QR de indicação** dela (`/p/<código>`, código aleatório de 8
+   caracteres) e botão **Imprimir QR** (cartões e adesivos). Aprovar, recusar ou voltar a pendente pelo painel. As fotos
+   só aparecem no painel; nada fica público.
+4. Quando alguém lê o QR de indicação, o servidor conta o escaneamento e manda para `/?fonte=parceiro-<código>`. O
+   rastreio de origem que já existia grava na reserva (`link:parceiro-<código>`) e aparece na aba **Origem**. QR de parceiro
+   recusado ou código desconhecido vai para a home sem fonte.
+5. Opcional: variável `CONVITE_PARCEIRO` no Cloudflare. Com ela, o cadastro só vale vindo do QR do convite com
+   `?c=<valor>` (digite o mesmo valor no painel para gerar o QR certo). Sem ela, o cadastro fica aberto.
+
+Tabela `parceiros_indicadores`: o worker cria sozinho; o SQL está em `migracoes/0006_parceiros_indicadores.sql`.
+Esta rede é só cadastro + QR + contagem: comissão e check-in de guia (branch `feat/parceiros-indicadores`) não vieram.
+
+**Não testado nesta máquina:** sem Node/wrangler aqui, só rodei verificação de sintaxe do worker e dos validadores.
+Rode `node testes/testar-http.mjs`, `node testes/testar-api.mjs` e `node testes/check-versao.mjs` antes de publicar
+(o bloco #24 do `testar-http` virou #25).

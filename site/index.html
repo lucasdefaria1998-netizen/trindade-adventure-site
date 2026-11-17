@@ -52,12 +52,6 @@
        absoluta; sameAs só com os perfis preenchidos). googleMeuNegocio fica vazio até
        existir o link do perfil no Google — vazio = fora do sameAs.
      parceiros (#24, 17/11/2026):
-       restaurante.nome: o restaurante do almoço do Adventure e do Boat. Hoje é um nome
-         FICTÍCIO de propósito ("Restaurante Exemplo"), no lugar do restaurante anterior. Para
-         trocar pelo restaurante real, mude só aqui: o servidor escreve o nome em todo
-         elemento com data-restaurante-nome. restaurante.instagram: só o usuário, sem @
-         (vazio = o link do Instagram não aparece). restaurante.provisorio: true mostra o selo
-         "Nome provisório" — mude para false junto com o nome real.
        pousadasAtivas: lista dos data-pousada="…" que podem aparecer em /pousadas. Só entra
          pousada com autorização por escrito de que o voucher vale lá. Fora da lista, o
          servidor tira o cartão do HTML; lista vazia = aviso "em breve". -->
@@ -158,6 +152,11 @@
       "titulo": "Reservar passeio em Trindade | Trindade Adventure",
       "descricao": "Escolha o passeio, a data e o horário e envie o pedido de reserva pelo WhatsApp. A vaga é confirmada pela equipe da Trindade Adventure."
     },
+    "/pescaria": {
+      "secao": "pescaria",
+      "titulo": "Pescaria em alto mar em Trindade | Trindade Adventure",
+      "descricao": "Pescaria em alto mar saindo de Trindade, Paraty, com guia experiente e valor fixo de R$ 500. Fale com a equipe pelo WhatsApp."
+    },
     "/pousadas": {
       "secao": "pousadas",
       "titulo": "Pousadas parceiras em Trindade | Trindade Adventure",
@@ -217,12 +216,7 @@
     "googleMeuNegocio": ""
   },
   "parceiros": {
-    "restaurante": {
-      "nome": "Restaurante Exemplo",
-      "provisorio": true,
-      "instagram": ""
-    },
-    "pousadasAtivas": []
+    "pousadasAtivas": ["casa-de-madeira"]
   }
 }
 </script>
@@ -377,6 +371,7 @@
     <nav class="nav" id="menuPrincipal" aria-label="Navegação principal">
       <a class="so-menu" href="/" data-rota="inicio">Início</a>
       <a href="/passeios" data-rota="passeios">Passeios</a>
+      <a href="/pescaria" data-rota="pescaria">Pescaria</a>
       <a href="/pousadas" data-rota="pousadas">Pousadas</a>
       <a href="/historia" data-rota="historia">História</a>
       <a href="/contato" data-rota="contato">Contato</a>
@@ -887,8 +882,8 @@
         <div class="roteiro-info">
           <div class="roteiro-titulo"><h2 data-titulo-foco>Trindade Adventure</h2><p class="tour-preco"><b>R$ 150</b><span>por pessoa</span></p></div>
           <p class="roteiro-meta">≈ 6h · saídas <span data-faixa-horarios="adventure" data-formato="hhmm">de 08:00 às 12:00</span></p>
-          <p>Roteiro completo com snorkel na piscina natural, retorno pela Pedra que Engole e almoço no <span data-restaurante-nome>Restaurante Exemplo</span>.</p>
-          <p class="nota nota-ouro"><b>Voucher de R$ 60 por pessoa</b> para usar no almoço no <span data-restaurante-nome>Restaurante Exemplo</span>, na praia, ou nas <a class="link-texto" href="/pousadas">pousadas parceiras</a> — já incluso no valor.</p>
+          <p>Roteiro completo com snorkel na piscina natural, retorno pela Pedra que Engole e almoço na praia.</p>
+          <p class="nota nota-ouro"><b>Voucher de R$ 60 por pessoa</b> para usar no almoço, na praia, ou nas <a class="link-texto" href="/pousadas">pousadas parceiras</a> — já incluso no valor.</p>
           <div class="incluso">
             <div><h3>Incluso</h3><ul class="lista-check">
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Acompanhamento de guia local</li>
@@ -921,7 +916,7 @@
           <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-praia"/></svg></span><div><h4>2. Praia do Cachadaço <span class="pill">≈ 40 min</span></h4><p>Primeira parada do roteiro, pela trilha da Mata Atlântica.</p></div></li>
           <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-mergulho"/></svg></span><div><h4>3. Piscina Natural do Cachadaço <span class="pill">≈ 1h30</span></h4><p>Snorkel na piscina de granito — o ponto alto do roteiro.</p></div></li>
           <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-pedra"/></svg></span><div><h4>4. Cachoeira da Pedra que Engole <span class="pill">≈ 40 min</span></h4><p>Retorno pelo Rio dos Codós até o escorrega natural entre as pedras.</p></div></li>
-          <li><span class="ponto ponto-ouro"><svg class="ico-parada" aria-hidden="true"><use href="#i-almoco"/></svg></span><div><h4>5. <span data-restaurante-nome>Restaurante Exemplo</span> <span class="pill">Almoço</span></h4><p>Almoço na praia, com voucher de R$ 60 por pessoa já incluso no pacote.</p></div></li>
+          <li><span class="ponto ponto-ouro"><svg class="ico-parada" aria-hidden="true"><use href="#i-almoco"/></svg></span><div><h4>5. Almoço na praia <span class="pill">Almoço</span></h4><p>Almoço na praia, com voucher de R$ 60 por pessoa já incluso no pacote.</p></div></li>
         </ol>
         <p class="nota">O guia pode inverter a ordem das paradas conforme a maré e a condição do mar no dia.</p>
       </div>
@@ -953,8 +948,8 @@
         <div class="roteiro-info">
           <div class="roteiro-titulo"><h2 data-titulo-foco>Trindade Boat</h2><p class="tour-preco"><b>R$ 400</b><span>por pessoa</span></p></div>
           <p class="roteiro-meta">≈ 8h · encontro às 8h30 ou às 11h (saída 20 min depois)</p>
-          <p>Trilha pela Trindade e passeio de barco por cinco paradas na costa da Trindade, com almoço no <span data-restaurante-nome>Restaurante Exemplo</span>.</p>
-          <p class="nota nota-ouro"><b>Voucher de R$ 60 por pessoa</b> para usar no almoço no <span data-restaurante-nome>Restaurante Exemplo</span>, na praia, ou nas <a class="link-texto" href="/pousadas">pousadas parceiras</a> — já incluso no valor.</p>
+          <p>Trilha pela Trindade e passeio de barco por cinco paradas na costa da Trindade, com almoço na praia.</p>
+          <p class="nota nota-ouro"><b>Voucher de R$ 60 por pessoa</b> para usar no almoço, na praia, ou nas <a class="link-texto" href="/pousadas">pousadas parceiras</a> — já incluso no valor.</p>
           <div class="incluso">
             <div><h3>Incluso</h3><ul class="lista-check">
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Acompanhamento de guia local</li>
@@ -989,7 +984,7 @@
           <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-praia"/></svg></span><div><h4>4. Praia do Sono <span class="pill">Parada 3</span></h4><p>Comunidade caiçara e 1 km de areia. Parada mais longa do dia.</p></div></li>
           <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-onda"/></svg></span><div><h4>5. Praia dos Antigos <span class="pill">Parada 4</span></h4><p>400 m de areia e água esverdeada, dentro de área de proteção ambiental.</p></div></li>
           <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-praia"/></svg></span><div><h4>6. Praia dos Antiguinhos <span class="pill">Parada 5</span></h4><p>Praia de 60 m, a 700 m dos Antigos. A mais reservada do roteiro.</p></div></li>
-          <li><span class="ponto ponto-ouro"><svg class="ico-parada" aria-hidden="true"><use href="#i-almoco"/></svg></span><div><h4>7. <span data-restaurante-nome>Restaurante Exemplo</span> <span class="pill">Almoço</span></h4><p>Almoço na praia, com voucher de R$ 60 por pessoa já incluso no pacote.</p></div></li>
+          <li><span class="ponto ponto-ouro"><svg class="ico-parada" aria-hidden="true"><use href="#i-almoco"/></svg></span><div><h4>7. Almoço na praia <span class="pill">Almoço</span></h4><p>Almoço na praia, com voucher de R$ 60 por pessoa já incluso no pacote.</p></div></li>
         </ol>
         <p class="nota">O barco só sai com condição de mar favorável. Se o mar virar, a operação remarca sem custo.</p>
       </div>
@@ -1164,20 +1159,6 @@
         </ul>
         <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Costa da Juatinga. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Consultar no WhatsApp</a>
       </article>
-    </div>
-  </section>
-
-  <!-- Restaurante do almoço: o nome vem de site-config → parceiros.restaurante (o servidor
-       escreve em cada [data-restaurante-nome]). "Restaurante Exemplo" é provisório de propósito. -->
-  <section class="bloco" aria-labelledby="titulo-restaurante">
-    <div class="restaurante">
-      <div class="thumb media media-vazia" role="img" aria-label="Fotos do restaurante em breve"><span>Fotos em breve</span></div>
-      <div class="restaurante-texto">
-        <span class="pill" data-restaurante-provisorio>Nome provisório</span>
-        <h2 id="titulo-restaurante"><span data-restaurante-nome>Restaurante Exemplo</span>, na praia</h2>
-        <p>O voucher de R$ 60 por pessoa dos roteiros Adventure e Boat vale no almoço aqui, à beira da praia em Trindade, ou nas <a class="link-texto" href="/pousadas">pousadas parceiras</a>.</p>
-        <a class="link-seta" data-restaurante-instagram hidden href="https://instagram.com/" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-externo"/></svg></a>
-      </div>
     </div>
   </section>
 
@@ -1457,7 +1438,11 @@
 </section>
 
 <!-- ======================= POUSADAS ======================= -->
-<!-- Cada pousada é um <article data-pousada="slug">. O servidor (_worker.js) remove do HTML
+<!-- ATÉ 10 POUSADAS (o servidor mostra no máximo 10). Para adicionar uma: copie o <article> da Casa de Madeira
+     abaixo, troque o data-pousada (um slug novo, ex.: "pousada-do-sol"), o texto, as fotos e os contatos, e
+     acrescente o slug em parceiros.pousadasAtivas (no site-config, lá em cima). Não precisa preencher todas:
+     quem não está em pousadasAtivas não aparece. Só o HTML muda; nenhum ?v= precisa mudar.
+     Cada pousada é um <article data-pousada="slug">. O servidor (_worker.js) remove do HTML
      as que não estão em site-config → parceiros.pousadasAtivas: só entra quem autorizou por
      escrito e confirmou que aceita o voucher. Com a lista vazia, aparece o aviso [data-pousadas-vazio]. -->
 <section class="secao" id="pousadas" data-secao="pousadas" aria-labelledby="titulo-pousadas">
@@ -1473,7 +1458,7 @@
     <h2>Como funciona o voucher</h2>
     <ul class="lista-check">
       <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Vem com os passeios Trindade Adventure e Trindade Boat: R$ 60 por pessoa, já incluso no valor.</li>
-      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Vale no almoço do <span data-restaurante-nome>Restaurante Exemplo</span>, na praia, ou numa das pousadas parceiras desta página.</span></li>
+      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Vale no almoço na praia ou numa das pousadas parceiras desta página.</span></li>
       <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>As condições de cada pousada são confirmadas com a equipe pelo WhatsApp antes de usar.</li>
     </ul>
   </div>
@@ -1502,6 +1487,26 @@
   <div class="caixa" data-pousadas-vazio>
     <p>Estamos fechando as primeiras pousadas parceiras. Quer saber onde o voucher já vale? Fale com a equipe.</p>
     <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Em quais pousadas parceiras o voucher do passeio vale? Datas: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Perguntar no WhatsApp</a>
+  </div>
+</section>
+
+<!-- ======================= PESCARIA ======================= -->
+<!-- Voltou em 17/11/2026 SEM fotos (pedido do Lucas): só texto, preço e WhatsApp. -->
+<section class="secao" id="pescaria" data-secao="pescaria" aria-labelledby="titulo-pescaria">
+  <header class="pagina-cabeca pagina-cabeca-linha">
+    <div>
+      <h1 data-titulo id="titulo-pescaria">Pescaria em Alto Mar</h1>
+      <p>Uma experiência no mar de Trindade, com o acompanhamento de um guia experiente.</p>
+    </div>
+    <a class="link-seta" href="/passeios">Todos os passeios<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
+  </header>
+
+  <div class="oferta-info">
+    <h2>O horizonte espera por você.</h2>
+    <p>Viva uma experiência de pescaria em alto mar com o acompanhamento de um guia experiente, em Trindade.</p>
+    <div class="oferta-preco"><span>Valor fixo</span><strong>R$ 500</strong></div>
+    <p class="oferta-dica">Converse com a equipe para combinar a data e conhecer os detalhes do passeio.</p>
+    <a class="btn btn-primario btn-largo" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre a Pescaria em Alto Mar, com guia experiente e valor fixo de R$ 500. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Consultar pescaria no WhatsApp</a>
   </div>
 </section>
 
@@ -1636,7 +1641,7 @@
     <p data-pagamento="whatsapp">A vaga só fica garantida depois do pagamento do sinal de 30% via Pix e da confirmação da equipe pelo WhatsApp. Cada reserva tem até 15 pessoas. Se o horário escolhido lotar, a equipe avisa e sugere outra opção.</p><template data-pagamento="online"><p>A vaga fica garantida com o pagamento pelo site, por Pix: sinal de 30% ou o valor total; para o mesmo dia, só o valor total. O código da reserva sai logo depois do pagamento. Cada reserva tem até 15 pessoas. Se o pagamento for confirmado quando o horário já tiver lotado, a equipe entra em contato para você escolher entre reagendar ou receber o valor de volta.</p></template>
 
     <h2>3. Valores e pagamento</h2>
-    <p data-pagamento="whatsapp">Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no almoço no <span data-restaurante-nome>Restaurante Exemplo</span>, na praia, ou nas <a href="/pousadas">pousadas parceiras</a>. Para confirmar a reserva, é pago um sinal de 30% do valor via Pix, combinado pelo WhatsApp. Não há pagamento pelo site. Os outros 70% são pagos no dia do passeio.</p><template data-pagamento="online"><p>Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no almoço no <span data-restaurante-nome>Restaurante Exemplo</span>, na praia, ou nas <a href="/pousadas">pousadas parceiras</a>. O pagamento pelo site é só por Pix: sinal de 30% do total de quem paga (voucher incluído) ou 100%; para o mesmo dia, só 100%. Cartão, só na maquininha, no local. Os outros 70% são pagos no dia do passeio. A reserva não é cancelada se o saldo não for pago online.</p></template>
+    <p data-pagamento="whatsapp">Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no almoço, na praia, ou nas <a href="/pousadas">pousadas parceiras</a>. Para confirmar a reserva, é pago um sinal de 30% do valor via Pix, combinado pelo WhatsApp. Não há pagamento pelo site. Os outros 70% são pagos no dia do passeio.</p><template data-pagamento="online"><p>Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no almoço, na praia, ou nas <a href="/pousadas">pousadas parceiras</a>. O pagamento pelo site é só por Pix: sinal de 30% do total de quem paga (voucher incluído) ou 100%; para o mesmo dia, só 100%. Cartão, só na maquininha, no local. Os outros 70% são pagos no dia do passeio. A reserva não é cancelada se o saldo não for pago online.</p></template>
 
     <h2>4. Horário e ponto de encontro</h2>
     <p>A concentração é no horário reservado, na Praia do Meio, junto à placa das trilhas. A saída acontece 20 minutos depois — a reserva das 08:00 sai às 08:20. O Trindade Boat tem encontro às 8h30 ou às 11h (saída 20 min depois). Chegue 15 minutos antes.</p>
@@ -1744,6 +1749,7 @@
       <h2>Trindade</h2>
       <ul>
         <li><a href="/historia">História de Trindade</a></li>
+        <li><a href="/pescaria">Pescaria em Alto Mar</a></li>
         <li><a href="/pousadas">Pousadas parceiras</a></li>
         <li><a href="/creditos-das-fotos">Créditos das fotos</a></li>
       </ul>
@@ -1790,7 +1796,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261117-24" defer></script>
+<script src="/app.min.js?v=20261117-25" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>
