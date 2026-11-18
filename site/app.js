@@ -62,9 +62,9 @@ const CFG = {
    definir duração, horários e ponto de encontro do City tour. */
 const PLANOS = [
   { id:"essencial", nome:"Trindade Essencial", preco:80,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null,
-    resumo:"Trilha guiada pela Mata Atlântica até a piscina natural do Cachadaço, com água mineral." },
+    resumo:"Trilha guiada pela Mata Atlântica até a piscina natural do Cachadaço." },
   { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null,
-    resumo:"Mergulho de snorkel na piscina natural, Pedra que Engole, água mineral e almoço." },
+    resumo:"Mergulho de snorkel na piscina natural, Pedra que Engole e almoço." },
   // Horários fixos definidos pela operação em 24/10/2026: 08:30 ou 11:00 (saída 20 min depois). A
   // concentração das 11h não passa pelo horário-limite de retorno padrão (semCorteRetorno) — mesmo
   // comentário do _worker.js, que é quem vale de verdade.
