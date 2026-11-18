@@ -171,7 +171,13 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
     <div class="card">
       <h3>Parceiros cadastrados</h3>
       <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Aprove para ativar o QR de indicação (quem lê vai para o site e a reserva entra em <b>Origem</b> como <code>link:parceiro-código</code>). Recusado = o QR deixa de contar. Escaneamentos = quantas vezes o QR foi lido.</p>
+      <div id="novoLinkParceiro" style="margin-bottom:10px"></div>
       <div id="listaParceiros"></div>
+    </div>
+    <div class="card">
+      <h3>Vouchers usados nos parceiros</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Cada linha é um voucher confirmado pelo turista no QR do balcão do parceiro (um por reserva, no dia do passeio).</p>
+      <div class="scroll-x"><table id="tabelaVouchers"></table></div>
     </div>
   </section>
 
@@ -458,32 +464,57 @@ $("#pConvite").addEventListener("input", atualizarConvite);
 $("#pImprimirConvite").addEventListener("click", () => imprimirQr("Seja parceiro da Trindade Adventure", "Aponte a câmera para se cadastrar", atualizarConvite()));
 
 const URL_PARCEIRO = codigo => location.origin + "/p/" + codigo;
+const URL_VOUCHER = codigo => location.origin + "/v/" + codigo;
+const realBR = n => "R$ " + Number(n || 0).toLocaleString("pt-BR");
+async function carregarVouchers() {
+  let d;
+  try { d = await api("/vouchers"); } catch (e) { return; }
+  const t = $("#tabelaVouchers");
+  if (!d.vouchers.length) { t.innerHTML = '<tbody><tr><td class="vazio">Nenhum voucher usado ainda.</td></tr></tbody>'; return; }
+  t.innerHTML = "<thead><tr><th>Número</th><th>Parceiro</th><th>Reserva</th><th>Passeio</th><th>Data</th><th>Pessoas</th><th>Valor</th></tr></thead><tbody>" +
+    d.vouchers.map(v => "<tr><td><b>" + esc(v.numero) + "</b></td><td>" + esc(v.parceiro) + "</td><td>" + esc(v.reserva_codigo) + "</td><td>" + esc(nomePlano(v.plano)) +
+      "</td><td>" + esc(dataBR(v.data_passeio)) + "</td><td>" + Number(v.pessoas) + "</td><td>" + realBR(v.valor) + "</td></tr>").join("") + "</tbody>";
+}
 async function carregarParceiros() {
   atualizarConvite();
+  carregarVouchers();
   let d;
   try { d = await api("/parceiros"); } catch (e) { return aviso("Erro: " + e.message, true); }
   const L = $("#listaParceiros");
   if (!d.parceiros.length) { L.innerHTML = '<p class="vazio">Nenhum parceiro cadastrado ainda.</p>'; return; }
   L.innerHTML = d.parceiros.map(p =>
     '<div class="card" style="display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start">' +
-      '<div><div style="width:120px;height:120px">' + qrSvg(URL_PARCEIRO(p.codigo), 3) + "</div>" +
-        '<button class="btn sm" data-imprimir="' + esc(p.codigo) + '" data-nome="' + esc(p.nome) + '" style="margin-top:6px">Imprimir QR</button></div>' +
+      '<div style="display:flex;gap:10px"><div style="text-align:center"><div style="width:110px;height:110px">' + qrSvg(URL_PARCEIRO(p.codigo), 3) + "</div>" +
+        '<button class="btn sm" data-imprimir="' + esc(p.codigo) + '" data-nome="' + esc(p.nome) + '" style="margin-top:6px">QR indicação</button></div>' +
+        '<div style="text-align:center"><div style="width:110px;height:110px">' + qrSvg(URL_VOUCHER(p.codigo), 3) + "</div>" +
+        '<button class="btn sm" data-imprimir-voucher="' + esc(p.codigo) + '" data-nome="' + esc(p.nome) + '" style="margin-top:6px">QR voucher</button></div></div>' +
       "<div><b>" + esc(p.nome) + "</b> · " + esc(p.tipo) + ' <span class="pill ' + (p.status === "ativo" ? "confirmada" : "pendente") + '">' + esc(p.status) + "</span>" +
         "<div>Responsável: " + esc(p.responsavel) + " · " + esc(p.whatsapp) + (p.instagram ? " · @" + esc(p.instagram) : "") + "</div>" +
         (p.descricao ? "<div>" + esc(p.descricao) + "</div>" : "") +
-        '<div style="font-size:12px;color:var(--muted)">código ' + esc(p.codigo) + " · " + Number(p.escaneamentos) + " escaneamentos · cadastro " + esc(String(p.criado_em).slice(0, 10)) + "</div>" +
+        '<div style="font-size:12px;color:var(--muted)">código ' + esc(p.codigo) + " · " + Number(p.escaneamentos) + " escaneamentos · " + Number(p.vouchers || 0) + " vouchers (" + realBR(p.vouchers_valor) + ") · cadastro " + esc(String(p.criado_em).slice(0, 10)) + "</div>" +
         '<div style="display:flex;gap:8px;margin-top:8px"><img alt="Foto 1 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/1" style="width:140px;height:105px;object-fit:cover;border-radius:8px">' +
         '<img alt="Foto 2 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/2" style="width:140px;height:105px;object-fit:cover;border-radius:8px"></div></div>' +
       '<div style="display:flex;flex-direction:column;gap:6px">' +
         (p.status !== "ativo" ? '<button class="btn primary sm" data-status="ativo" data-id="' + Number(p.id) + '">Aprovar</button>' : "") +
         (p.status !== "recusado" ? '<button class="btn sm" data-status="recusado" data-id="' + Number(p.id) + '">Recusar</button>' : "") +
         (p.status !== "pendente" ? '<button class="btn sm" data-status="pendente" data-id="' + Number(p.id) + '">Voltar a pendente</button>' : "") +
+        '<button class="btn sm" data-novo-link="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Novo link do painel</button>' +
       "</div></div>").join("");
 }
 $("#listaParceiros").addEventListener("click", async e => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.imprimir) return imprimirQr(b.dataset.nome, "Indicação de parceiro Trindade Adventure", URL_PARCEIRO(b.dataset.imprimir));
+  if (b.dataset.imprimirVoucher) return imprimirQr(b.dataset.nome + " aceita o voucher da Trindade Adventure", "Leia o QR no dia do passeio para usar o seu voucher", URL_VOUCHER(b.dataset.imprimirVoucher));
+  if (b.dataset.novoLink) {
+    if (!confirm("Gerar um novo link do painel para " + b.dataset.nome + "? O link antigo deixa de funcionar.")) return;
+    let r;
+    try { r = await api("/parceiros/" + b.dataset.novoLink + "/novo-link", { method: "POST", body: "{}" }); }
+    catch (err) { return aviso("Erro: " + err.message, true); }
+    const link = location.origin + "/painel-parceiro#t=" + r.token;
+    $("#novoLinkParceiro").innerHTML = "<b>Novo link do painel de " + esc(b.dataset.nome) + "</b> (mostrado só agora — copie e mande para o parceiro):<br><input readonly style=\"width:100%;margin-top:6px\" value=\"" + esc(link) + "\">";
+    return;
+  }
   if (b.dataset.status) {
     try { await api("/parceiros/" + b.dataset.id, { method: "PATCH", body: JSON.stringify({ status: b.dataset.status }) }); }
     catch (err) { return aviso("Erro: " + err.message, true); }

@@ -63,10 +63,28 @@
       })
     }).then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { return { r: r, j: j }; }); })
       .then(function (x) {
-        if (x.j && x.j.ok) { form.hidden = true; document.getElementById("okParceiro").hidden = false; window.scrollTo(0, 0); return; }
+        if (x.j && x.j.ok) { form.hidden = true; mostrarFim(x.j); document.getElementById("okParceiro").hidden = false; window.scrollTo(0, 0); return; }
         mostrar((x.j && x.j.erro) || "Não foi possível enviar agora. Tente de novo em instantes.", true);
         botao.disabled = false;
       })
       .catch(function () { mostrar("Sem conexão. Tente de novo.", true); botao.disabled = false; });
   });
+
+  // Fim do cadastro: QR codes do parceiro e link secreto do painel (o token só vem nesta resposta).
+  function mostrarFim(j) {
+    if (!j.codigo || !j.token || typeof qrcode !== "function") return;
+    var qr = function (texto) { var q = qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag(4, 2); };
+    document.getElementById("okQrVoucher").innerHTML = qr(location.origin + "/v/" + j.codigo);
+    document.getElementById("okQrIndicacao").innerHTML = qr(location.origin + "/p/" + j.codigo);
+    var link = location.origin + "/painel-parceiro#t=" + j.token;
+    document.getElementById("okLink").value = link;
+    document.getElementById("okAbrir").href = link;
+    document.getElementById("okWa").href = "https://wa.me/?text=" + encodeURIComponent("Meu painel de parceiro Trindade Adventure (não compartilhe): " + link);
+    document.getElementById("okCopiar").addEventListener("click", function () {
+      var campo = document.getElementById("okLink"); campo.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).catch(function () { document.execCommand && document.execCommand("copy"); }).then(function () { document.getElementById("okCopiar").textContent = "Copiado!"; });
+    });
+    document.getElementById("okPainel").hidden = false;
+    document.getElementById("okQrs").hidden = false;
+  }
 })();

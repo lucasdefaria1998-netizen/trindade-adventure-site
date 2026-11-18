@@ -22,3 +22,39 @@ body.parceiro-body{background:#F5F1E8;color:#14231a;margin:0;min-height:100vh}
 .parceiro-ok{padding:24px;background:#fff;border:1px solid var(--line,#e3dfd2);border-radius:16px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 .parceiro-ok[hidden],.parceiro-foto img[hidden]{display:none}
 @media(max-width:420px){.parceiro-fotos{grid-template-columns:1fr}}
+/* voucher, painel do parceiro e fim do cadastro (18/11/2026) */
+.parceiro-pagina-larga{max-width:860px}
+.parceiro-cartao{padding:20px;background:#fff;border:1px solid #e3dfd2;border-radius:16px;color:#14231a;margin-bottom:16px}
+.parceiro-cartao h2{margin:8px 0 4px;color:#0a4526}
+.parceiro-cartao[hidden],.parceiro-qrs[hidden],.parceiro-resumo[hidden],.parceiro-msg[hidden],.parceiro-aviso[hidden],.parceiro-form[hidden],.link-ig[hidden],.parceiro-ajuda[hidden]{display:none}
+.parceiro-tipo{color:#5b6a60;font-size:14px;margin:0 0 8px}
+.parceiro-fotos-vista{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.parceiro-fotos-vista img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+.link-ig{color:#0d6b38;font-weight:600}
+.parceiro-ajuda{font-size:14px;color:#5b6a60;margin:4px 0}
+.voucher-ok{align-items:center;text-align:center}
+.voucher-rotulo{margin:0;font-weight:700;color:#0d6b38;text-transform:uppercase;letter-spacing:.08em;font-size:13px}
+.voucher-numero{margin:0;font-size:clamp(40px,12vw,64px);font-weight:700;letter-spacing:.06em;color:#0a4526;font-variant-numeric:tabular-nums}
+.parceiro-aviso{padding:14px 16px;border-radius:12px;background:#fff6dd;border:1px solid #ecd9a0;color:#5a4710;margin:0 0 16px}
+.parceiro-resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.parceiro-resumo div{background:#fff;border:1px solid #e3dfd2;border-radius:14px;padding:14px;display:flex;flex-direction:column;color:#14231a}
+.parceiro-resumo b{font-size:24px;color:#0a4526}
+.parceiro-resumo span{font-size:13px;color:#5b6a60}
+.parceiro-qrs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.qr-caixa{background:#fff;border:1px solid #e3dfd2;border-radius:16px;padding:18px;text-align:center;color:#14231a;display:flex;flex-direction:column;align-items:center;gap:8px}
+.qr-caixa h2{margin:0;color:#0a4526;font-size:20px}
+.qr-caixa p{margin:0;font-size:14px;color:#5b6a60}
+.qr-img svg{width:200px;height:200px}
+.qr-caixa code{font-size:12px;color:#14231a;word-break:break-all}
+.lista-topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tabela-rolar{overflow-x:auto}
+.parceiro-tabela{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.parceiro-tabela th,.parceiro-tabela td{padding:8px;border-bottom:1px solid #eee9db;text-align:left;white-space:nowrap}
+.parceiro-link-painel{display:flex;gap:8px;flex-wrap:wrap;align-items:center;width:100%}
+.parceiro-link-painel input{flex:1 1 220px;font:inherit;padding:10px;border:1px solid #b9b4a3;border-radius:10px;background:#fff;color:#14231a}
+@media(max-width:640px){.parceiro-qrs{grid-template-columns:1fr}.parceiro-resumo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.parceiro-ok .parceiro-qrs,.parceiro-ok .parceiro-link-painel{width:100%}
+.parceiro-ok .parceiro-qrs[hidden],.parceiro-ok .parceiro-link-painel[hidden]{display:none}
+/* botões claros sobre fundo branco nas páginas de parceiro */
+body.parceiro-body .btn-secundario{background:#fff !important;color:#0a4526 !important;border:1px solid #0a4526 !important;box-shadow:none !important}
+body.parceiro-body .btn-secundario:hover{background:#eef5ef !important}

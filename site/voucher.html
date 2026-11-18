@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voucher do passeio | Trindade Adventure</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo.min.css?v=20261117-29">
+<link rel="stylesheet" href="/parceiro.css?v=20261118-voucher2">
+</head>
+<body class="parceiro-body">
+<main class="parceiro-pagina">
+  <header class="parceiro-topo">
+    <a class="parceiro-marca" href="/">Trindade Adventure</a>
+    <h1>Usar o voucher do passeio</h1>
+    <p id="vSub">Carregando o parceiro…</p>
+  </header>
+
+  <section class="parceiro-cartao" id="vParceiro" hidden>
+    <div class="parceiro-fotos-vista" id="vFotos"></div>
+    <h2 id="vNome"></h2>
+    <p class="parceiro-tipo" id="vTipo"></p>
+    <p id="vDescricao"></p>
+    <a class="link-ig" id="vInsta" hidden target="_blank" rel="noopener"></a>
+  </section>
+
+  <form class="parceiro-form" id="vForm" novalidate hidden>
+    <label>Código da sua reserva
+      <input name="reserva" type="text" autocomplete="off" autocapitalize="characters" placeholder="TA-ABCD-EFGH" maxlength="14" required>
+    </label>
+    <p class="parceiro-ajuda">Está na mensagem de confirmação da Trindade Adventure no WhatsApp. O voucher vale no dia do passeio Trindade Adventure ou Trindade Boat.</p>
+    <p class="parceiro-msg" id="vMsg" role="status" aria-live="polite"></p>
+    <button class="btn btn-primario btn-largo" type="submit" id="vEnviar">Confirmar e usar o voucher aqui</button>
+  </form>
+
+  <section class="parceiro-ok voucher-ok" id="vOk" hidden>
+    <p class="voucher-rotulo">Voucher confirmado</p>
+    <p class="voucher-numero" id="vNumero"></p>
+    <p id="vResumo"></p>
+    <p class="parceiro-ajuda">Mostre este número no caixa. Ele fica registrado no painel do parceiro e da Trindade Adventure.</p>
+  </section>
+
+  <p class="parceiro-msg erro" id="vErro" hidden></p>
+</main>
+<script src="/voucher.js?v=20261118-voucher" defer></script>
+</body>
+</html>

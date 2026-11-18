@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do parceiro | Trindade Adventure</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo.min.css?v=20261117-29">
+<link rel="stylesheet" href="/parceiro.css?v=20261118-voucher2">
+</head>
+<body class="parceiro-body">
+<main class="parceiro-pagina parceiro-pagina-larga">
+  <header class="parceiro-topo">
+    <a class="parceiro-marca" href="/">Trindade Adventure</a>
+    <h1 id="pTitulo">Painel do parceiro</h1>
+    <p id="pSub">Carregando…</p>
+  </header>
+  <p class="parceiro-aviso" id="pPendente" hidden>Seu cadastro está <b>em aprovação</b>. Os QR codes já podem ser impressos; o voucher passa a valer assim que a Trindade Adventure aprovar.</p>
+
+  <section class="parceiro-resumo" id="pResumo" hidden>
+    <div><b id="pQtd">0</b><span>vouchers</span></div>
+    <div><b id="pPessoas">0</b><span>pessoas</span></div>
+    <div><b id="pValor">R$ 0</b><span>em vouchers</span></div>
+    <div><b id="pScans">0</b><span>leituras do QR de indicação</span></div>
+  </section>
+
+  <section class="parceiro-qrs" id="pQrs" hidden>
+    <div class="qr-caixa">
+      <h2>QR do voucher</h2>
+      <p>Para o balcão. O turista lê no dia do passeio e confirma o voucher aqui.</p>
+      <div class="qr-img" id="qrVoucher"></div>
+      <code id="urlVoucher"></code>
+      <button class="btn btn-secundario" type="button" data-imprimir="voucher">Imprimir</button>
+    </div>
+    <div class="qr-caixa">
+      <h2>QR de indicação</h2>
+      <p>Para cartões e adesivos. Leva o cliente ao site da Trindade Adventure com a sua indicação.</p>
+      <div class="qr-img" id="qrIndicacao"></div>
+      <code id="urlIndicacao"></code>
+      <button class="btn btn-secundario" type="button" data-imprimir="indicacao">Imprimir</button>
+    </div>
+  </section>
+
+  <section class="parceiro-cartao" id="pLista" hidden>
+    <div class="lista-topo"><h2>Vouchers usados aqui</h2><button class="btn btn-secundario btn-sm" type="button" id="pAtualizar">Atualizar</button></div>
+    <div class="tabela-rolar"><table class="parceiro-tabela"><thead><tr><th>Número</th><th>Data</th><th>Reserva</th><th>Pessoas</th><th>Valor</th></tr></thead><tbody id="pVouchers"></tbody></table></div>
+    <p class="parceiro-ajuda" id="pVazio" hidden>Nenhum voucher ainda.</p>
+  </section>
+
+  <p class="parceiro-msg erro" id="pErro" hidden></p>
+  <p class="parceiro-ajuda">Guarde o endereço desta página (favoritos): ele é o seu acesso. Não compartilhe.</p>
+</main>
+<script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
+<script src="/painel-parceiro.js?v=20261118-voucher" defer></script>
+</body>
+</html>

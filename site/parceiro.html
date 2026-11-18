@@ -8,14 +8,14 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/estilo.min.css?v=20261117-29">
-<link rel="stylesheet" href="/parceiro.css?v=20261117-qr2">
+<link rel="stylesheet" href="/parceiro.css?v=20261118-voucher2">
 </head>
 <body class="parceiro-body">
 <main class="parceiro-pagina">
   <header class="parceiro-topo">
     <a class="parceiro-marca" href="/">Trindade Adventure</a>
     <h1>Seja nosso parceiro</h1>
-    <p>Preencha os dados do seu negócio e envie duas fotos. Quando a parceria for confirmada, a equipe te entrega o seu QR Code de indicação.</p>
+    <p>Preencha os dados do seu negócio e envie duas fotos. Ao terminar, você já recebe os seus QR codes (voucher e indicação) e o link do seu painel. O voucher passa a valer quando a Trindade Adventure aprovar.</p>
   </header>
 
   <form class="parceiro-form" id="formParceiro" novalidate>
@@ -64,10 +64,22 @@
 
   <section class="parceiro-ok" id="okParceiro" hidden>
     <h2>Cadastro enviado!</h2>
-    <p>Recebemos os dados do seu negócio. A equipe da Trindade Adventure vai chamar você no WhatsApp para confirmar a parceria e entregar o seu QR Code.</p>
+    <p>Seus QR codes já estão prontos. O <b>voucher passa a valer</b> assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).</p>
+    <div class="parceiro-link-painel" id="okPainel" hidden>
+      <p class="parceiro-ajuda"><b>Seu painel:</b> guarde este link — é o seu acesso para ver os vouchers e imprimir os QR codes. Não compartilhe.</p>
+      <input id="okLink" type="text" readonly aria-label="Link do seu painel">
+      <button class="btn btn-secundario btn-sm" type="button" id="okCopiar">Copiar link</button>
+      <a class="btn btn-primario btn-sm" id="okAbrir" href="#">Abrir meu painel</a>
+      <a class="btn btn-secundario btn-sm" id="okWa" href="#" target="_blank" rel="noopener">Mandar para o meu WhatsApp</a>
+    </div>
+    <div class="parceiro-qrs" id="okQrs" hidden>
+      <div class="qr-caixa"><h2>QR do voucher</h2><p>Para o balcão: o turista lê no dia do passeio.</p><div class="qr-img" id="okQrVoucher"></div></div>
+      <div class="qr-caixa"><h2>QR de indicação</h2><p>Para cartões e adesivos.</p><div class="qr-img" id="okQrIndicacao"></div></div>
+    </div>
     <a class="btn btn-secundario" href="/">Voltar ao site</a>
   </section>
 </main>
-<script src="/parceiro.js?v=20261117-qr" defer></script>
+<script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
+<script src="/parceiro.js?v=20261118-voucher" defer></script>
 </body>
 </html>

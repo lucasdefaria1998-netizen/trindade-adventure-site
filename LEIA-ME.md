@@ -544,3 +544,19 @@ No Node recente o `wrangler pages dev` não lê o `testes/wrangler.toml`: suba a
   primeira página de cada visita (`sessionStorage` "trindade.carregou", ligado no `boot-inline`), sai no `load` da página
   (`boot.js`) e, se algo travar, some sozinha em 3 s (CSS). Com "movimento pausado" as ondas ficam paradas. O CSS dela
   está no CSS crítico (index e `CSS_CRITICO_ROTA`); hashes da CSP regenerados com `node scripts/hashes-csp.mjs`.
+
+## Voucher no parceiro e painel do parceiro (18/11/2026)
+
+- **Fim do cadastro (`/parceiro`):** o parceiro já recebe na tela os 2 QR codes (voucher e indicação) e o **link secreto do
+  painel** (`/painel-parceiro#t=<token>`), com botões de copiar e de mandar para o próprio WhatsApp. O token aparece só
+  nessa hora; no banco fica o hash SHA-256 (coluna `token_hash`). Perdeu o link? Seu painel → Parceiros → **Novo link do
+  painel** (o antigo para de funcionar).
+- **QR do voucher (`/v/<código>`), no balcão:** o turista vê nome, tipo, descrição, Instagram e as 2 fotos do parceiro,
+  digita o código da reserva e confirma. Sai um número `V-XXXXXX` para mostrar no caixa. Regras: parceiro **aprovado**,
+  reserva **confirmada**, de **Adventure ou Boat**, **no dia do passeio**; **um voucher por reserva** (valor = voucher da
+  reserva, R$ 60 × pagantes). Repetir no mesmo parceiro devolve o mesmo número; em outro parceiro é recusado.
+- **Painel do parceiro:** totais (vouchers, pessoas, valor, leituras do QR de indicação), os 2 QR codes para imprimir e a
+  lista de vouchers.
+- **Seu painel → Parceiros:** QR de indicação e de voucher de cada parceiro, número e valor de vouchers, botão de novo link
+  e a tabela de todos os vouchers.
+- Tabela nova `vouchers_parceiro` (o worker cria sozinho). Testes: `node testes/testar-parceiros.mjs` (43 verificações).

@@ -212,6 +212,7 @@ const ROTAS_PUBLICAS = {
   "/api/reservas": { tipos: ["application/json"], maxBytes: 8 * 1024, limite: { max: 5, janelaS: 600 }, turnstile: true },
   "/api/reservas/cancelar": { tipos: ["application/json"], maxBytes: 4 * 1024, limite: { max: 5, janelaS: 600 }, turnstile: true },
   "/api/parceiros/cadastro": { tipos: ["application/json"], maxBytes: 780 * 1024, limite: { max: 3, janelaS: 600 } },
+  "/api/vouchers": { tipos: ["application/json"], maxBytes: 1024, limite: { max: 12, janelaS: 600 } },
   "/api/eventos": { tipos: ["application/json"], maxBytes: 2 * 1024, limite: { max: 60, janelaS: 60 } },
   // Relatórios de violação da CSP. O navegador manda sem cookie e, conforme a versão, sem Origin; o corpo do
   // formato "reports+json" é uma lista. Por isso aceitaLista/origemOpcional — o resto do portão vale igual.
@@ -415,6 +416,18 @@ async function servirSite(request, env, url) {
   // QR do parceiro (/p/<código>): conta a leitura e manda para a home com a fonte do parceiro.
   const qr = /^\/p\/([a-z2-7]{8})\/?$/.exec(p);
   if (qr) return irParaParceiro(env, url, qr[1]);
+
+  // QR do voucher no balcão do parceiro (/v/<código>) e painel do parceiro: páginas avulsas, noindex, sem cache.
+  const pv = /^\/v\/([a-z2-7]{8})\/?$/.exec(p);
+  if (pv || p === "/painel-parceiro" || p === "/painel-parceiro/") {
+    const alvo = pv ? "/voucher" : "/painel-parceiro";
+    const r = await env.ASSETS.fetch(new Request(url.origin + alvo, request));
+    const h = comHeadersSeguranca(r, { caminho: p });
+    h.headers.set("x-robots-tag", "noindex, nofollow");
+    h.headers.set("cache-control", "no-store");
+    h.headers.set("referrer-policy", "no-referrer");
+    return h;
+  }
 
   // Cadastro de parceiro (página avulsa, fora do menu e do sitemap, noindex): é o destino do QR do convite.
   if (p === "/parceiro" || p === "/parceiro/") {
@@ -923,6 +936,9 @@ async function rotearAPI(request, env, url) {
   const metodo = request.method;
 
   if (p === "/api/disponibilidade" && metodo === "GET") return disponibilidade(env, url);
+  if (p === "/api/parceiros/publico" && metodo === "GET") return parceiroPublico(env, url);
+  if (p === "/api/parceiros/publico/foto" && metodo === "GET") return fotoPublicaParceiro(env, url);
+  if (p === "/api/parceiro/painel" && metodo === "GET") return painelDoParceiro(request, env);
   if (p === "/api/pagamento" && metodo === "GET") return statusDoPagamento(request, env, url);
   if (p === "/api/asaas/webhook") return webhookAsaas(request, env);
   if (p === "/api/tarefas/pagamento") return rotaTarefasPagamento(request, env);
@@ -934,6 +950,7 @@ async function rotearAPI(request, env, url) {
     if (p === "/api/reservas") return criarReserva(entrada.corpo, env, request);
     if (p === "/api/reservas/cancelar") return cancelarReservaCliente(entrada.corpo, env);
     if (p === "/api/parceiros/cadastro") return cadastrarParceiro(entrada.corpo, env);
+    if (p === "/api/vouchers") return usarVoucher(entrada.corpo, env);
     return registrarEvento(entrada.corpo, env);
   }
 
@@ -965,6 +982,8 @@ async function rotearAPI(request, env, url) {
     if (p === "/api/admin/origem" && metodo === "GET") return adminOrigem(env, url);
     if (p === "/api/admin/aceites" && metodo === "GET") return adminListarAceites(env, url);
     if (p === "/api/admin/parceiros" && metodo === "GET") return adminListarParceiros(env);
+    if (p === "/api/admin/vouchers" && metodo === "GET") return adminListarVouchers(env);
+    if (p.match(/^\/api\/admin\/parceiros\/\d+\/novo-link$/) && metodo === "POST") return adminNovoLinkParceiro(env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/parceiros\/\d+$/) && metodo === "PATCH") return adminAtualizarParceiro(request, env, p.split("/").pop());
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/foto\/[12]$/) && metodo === "GET") return adminFotoParceiro(env, p.split("/")[4], p.split("/")[6]);
     if (p === "/api/admin/config" && metodo === "GET") return adminLerConfig(env);
@@ -2622,11 +2641,29 @@ const SQL_CRIAR_PARCEIROS =
   "descricao TEXT NOT NULL DEFAULT '', foto1 TEXT NOT NULL, foto2 TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pendente', " +
   "escaneamentos INTEGER NOT NULL DEFAULT 0, criado_em TEXT NOT NULL, atualizado_em TEXT NOT NULL)";
 let tabelaParceirosPronta = false;
+const SQL_CRIAR_VOUCHERS =
+  "CREATE TABLE IF NOT EXISTS vouchers_parceiro (id INTEGER PRIMARY KEY AUTOINCREMENT, numero TEXT NOT NULL UNIQUE, " +
+  "parceiro_id INTEGER NOT NULL, reserva_id TEXT NOT NULL UNIQUE, reserva_codigo TEXT NOT NULL, data_passeio TEXT NOT NULL, " +
+  "plano TEXT NOT NULL, pessoas INTEGER NOT NULL, valor INTEGER NOT NULL, criado_em TEXT NOT NULL)";
 async function garantirEsquemaParceiros(env) {
   if (tabelaParceirosPronta) return;
   await env.DB.prepare(SQL_CRIAR_PARCEIROS).run();
+  // Link secreto do painel do parceiro (17/11/2026): só o hash SHA-256 do token fica no banco.
+  try { await env.DB.prepare("ALTER TABLE parceiros_indicadores ADD COLUMN token_hash TEXT").run(); }
+  catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+  await env.DB.prepare(SQL_CRIAR_VOUCHERS).run();
   tabelaParceirosPronta = true;
 }
+
+// Token do painel do parceiro: 32 bytes aleatórios em hex; no banco vai só o SHA-256.
+function tokenDoParceiro() {
+  return [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function hashDoToken(t) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t)));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+const TOKEN_PARCEIRO = /^[0-9a-f]{48}$/;
 
 function codigoDeParceiro() {
   let s = "";
@@ -2668,13 +2705,16 @@ async function cadastrarParceiro(b, env) {
     "SELECT codigo FROM parceiros_indicadores WHERE whatsapp = ?1 AND nome = ?2 AND criado_em > ?3 LIMIT 1"
   ).bind(v.whatsapp, v.nome, new Date(Date.now() - 86400000).toISOString()).first();
   if (igual) return ok({ ok: true, repetido: true });
+  const token = tokenDoParceiro(), th = await hashDoToken(token);
   for (let i = 0; i < 5; i++) {
+    const codigo = codigoDeParceiro();
     try {
       await env.DB.prepare(
-        "INSERT INTO parceiros_indicadores (codigo, nome, tipo, responsavel, whatsapp, instagram, descricao, foto1, foto2, status, escaneamentos, criado_em, atualizado_em) " +
-        "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'pendente', 0, ?10, ?10)"
-      ).bind(codigoDeParceiro(), v.nome, v.tipo, v.responsavel, v.whatsapp, v.instagram, v.descricao, v.foto1, v.foto2, agora).run();
-      return ok({ ok: true }, 201);
+        "INSERT INTO parceiros_indicadores (codigo, nome, tipo, responsavel, whatsapp, instagram, descricao, foto1, foto2, status, escaneamentos, criado_em, atualizado_em, token_hash) " +
+        "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'pendente', 0, ?10, ?10, ?11)"
+      ).bind(codigo, v.nome, v.tipo, v.responsavel, v.whatsapp, v.instagram, v.descricao, v.foto1, v.foto2, agora, th).run();
+      // O token sai só nesta resposta (a página mostra o link do painel e os QR codes); no banco fica o hash.
+      return ok({ ok: true, codigo, token, nome: v.nome }, 201);
     } catch (e) {
       if (!/UNIQUE/i.test(String(e && e.message))) throw e; // colisão de código: tenta outro
     }
@@ -2702,7 +2742,10 @@ async function irParaParceiro(env, url, codigo) {
 async function adminListarParceiros(env) {
   await garantirEsquemaParceiros(env);
   const { results } = await env.DB.prepare(
-    "SELECT id, codigo, nome, tipo, responsavel, whatsapp, instagram, descricao, status, escaneamentos, criado_em FROM parceiros_indicadores ORDER BY CASE status WHEN 'pendente' THEN 0 WHEN 'ativo' THEN 1 ELSE 2 END, id DESC LIMIT 500"
+    "SELECT p.id, p.codigo, p.nome, p.tipo, p.responsavel, p.whatsapp, p.instagram, p.descricao, p.status, p.escaneamentos, p.criado_em, " +
+    "(SELECT COUNT(*) FROM vouchers_parceiro v WHERE v.parceiro_id = p.id) AS vouchers, " +
+    "(SELECT COALESCE(SUM(valor),0) FROM vouchers_parceiro v WHERE v.parceiro_id = p.id) AS vouchers_valor " +
+    "FROM parceiros_indicadores p ORDER BY CASE p.status WHEN 'pendente' THEN 0 WHEN 'ativo' THEN 1 ELSE 2 END, p.id DESC LIMIT 500"
   ).all();
   return ok({ ok: true, parceiros: results || [] });
 }
@@ -2724,6 +2767,121 @@ async function adminFotoParceiro(env, id, n) {
   if (!m) return erro("Foto não encontrada.", 404);
   const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
   return new Response(bin, { headers: { "content-type": m[1], "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
+}
+
+
+/* ------------------------------ voucher no parceiro (17/11/2026) ------------------------------
+
+   Cada parceiro tem dois QR codes: o de indicação (/p/<código>, leva ao site) e o de VOUCHER (/v/<código>),
+   que fica no balcão do restaurante ou da pousada. No dia do passeio, o turista lê o QR do voucher, vê as
+   fotos e os dados do parceiro, digita o código da reserva e confirma: sai um número de voucher (V-XXXXXX),
+   que ele mostra no caixa. Regras (decisão do Lucas, 17/11/2026):
+   - o parceiro precisa estar APROVADO (ativo) no painel; pendente mostra a página mas não aceita voucher;
+   - a reserva precisa existir, estar CONFIRMADA, ser de passeio com voucher (Adventure ou Boat) e ser de HOJE
+     (fuso de Trindade);
+   - um voucher por reserva (todos os pagantes juntos: valor = voucher gravado na reserva). Repetir o pedido
+     devolve o mesmo número; a reserva não pode usar o voucher em outro parceiro.
+   O parceiro acompanha os números no painel dele (/painel-parceiro#t=<token>), e a equipe, na aba Parceiros. */
+function codigoReservaNormalizado(v) {
+  const s = String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const m = /^(?:TA)?([A-Z2-7]{4})([A-Z2-7]{4})$/.exec(s);
+  return m ? "TA-" + m[1] + "-" + m[2] : null;
+}
+function numeroDeVoucher() {
+  let s = "";
+  for (const x of crypto.getRandomValues(new Uint8Array(6))) s += ALFABETO_CODIGO[x & 31];
+  return "V-" + s;
+}
+
+async function parceiroPublico(env, url) {
+  const codigo = url.searchParams.get("c") || "";
+  if (!CODIGO_PARCEIRO.test(codigo)) return erro("Parceiro não encontrado.", 404);
+  await garantirEsquemaParceiros(env);
+  const p = await env.DB.prepare("SELECT nome, tipo, instagram, descricao, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
+  if (!p || p.status === "recusado") return erro("Parceiro não encontrado.", 404);
+  return ok({ ok: true, nome: p.nome, tipo: p.tipo, instagram: p.instagram, descricao: p.descricao, ativo: p.status === "ativo" });
+}
+
+// Fotos do parceiro na página do voucher: só de parceiro aprovado (pendente ainda não aparece para o público).
+async function fotoPublicaParceiro(env, url) {
+  const codigo = url.searchParams.get("c") || "", n = url.searchParams.get("n");
+  if (!CODIGO_PARCEIRO.test(codigo) || (n !== "1" && n !== "2")) return erro("Foto não encontrada.", 404);
+  await garantirEsquemaParceiros(env);
+  const r = await env.DB.prepare("SELECT id FROM parceiros_indicadores WHERE codigo = ?1 AND status = 'ativo'").bind(codigo).first();
+  if (!r) return erro("Foto não encontrada.", 404);
+  const resp = await adminFotoParceiro(env, r.id, n);
+  if (resp.status === 200) resp.headers.set("cache-control", "public, max-age=600");
+  return resp;
+}
+
+async function usarVoucher(b, env) {
+  const codigoParceiro = typeof b.parceiro === "string" ? b.parceiro : "";
+  const codReserva = codigoReservaNormalizado(b.reserva);
+  if (!CODIGO_PARCEIRO.test(codigoParceiro)) return erro("Parceiro não encontrado.", 404);
+  if (!codReserva) return erro("Digite o código da reserva como está no WhatsApp (ex.: TA-ABCD-EFGH).", 422);
+  await garantirEsquemaParceiros(env);
+  const p = await env.DB.prepare("SELECT id, nome, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigoParceiro).first();
+  if (!p || p.status === "recusado") return erro("Parceiro não encontrado.", 404);
+  if (p.status !== "ativo") return erro("Este parceiro ainda está em aprovação pela Trindade Adventure. Fale com a equipe no WhatsApp.", 409);
+  const r = await env.DB.prepare("SELECT id, codigo, plano, data, status, pax, adultos, voucher FROM reservas WHERE codigo = ?1").bind(codReserva).first();
+  if (!r) return erro("Não encontramos essa reserva. Confira o código no WhatsApp da Trindade Adventure.", 404);
+  const ja = await env.DB.prepare(
+    "SELECT v.numero, v.pessoas, v.valor, v.criado_em, p.nome AS parceiro, v.parceiro_id FROM vouchers_parceiro v JOIN parceiros_indicadores p ON p.id = v.parceiro_id WHERE v.reserva_id = ?1"
+  ).bind(r.id).first();
+  if (ja) {
+    if (ja.parceiro_id !== p.id) return erro("O voucher desta reserva já foi usado em " + ja.parceiro + ".", 409);
+    return ok({ ok: true, repetido: true, numero: ja.numero, pessoas: ja.pessoas, valor: ja.valor, parceiro: p.nome, criadoEm: ja.criado_em });
+  }
+  if (!(Number(r.voucher) > 0)) return erro("Esta reserva não tem voucher (o voucher vem com o Trindade Adventure e o Trindade Boat).", 422);
+  if (r.status !== "confirmada") return erro("A reserva ainda não está confirmada. Fale com a equipe no WhatsApp.", 409);
+  const hoje = agoraEmTrindade().data;
+  if (r.data !== hoje) return erro("O voucher vale no dia do passeio (" + r.data.split("-").reverse().join("/") + ").", 409);
+  const pessoas = Number(r.adultos != null ? r.adultos : r.pax), valor = Number(r.voucher), agora = new Date().toISOString();
+  for (let i = 0; i < 5; i++) {
+    const numero = numeroDeVoucher();
+    try {
+      await env.DB.prepare(
+        "INSERT INTO vouchers_parceiro (numero, parceiro_id, reserva_id, reserva_codigo, data_passeio, plano, pessoas, valor, criado_em) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+      ).bind(numero, p.id, r.id, r.codigo, r.data, r.plano, pessoas, valor, agora).run();
+      return ok({ ok: true, numero, pessoas, valor, parceiro: p.nome, criadoEm: agora }, 201);
+    } catch (e) {
+      const m = String(e && e.message);
+      if (/reserva_id/i.test(m)) return usarVoucher(b, env);   // duas confirmações ao mesmo tempo: devolve a que ficou
+      if (!/UNIQUE/i.test(m)) throw e;                          // colisão do número: tenta outro
+    }
+  }
+  return erro(ERRO_GENERICO, 500);
+}
+
+// Painel do parceiro: o token vem no header (a página lê do #t=… da URL, que não vai para o servidor nem para logs).
+async function painelDoParceiro(request, env) {
+  const t = (request.headers.get("x-parceiro-token") || "").trim().toLowerCase();
+  if (!TOKEN_PARCEIRO.test(t)) return erro("Link do painel inválido.", 403);
+  await garantirEsquemaParceiros(env);
+  const p = await env.DB.prepare("SELECT id, codigo, nome, tipo, status, escaneamentos, criado_em FROM parceiros_indicadores WHERE token_hash = ?1").bind(await hashDoToken(t)).first();
+  if (!p) return erro("Link do painel inválido ou trocado. Peça um novo à Trindade Adventure.", 403);
+  const { results } = await env.DB.prepare(
+    "SELECT numero, reserva_codigo, data_passeio, plano, pessoas, valor, criado_em FROM vouchers_parceiro WHERE parceiro_id = ?1 ORDER BY id DESC LIMIT 500"
+  ).bind(p.id).all();
+  const vouchers = results || [];
+  return ok({ ok: true, parceiro: { codigo: p.codigo, nome: p.nome, tipo: p.tipo, status: p.status, escaneamentos: p.escaneamentos, criadoEm: p.criado_em },
+    vouchers, totais: { quantidade: vouchers.length, pessoas: vouchers.reduce((a, v) => a + Number(v.pessoas), 0), valor: vouchers.reduce((a, v) => a + Number(v.valor), 0) } });
+}
+
+async function adminNovoLinkParceiro(env, id) {
+  await garantirEsquemaParceiros(env);
+  const token = tokenDoParceiro();
+  const r = await env.DB.prepare("UPDATE parceiros_indicadores SET token_hash = ?1, atualizado_em = ?2 WHERE id = ?3 RETURNING codigo")
+    .bind(await hashDoToken(token), new Date().toISOString(), Number(id)).first();
+  return r ? ok({ ok: true, token, codigo: r.codigo }) : erro("Parceiro não encontrado.", 404);
+}
+
+async function adminListarVouchers(env) {
+  await garantirEsquemaParceiros(env);
+  const { results } = await env.DB.prepare(
+    "SELECT v.numero, v.reserva_codigo, v.data_passeio, v.plano, v.pessoas, v.valor, v.criado_em, p.nome AS parceiro FROM vouchers_parceiro v JOIN parceiros_indicadores p ON p.id = v.parceiro_id ORDER BY v.id DESC LIMIT 500"
+  ).all();
+  return ok({ ok: true, vouchers: results || [] });
 }
 
 /* ------------------------------ relatórios de violação da CSP ------------------------------
