@@ -2418,3 +2418,32 @@ function iniciar() {
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
 else iniciar();
+
+/* Cartão de passeio (17/11/2026, pedido do cliente): clicar em qualquer parte do cartão abre a página do passeio.
+   Botões e links de dentro (Reservar, WhatsApp, setas da galeria) continuam fazendo o que fazem; texto selecionado
+   não navega. O cartão também tem um link .sr para quem usa teclado ou leitor de tela. */
+document.addEventListener("click", e => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const card = e.target.closest(".card-passeio[data-href]");
+  if (!card || e.target.closest("a, button, input, select, textarea, label, summary")) return;
+  if (window.getSelection && String(window.getSelection()) !== "") return;
+  navegar(card.dataset.href);
+});
+
+/* WhatsApp flutuante na home (17/11/2026, pedido do cliente): escondido no começo da página, para o visitante
+   conhecer o site antes; aparece quando os cartões dos passeios chegam à tela. O CSS só esconde na rota "inicio". */
+(function () {
+  const raiz = document.documentElement;
+  const atualizar = () => {
+    const cartoes = document.getElementById("mais-procurados");
+    const r = cartoes ? cartoes.getBoundingClientRect() : null;
+    raiz.classList.toggle("wa-liberado", !r || r.height === 0 || r.top < window.innerHeight * 0.6);
+  };
+  // Direto no evento (uma medida só, barata): com requestAnimationFrame a conta parava em aba de fundo.
+  const agendar = atualizar;
+  window.addEventListener("scroll", agendar, { passive: true });
+  window.addEventListener("resize", agendar);
+  window.addEventListener("popstate", agendar);
+  document.addEventListener("click", () => setTimeout(agendar, 60));
+  atualizar();
+})();

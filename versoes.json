@@ -1,18 +1,18 @@
 {
   "boot.js": {
-    "v": "20261116-p12",
-    "sha256": "7bc7c8b10387502936ac13b7ed3762e4c16b015058036c60595757a651e678cb"
+    "v": "20261117-27",
+    "sha256": "46bf37f3a07903eb52aecf520e52dae4d62dedb0006ef9e3ead43d9baf6ad4e6"
   },
   "app.min.js": {
-    "v": "20261117-26",
-    "sha256": "1946463774f8b8f3664c9686a65baaed89bad731e14597cc114ed883e5532861"
+    "v": "20261117-28",
+    "sha256": "7db1c2cf6303528b0d056156e35c09bcd560a6aa3a1c1dfd4b4c2d5d1f2260f7"
   },
   "motion.js": {
     "v": "20261116-p13",
     "sha256": "862dc5ef0a70868fe06aba00e840dc3e9aafb1230dfec745fab7c51a7386955d"
   },
   "estilo.min.css": {
-    "v": "20261117-26",
-    "sha256": "058799e448b1af0acf31cd52062295bfd129e358edd8b786ec57915b5bd3d862"
+    "v": "20261117-27",
+    "sha256": "f39d1fe73a330dc460200cd161680c28e202c1cb34ca139675c2d5d5758396a1"
   }
 }

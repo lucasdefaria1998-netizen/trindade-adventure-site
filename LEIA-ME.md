@@ -532,3 +532,15 @@ No Node recente o `wrangler pages dev` não lê o `testes/wrangler.toml`: suba a
   uma do Cachadaço) e a "Piscina natural" com texto escrito por cima. A Cachoeira da Pedra que Engole ainda não tem foto.
 - O CSS crítico (`scripts/css-critico.mjs`, precisa de puppeteer) **não** foi regenerado: os destaques e as fotos novas
   usam o `estilo.min.css`, que chega logo depois da primeira pintura.
+
+## Cartões clicáveis, WhatsApp flutuante e tela de carregamento (17/11/2026)
+
+- **Cartão de passeio inteiro clicável:** cada `<article class="card-passeio">` tem `data-href` (a página do passeio) e um
+  link `.sr` para teclado/leitor de tela. O clique em qualquer parte abre o passeio; Reservar, WhatsApp e as setas da
+  galeria continuam com a própria ação (código no fim do `app.js`).
+- **WhatsApp flutuante (celular):** na home fica escondido até os cartões dos passeios chegarem à tela
+  (classe `wa-liberado` no `<html>`); nas outras páginas, igual a antes. Os botões de WhatsApp dos cartões ficam.
+- **Tela de carregamento:** só as duas ondas da logo, se mexendo em sentidos opostos, sobre o verde da marca. Aparece na
+  primeira página de cada visita (`sessionStorage` "trindade.carregou", ligado no `boot-inline`), sai no `load` da página
+  (`boot.js`) e, se algo travar, some sozinha em 3 s (CSS). Com "movimento pausado" as ondas ficam paradas. O CSS dela
+  está no CSS crítico (index e `CSS_CRITICO_ROTA`); hashes da CSP regenerados com `node scripts/hashes-csp.mjs`.
