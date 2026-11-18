@@ -1218,4 +1218,5 @@ html[data-motion="running"] .btn{transition:transform .28s cubic-bezier(.3,1.5,.
 /* 17/11/2026: cartão de passeio inteiro abre o passeio; WhatsApp flutuante só depois dos cartões na home */
 .card-passeio[data-href]{cursor:pointer}
 .wa-flutuante{transition:opacity .3s ease,transform .3s ease,visibility .3s}
-html[data-rota-atual="inicio"]:not(.wa-liberado) .wa-flutuante{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px)}
+/* Escondido por padrão (mesmo antes do app.js rodar); o app.js libera fora da home e, na home, quando os cartões aparecem. */
+html:not(.wa-liberado) .wa-flutuante{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px)}
