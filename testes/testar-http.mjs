@@ -205,7 +205,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     const hp = d && d.horariosPorPlano;
     checar("T8  disponibilidade devolve horariosPorPlano", !!hp, JSON.stringify(d).slice(0, 120));
     if (hp) {
-      checar("T8  Adventure (≈6h) não oferece 13h, 14h nem 15h", !hp.adventure.some(h => h > 12) && Math.max(...hp.adventure) === 12, JSON.stringify(hp.adventure));
+      checar("T8  Adventure (≈3h desde 17/11) vai até 15h, como o Essencial", Math.max(...hp.adventure) === 15, JSON.stringify(hp.adventure));
       checar("T8  Essencial (≈3h) mantém 08h–15h", JSON.stringify(hp.essencial) === JSON.stringify([8, 9, 10, 11, 12, 13, 14, 15]), JSON.stringify(hp.essencial));
       checar("T8  Boat tem as saídas 08:30 e 11:00", JSON.stringify(hp.boat) === "[8.5,11]", JSON.stringify(hp.boat));
     }
@@ -213,11 +213,11 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     if (LOCAL) {
       const pedir = corpo => pegar("/api/reservas", { method: "POST", headers: { "content-type": "application/json", origin: BASE, "cf-connecting-ip": "10." + Math.floor(Math.random() * 250) + "." + Math.floor(Math.random() * 250) + ".7" },
         body: JSON.stringify({ pax: 1, nome: "Teste Automatizado", telefone: TEL_TESTE, origem: "direto", sessao: "teste", aceiteTermos: true, termoVersao: "v0-provisorio", "cf-turnstile-response": "XXXX.DUMMY.TOKEN.XXXX", ...corpo }) });
-      const a15 = await pedir({ plano: "adventure", data: amanha, hora: 15 });
+      const a15 = await pedir({ plano: "adventure", data: amanha, hora: 16 });
       const j15 = await a15.json();
-      checar("T8  POST Adventure às 15:00 é recusado (422)", a15.status === 422 && j15.erros && j15.erros.hora, `${a15.status} ${JSON.stringify(j15)}`);
-      const a13 = await pedir({ plano: "adventure", data: amanha, hora: 13 });
-      checar("T8  POST Adventure às 13:00 é recusado (422)", a13.status === 422, a13.status);
+      checar("T8  POST Adventure às 16:00 é recusado (422) — passa do retorno com 3h", a15.status === 422 && j15.erros && j15.erros.hora, `${a15.status} ${JSON.stringify(j15)}`);
+      const a13 = await pedir({ plano: "adventure", data: amanha, hora: 15 });
+      checar("T8  POST Adventure às 15:00 é aceito (≈3h desde 17/11)", a13.status === 200, a13.status);
       const a12 = await pedir({ plano: "adventure", data: amanha, hora: 12 });
       const j12 = await a12.json();
       checar("T8  POST Adventure às 12:00 é aceito", a12.status === 200 && j12.ok, `${a12.status} ${JSON.stringify(j12).slice(0, 120)}`);
@@ -544,7 +544,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     ["lugar-praia-meio-sem-texto-480", "lugar-praia-meio-sem-texto-960", '<h3>Trindade Essencial</h3>', "Praia do Meio"],
     ["foto-praia-galhetas-recorte-480", "foto-praia-galhetas-recorte-720", "<h3>Trindade Adventure</h3>", "Praia das Galhetas"],
     ["foto-piscina-cachadaco-recorte-495", "foto-piscina-cachadaco-recorte-495", 'id="roteiro-essencial"', "Piscina Natural do Cachadaço"],
-    ["lugar-praia-meio-sem-texto-480", "lugar-praia-meio-sem-texto-960", 'id="roteiro-adventure"', "Praia do Meio"],
+    // 17/11/2026: capa do roteiro Adventure trocada pela foto do Drive (Praia do Meio, JPEG) — testada no P0.
     ["foto-piscina-galhetas-recorte-410", "foto-piscina-galhetas-recorte-410", 'id="roteiro-boat"', "Piscina natural das Galhetas"],
     ["mamangua-igreja-paraty-mirim-recorte-248", "mamangua-igreja-paraty-mirim-recorte-248", 'id="consulta-mamangua"', "Paraty-Mirim"],
     ["mamangua-praia-cruzeiro-recorte-210", "mamangua-praia-cruzeiro-recorte-210", 'id="consulta-mamangua"', "Praia do Cruzeiro"],
@@ -1050,7 +1050,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     ["/", 'id="inicio"', "hero-cachadaco-960"],
     ["/passeios", 'id="roteiro-essencial"', "hero-piscina-natural-640"],
     ["/passeios/essencial", 'id="roteiro-essencial"', "hero-piscina-natural-640"],
-    ["/passeios/adventure", 'id="roteiro-adventure"', "lugar-praia-meio-sem-texto-480"],
+    ["/passeios/adventure", 'id="roteiro-adventure"', "adv-praia-do-meio-960"],
     ["/passeios/boat", 'id="roteiro-boat"', "foto-piscina-galhetas-recorte-410"],
     ["/city-tour-paraty", 'data-secao="city-tour-paraty"', "paraty-centro-historico-praca-960"]
   ];
@@ -1058,7 +1058,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     const doc = await (await pegar(rota)).text();
     const i = doc.indexOf("<img data-hero", doc.indexOf(bloco));
     const tag = i < 0 ? "" : doc.slice(i, doc.indexOf(">", i) + 1);
-    checar(`P0 ${rota}: capa ${foto} sem lazy e com fetchpriority=high`, posFoto(tag, foto) >= 0 && !tag.includes('loading="lazy"') && tag.includes('fetchpriority="high"'), tag.slice(0, 120));
+    checar(`P0 ${rota}: capa ${foto} sem lazy e com fetchpriority=high`, (posFoto(tag, foto) >= 0 || tag.includes(`src="/assets/${foto}.jpg"`)) && !tag.includes('loading="lazy"') && tag.includes('fetchpriority="high"'), tag.slice(0, 120));
     const altas = (doc.match(/<img [^>]*fetchpriority="high"[^>]*>/g) || []);
     checar(`P0 ${rota}: só uma <img> com fetchpriority=high`, altas.length === 1, altas.map(t => at(t, "src")).join(" "));
     const outras = (doc.match(/<img data-hero[^>]*>/g) || []).filter(t => t !== tag);

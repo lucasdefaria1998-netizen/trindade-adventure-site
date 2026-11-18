@@ -517,3 +517,18 @@ que **já existiam** na versão do agente de 17/11 (E12, E14, FOTOS, E23, E26 de
 No Node recente o `wrangler pages dev` não lê o `testes/wrangler.toml`: suba assim (a partir de `testes/`):
 `npx wrangler pages dev ../site --port 8788 --d1 DB=00000000-0000-0000-0000-000000000000 --binding ORIGENS_PERMITIDAS=... TURNSTILE_SECRET=... ACCESS_AUD=... ACCESS_CERTS_URL=http://127.0.0.1:8791/certs`
 (valores iguais aos do `wrangler.toml`).
+
+## Home e Trindade Adventure (17/11/2026)
+
+- **Home:** perguntas frequentes foram para o fim da página (antes dos links); o City tour Paraty subiu para logo depois
+  dos cartões de passeios.
+- **Trindade Adventure agora tem ≈ 3 horas** (antes ≈ 6 h): `_worker.js` e `app.js` (`duracaoMin: 180`), textos, JSON-LD e
+  Termos. Com isso as saídas vão até 15:00, como no Essencial. O `testar-pagamento-desligado` alinha essa duração na
+  versão de referência (d1ad1fc) para continuar comparando só o pagamento.
+- **Destaques com ícones** no roteiro (mergulho, cachoeira, restaurante, voucher) — ícones novos `i-cachoeira` e
+  `i-voucher` no sprite do `index.html`.
+- **Fotos do Drive ("Fotos novas", do Igor):** Praia do Meio e duas da Praia do Cachadaço (`assets/adv-*.jpg`) na galeria
+  e nas paradas do roteiro, cada parada com texto. Ficaram de fora fotos com marca d'água de terceiros (Praia dos Ranchos,
+  uma do Cachadaço) e a "Piscina natural" com texto escrito por cima. A Cachoeira da Pedra que Engole ainda não tem foto.
+- O CSS crítico (`scripts/css-critico.mjs`, precisa de puppeteer) **não** foi regenerado: os destaques e as fotos novas
+  usam o `estilo.min.css`, que chega logo depois da primeira pintura.

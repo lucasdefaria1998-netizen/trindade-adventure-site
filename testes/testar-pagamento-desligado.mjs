@@ -68,7 +68,11 @@ function criarD1() {
 }
 const carregar = src => import("data:text/javascript;base64," + Buffer.from(src).toString("base64") + "#" + Math.random());
 const srcNovo = readFileSync(new URL("../site/_worker.js", import.meta.url), "utf8");
-const srcRef = execFileSync("git", ["show", REF + ":site/_worker.js"], { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" });
+const srcRefGit = execFileSync("git", ["show", REF + ":site/_worker.js"], { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" });
+// 17/11/2026: o Adventure passou de ≈6h para ≈3h (pedido do cliente). Mudança de produto, não do pagamento: a referência
+// recebe a mesma duração, para a comparação continuar medindo só o efeito do pagamento desligado.
+const srcRef = srcRefGit.replace(/(adventure:\s*\{[^}]*duracaoMin:\s*)360/, "$1180");
+if (srcRef === srcRefGit) throw new Error("referência: não achei a duração do Adventure (360) para alinhar");
 // Cada rodada carrega os workers de novo (o worker guarda em memória que já ajustou o esquema do banco).
 
 const ORIGEM = "https://trindadeadventury.com.br";

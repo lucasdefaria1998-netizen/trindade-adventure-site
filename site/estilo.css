@@ -1205,3 +1205,12 @@ html[data-motion="running"] .btn{transition:transform .28s cubic-bezier(.3,1.5,.
 .peixe-card a{margin-top:auto;font-size:14px;font-weight:500}
 @media(max-width:1000px){.peixes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.peixes-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Trindade Adventure (17/11/2026): destaques com ícones e foto em cada parada do roteiro */
+.destaques-passeio{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.destaques-passeio li{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px 12px;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,rgb(255 255 255 / .08),rgb(255 255 255 / .03))}
+.destaques-passeio .ico{width:28px;height:28px;color:var(--accent)}
+.destaques-passeio span{display:flex;flex-direction:column;gap:2px;font-size:13.5px;line-height:1.35;color:var(--ink-2)}
+.destaques-passeio b{font-size:15px;font-weight:600;color:var(--ink)}
+.rota-foto{display:block;width:100%;max-width:420px;height:auto;margin:10px 0 4px;border-radius:12px}
+@media(max-width:560px){.destaques-passeio{grid-template-columns:repeat(2,minmax(0,1fr))}}

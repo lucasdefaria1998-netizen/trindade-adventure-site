@@ -1123,7 +1123,7 @@ async function lerConfig(env) {
 
    O padrão 18:20 não é inventado: é o retorno da saída mais tarde que o site
    já oferecia (Essencial, ≈ 3h, concentração 15:00, saída 15:20). Com ele, a
-   grade do Essencial fica como sempre foi e a do Adventure (≈ 6h) passa a ir
+   grade do Essencial fica como sempre foi e a do Adventure (≈ 6h na época; ≈ 3h desde 17/11/2026, mesma grade do Essencial) passa a ir
    até 12:00 — antes ia até 15:00, com retorno perto das 21h20. */
 const RETORNO_LIMITE_PADRAO = "18:20";
 
@@ -1131,7 +1131,7 @@ const RETORNO_LIMITE_PADRAO = "18:20";
 // (ver PAGAMENTO, mais abaixo). O voucher já está DENTRO do preço (Adventure R$ 150 inclui R$ 60).
 const PLANOS = {
   essencial: { nome: "Trindade Essencial", preco: 80, voucher: 0, duracaoMin: 180, horarios: null },
-  adventure: { nome: "Trindade Adventure", preco: 150, voucher: 60, duracaoMin: 360, horarios: null },
+  adventure: { nome: "Trindade Adventure", preco: 150, voucher: 60, duracaoMin: 180, horarios: null },
   // Horários fixos definidos pela operação em 24/10/2026: encontro às 8h30 OU às 11h (saída 20 min
   // depois), sem grade de hora em hora. semCorteRetorno porque a concentração das 11h + duração do
   // Boat (8h) passaria do horário-limite de retorno padrão (18:20) — o Lucas pediu o horário mesmo
