@@ -560,3 +560,7 @@ No Node recente o `wrangler pages dev` não lê o `testes/wrangler.toml`: suba a
 - **Seu painel → Parceiros:** QR de indicação e de voucher de cada parceiro, número e valor de vouchers, botão de novo link
   e a tabela de todos os vouchers.
 - Tabela nova `vouchers_parceiro` (o worker cria sozinho). Testes: `node testes/testar-parceiros.mjs` (43 verificações).
+
+## Fotos de drone (Drive, 19/11/2026)
+
+`assets/drone-*.jpg` (480/960/1280): Praia do Meio (DJI_0912, 0914), Praia dos Ranchos (0956, 0967) e Igreja de Santa Rita com o cais de Paraty (0884), da pasta do Drive de fotos de drone (dono: Patrick). Entraram no lugar das fotos provisórias dos cartões do Essencial e do Adventure e do roteiro do Essencial, na parada do almoço do Adventure e na galeria do City tour. **Confirmar a autorização e o crédito do fotógrafo** (a página de créditos ainda não cita essas fotos).
