@@ -481,7 +481,28 @@ async function servirArquivo(request, env, p, url) {
     versionado.headers.set("cache-control", CACHE_VERSIONADO);
     return versionado;
   }
+  // Vídeo (19/11/2026): o Safari do iPhone só toca <video> se o servidor responder a pedidos por pedaço
+  // (Range → 206). O ASSETS devolve o arquivo inteiro (200); aqui o pedaço é cortado e devolvido como 206.
+  if (r.status === 200 && /\.mp4$/i.test(p)) return pedacoDoVideo(request, r);
   return r;
+}
+
+async function pedacoDoVideo(request, r) {
+  const h = new Headers(r.headers);
+  h.set("accept-ranges", "bytes");
+  const faixa = /^bytes=(\d*)-(\d*)$/.exec((request.headers.get("range") || "").trim());
+  if (!faixa || request.method === "HEAD") return new Response(request.method === "HEAD" ? null : r.body, { status: 200, headers: h });
+  const corpo = new Uint8Array(await r.arrayBuffer()), total = corpo.byteLength;
+  let ini, fim;
+  if (faixa[1] === "") { const n = Number(faixa[2]); ini = Math.max(0, total - n); fim = total - 1; }
+  else { ini = Number(faixa[1]); fim = faixa[2] === "" ? total - 1 : Math.min(Number(faixa[2]), total - 1); }
+  if (!(ini <= fim) || ini >= total) {
+    h.set("content-range", "bytes */" + total);
+    return new Response(null, { status: 416, headers: h });
+  }
+  h.set("content-range", "bytes " + ini + "-" + fim + "/" + total);
+  h.set("content-length", String(fim - ini + 1));
+  return new Response(corpo.slice(ini, fim + 1), { status: 206, headers: h });
 }
 
 function arquivoNaoEncontrado(base) {
