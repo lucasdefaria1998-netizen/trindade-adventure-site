@@ -21,3 +21,34 @@
   if (document.readyState === 'complete') setTimeout(sair, 400);
   else window.addEventListener('load', function () { setTimeout(sair, 300); }, { once: true });
 })();
+
+/* Abertura com vídeo (19/11/2026): só na home, uma vez por carregamento. Enquanto toca, o título fica escondido
+   (html.abertura-tocando); no fim o vídeo para no último quadro e o título aparece (html.abertura-fim). Não toca com
+   "movimento reduzido", com economia de dados ou se o navegador recusar o autoplay: aí fica a foto do último quadro
+   com o título, como sempre. Se travar, em 20 s o título aparece do mesmo jeito. */
+(function () {
+  var r = document.documentElement, v = document.querySelector('video[data-abertura]');
+  if (!v || location.pathname !== '/') return;
+  var reduzido = r.getAttribute('data-motion') === 'paused' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var economia = navigator.connection && (navigator.connection.saveData || /(^|-)2g$/.test(navigator.connection.effectiveType || ''));
+  if (reduzido || economia || typeof v.play !== 'function') return;
+  var retrato = window.matchMedia && matchMedia('(max-width: 640px)').matches;
+  var acabou = false;
+  var fim = function () {
+    if (acabou) return; acabou = true;
+    r.classList.remove('abertura-tocando');
+    if (v.readyState >= 2 && !v.error) r.classList.add('abertura-fim'); else v.removeAttribute('src');
+  };
+  v.poster = v.getAttribute(retrato ? 'data-poster-retrato' : 'data-poster-paisagem');
+  v.src = v.getAttribute(retrato ? 'data-src-retrato' : 'data-src-paisagem');
+  v.muted = true;
+  r.classList.add('abertura-tocando');
+  v.addEventListener('ended', fim);
+  v.addEventListener('error', fim);
+  setTimeout(fim, 20000);
+  var tocar = function () { var p = v.play(); if (p && p.catch) p.catch(fim); };
+  // Com a tela de carregamento, começa quando ela sai (para o visitante ver o vídeo desde o primeiro segundo).
+  if (r.classList.contains('carregando')) {
+    var espera = setInterval(function () { if (!r.classList.contains('carregando')) { clearInterval(espera); tocar(); } }, 100);
+  } else tocar();
+})();

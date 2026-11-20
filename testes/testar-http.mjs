@@ -1047,7 +1047,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 {
   const at = (t, n) => (t.match(new RegExp(` ${n}="([^"]*)"`)) || [])[1];
   const capas = [
-    ["/", 'id="inicio"', "hero-cachadaco-960"],
+    ["/", 'id="inicio"', "abertura-fim-1280"],  // 19/11/2026: capa = último quadro do vídeo de abertura
     ["/passeios", 'id="roteiro-essencial"', "hero-piscina-natural-640"],
     ["/passeios/essencial", 'id="roteiro-essencial"', "hero-piscina-natural-640"],
     ["/passeios/adventure", 'id="roteiro-adventure"', "adv-praia-do-meio-960"],

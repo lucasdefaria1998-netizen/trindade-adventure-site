@@ -564,3 +564,7 @@ No Node recente o `wrangler pages dev` não lê o `testes/wrangler.toml`: suba a
 ## Fotos de drone (Drive, 19/11/2026)
 
 `assets/drone-*.jpg` (480/960/1280): Praia do Meio (DJI_0912, 0914), Praia dos Ranchos (0956, 0967) e Igreja de Santa Rita com o cais de Paraty (0884), da pasta do Drive de fotos de drone (dono: Patrick). Entraram no lugar das fotos provisórias dos cartões do Essencial e do Adventure e do roteiro do Essencial, na parada do almoço do Adventure e na galeria do City tour. **Confirmar a autorização e o crédito do fotógrafo** (a página de créditos ainda não cita essas fotos).
+
+## Vídeo de abertura (19/11/2026)
+
+Trecho 0:40–0:54 do vídeo "Portal" (Drive do Patrick), sem áudio: `assets/abertura-1280.mp4` (computador, ~3 MB) e `assets/abertura-retrato-540.mp4` (celular, recorte vertical, ~1,8 MB). Toca uma vez só na home; no fim para no último quadro e o título "O melhor da Trindade começa aqui" aparece (lógica no `boot.js`, classes `abertura-tocando` / `abertura-fim`). Não toca com movimento reduzido, economia de dados ou autoplay bloqueado: aí fica a foto do último quadro (`abertura-fim-1280.webp`) com o título. Se a tela de carregamento estiver aparecendo, o vídeo começa quando ela sai. Confirmar autorização/crédito do autor do vídeo.
