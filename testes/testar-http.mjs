@@ -1011,7 +1011,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 
   // Hero: 2 CTAs (Reservar e WhatsApp), imagem sem loading=lazy e com fetchpriority=high.
   const blocoHero = doc.slice(pontos.hero, pontos.cartoes);
-  checar("E26 hero: 2 CTAs (Reservar meu passeio e Tirar dúvida no WhatsApp)", blocoHero.includes(">Reservar meu passeio<") && blocoHero.includes("Tirar dúvida no WhatsApp"));
+  checar("E26 hero: sem botões na abertura (saíram em 20/11/2026, pedido do cliente)", !blocoHero.includes(">Reservar meu passeio<") && !blocoHero.includes("Tirar dúvida no WhatsApp"));
   // 26/10/2026: capa nova enviada pelo Lucas (baía de Trindade vista de um mirante). O og:image continua og-v2.jpg.
   // 09/11/2026 (fase C): capa trocada pela foto da piscina natural enviada pelo Lucas (abertura em tela cheia).
   checar("E26 hero: foto da piscina natural (hero-piscina-natural), sem loading=lazy, com fetchpriority=high", /<img[^>]*hero-piscina-natural-960\.webp[^>]*fetchpriority="high"/.test(blocoHero) && !/<img[^>]*hero-piscina-natural[^>]*loading="lazy"/.test(blocoHero) && !/parapente/i.test(blocoHero));
