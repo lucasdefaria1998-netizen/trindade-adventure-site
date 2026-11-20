@@ -22,33 +22,42 @@
   else window.addEventListener('load', function () { setTimeout(sair, 300); }, { once: true });
 })();
 
-/* Abertura com vídeo (19/11/2026): só na home, uma vez por carregamento. Enquanto toca, o título fica escondido
-   (html.abertura-tocando); no fim o vídeo para no último quadro e o título aparece (html.abertura-fim). Não toca com
-   "movimento reduzido", com economia de dados ou se o navegador recusar o autoplay: aí fica a foto do último quadro
-   com o título, como sempre. Se travar, em 20 s o título aparece do mesmo jeito. */
+/* Abertura com vídeo (19/11/2026; revisto em 20/11 por causa da travada no começo).
+   A decisão de tocar é do boot-inline (antes do 1º desenho): ele põe html.abertura-tocando só na home, com movimento
+   normal e sem economia de dados — assim o título não aparece e some. Aqui: o vídeo começa a BAIXAR na hora (inclusive
+   por trás da tela de carregamento) e só começa a TOCAR quando o navegador avisa que dá para ir até o fim sem parar
+   (canplaythrough) ou, no máximo, em 4 s com algum trecho já baixado. Se em 7 s nem o começo chegou (internet muito
+   lenta), desiste: fica a foto do último quadro com o título. No fim, o vídeo para no último quadro e o título aparece. */
 (function () {
   var r = document.documentElement, v = document.querySelector('video[data-abertura]');
-  if (!v || location.pathname !== '/') return;
-  var reduzido = r.getAttribute('data-motion') === 'paused' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var economia = navigator.connection && (navigator.connection.saveData || /(^|-)2g$/.test(navigator.connection.effectiveType || ''));
-  if (reduzido || economia || typeof v.play !== 'function') return;
+  if (!v || !r.classList.contains('abertura-tocando')) return;
   var retrato = window.matchMedia && matchMedia('(max-width: 640px)').matches;
-  var acabou = false;
+  var acabou = false, tocando = false, pronto = false, inicio = Date.now();
   var fim = function () {
     if (acabou) return; acabou = true;
     r.classList.remove('abertura-tocando');
-    if (v.readyState >= 2 && !v.error) r.classList.add('abertura-fim'); else v.removeAttribute('src');
+    if (tocando && !v.error) r.classList.add('abertura-fim'); else { try { v.pause(); } catch (e) {} v.removeAttribute('src'); }
   };
-  v.poster = v.getAttribute(retrato ? 'data-poster-retrato' : 'data-poster-paisagem');
-  v.src = v.getAttribute(retrato ? 'data-src-retrato' : 'data-src-paisagem');
+  var tentar = function () {
+    if (acabou || tocando || r.classList.contains('carregando')) return;
+    var esperou = Date.now() - inicio;
+    if (!pronto && !(esperou > 4000 && v.readyState >= 3)) {
+      if (esperou > 7000 && v.readyState < 3) fim();
+      return;
+    }
+    tocando = true;
+    var p = v.play();
+    if (p && p.catch) p.catch(fim);
+  };
+  if (typeof v.play !== 'function') return fim();
   v.muted = true;
-  r.classList.add('abertura-tocando');
+  v.poster = v.getAttribute(retrato ? 'data-poster-retrato' : 'data-poster-paisagem');
+  v.preload = 'auto';
+  v.src = v.getAttribute(retrato ? 'data-src-retrato' : 'data-src-paisagem');
+  try { v.load(); } catch (e) {}
+  v.addEventListener('canplaythrough', function () { pronto = true; tentar(); });
   v.addEventListener('ended', fim);
   v.addEventListener('error', fim);
-  setTimeout(fim, 20000);
-  var tocar = function () { var p = v.play(); if (p && p.catch) p.catch(fim); };
-  // Com a tela de carregamento, começa quando ela sai (para o visitante ver o vídeo desde o primeiro segundo).
-  if (r.classList.contains('carregando')) {
-    var espera = setInterval(function () { if (!r.classList.contains('carregando')) { clearInterval(espera); tocar(); } }, 100);
-  } else tocar();
+  var relogio = setInterval(function () { if (acabou || tocando) clearInterval(relogio); else tentar(); }, 200);
+  setTimeout(fim, 30000);
 })();

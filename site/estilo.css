@@ -1222,7 +1222,10 @@ html[data-motion="running"] .btn{transition:transform .28s cubic-bezier(.3,1.5,.
 html:not(.wa-liberado) .wa-flutuante{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px)}
 
 /* abertura com vídeo (19/11/2026) — mesmas regras do CSS crítico */
-.hero .hero-video{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
+.hero .hero-video{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .4s ease}
 html.abertura-tocando .hero .hero-video,html.abertura-fim .hero .hero-video{opacity:1}
+html.abertura-tocando .hero .hero-foto{opacity:0}
 .hero .hero-texto,.hero .hero-colunas{transition:opacity .9s ease,transform .9s ease}
 html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-colunas{opacity:0;transform:translateY(16px);pointer-events:none}
+/* trava de segurança: se o boot.js não rodar, título e foto voltam sozinhos em 25 s */
+html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-colunas,html.abertura-tocando .hero .hero-foto{animation:abertura-volta .6s ease 25s forwards}@keyframes abertura-volta{to{opacity:1;transform:none;pointer-events:auto}}
