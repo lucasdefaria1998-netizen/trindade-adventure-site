@@ -568,3 +568,11 @@ No Node recente o `wrangler pages dev` não lê o `testes/wrangler.toml`: suba a
 ## Vídeo de abertura (19/11/2026)
 
 Trecho 0:40–0:54 do vídeo "Portal" (Drive do Patrick), sem áudio: `assets/abertura-1280.mp4` (computador, ~3 MB) e `assets/abertura-retrato-540.mp4` (celular, recorte vertical, ~1,8 MB). Toca uma vez só na home; no fim para no último quadro e o título "O melhor da Trindade começa aqui" aparece (lógica no `boot.js`, classes `abertura-tocando` / `abertura-fim`). Não toca com movimento reduzido, economia de dados ou autoplay bloqueado: aí fica a foto do último quadro (`abertura-fim-1280.webp`) com o título. Se a tela de carregamento estiver aparecendo, o vídeo começa quando ela sai. Confirmar autorização/crédito do autor do vídeo.
+
+## Qualidade das fotos (20/11/2026)
+
+- Fotos de drone refeitas a partir dos originais de 4000 px em JPEG qualidade 82, com versões 480/960/1280/1920.
+- Fim da abertura: o vídeo some devagar e fica uma foto nítida do mesmo quadro, tirada do vídeo original em 4K (`abertura-fim-1920.webp` e `otim/abertura-fim-retrato-864.webp`), no mesmo espaço e centro do vídeo.
+- Fotos das paradas do roteiro do Adventure com `srcset` (antes só 480 px).
+- Cartão do Adventure: 1ª foto agora é a de drone da Praia do Meio (DJI_0913).
+- **Fotos que só melhoram com original maior do cliente** (hoje com menos de 1000 px): cachoeira do Saco Bravo, igreja de Paraty-Mirim, praias da Juatinga (Antigos, Brava, piscina da Galheta), Praia e piscina das Galhetas, Ponta Negra, Casa de Madeira, cardume, Pão de Açúcar do Mamanguá, piscina natural (Drive) e as "provisória" do Lucas.

@@ -1222,8 +1222,8 @@ html[data-motion="running"] .btn{transition:transform .28s cubic-bezier(.3,1.5,.
 html:not(.wa-liberado) .wa-flutuante{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px)}
 
 /* abertura com vídeo (19/11/2026) — mesmas regras do CSS crítico */
-.hero .hero-video{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .4s ease}
-html.abertura-tocando .hero .hero-video,html.abertura-fim .hero .hero-video{opacity:1}
+.hero .hero-video{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .7s ease}
+html.abertura-tocando .hero .hero-video{opacity:1}
 html.abertura-tocando .hero .hero-foto{opacity:0}
 .hero .hero-texto,.hero .hero-colunas{transition:opacity .9s ease,transform .9s ease}
 html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-colunas{opacity:0;transform:translateY(16px);pointer-events:none}
@@ -1231,3 +1231,5 @@ html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-coluna
 html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-colunas,html.abertura-tocando .hero .hero-foto{animation:abertura-volta .6s ease 25s forwards}@keyframes abertura-volta{to{opacity:1;transform:none;pointer-events:auto}}
 /* 20/11/2026: abertura sem botões nem caixas — sombra mais leve (praia aparece) e título acima da barra de baixo */
 #inicio>.hero::before{background:linear-gradient(180deg,rgb(8 12 10 / .55) 0,rgb(8 12 10 / .12) 120px,rgb(8 12 10 / 0) 28%,rgb(8 12 10 / .12) 56%,rgb(8 12 10 / .72) 80%,var(--bg) 100%)}#inicio>.hero .hero-texto{padding-bottom:max(clamp(32px,7vh,72px),calc(var(--tabbar-h,0px) + env(safe-area-inset-bottom) + 28px))}
+/* foto final da abertura no mesmo espaço e centro do vídeo (troca sem pulo) */
+#inicio>.hero>.hero-foto{inset:0!important;height:auto!important;max-height:none!important}#inicio>.hero>.hero-foto img{height:100%!important;object-position:50% 50%!important}

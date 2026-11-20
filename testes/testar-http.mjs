@@ -541,7 +541,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     // 09/11/2026 (fase C): abertura nova pedida pelo Lucas ("quero essa foto de entrada"). Lugar não confirmado: alt sem nome.
     ["hero-piscina-natural-960", "hero-piscina-natural-1155", 'class="hero-foto"', "Piscina natural de água verde e calma entre grandes pedras"],
     ["foto-piscina-cachadaco-recorte-495", "foto-piscina-cachadaco-recorte-495", 'id="mais-procurados"', "Piscina Natural do Cachadaço"],
-    ["lugar-praia-meio-sem-texto-480", "lugar-praia-meio-sem-texto-960", '<h3>Trindade Essencial</h3>', "Praia do Meio"],
+    // 20/11/2026: 1ª foto do cartão do Adventure virou a de drone da Praia do Meio (drone-meio-0913, JPEG em alta).
     ["foto-praia-galhetas-recorte-480", "foto-praia-galhetas-recorte-720", "<h3>Trindade Adventure</h3>", "Praia das Galhetas"],
     ["foto-piscina-cachadaco-recorte-495", "foto-piscina-cachadaco-recorte-495", 'id="roteiro-essencial"', "Piscina Natural do Cachadaço"],
     // 17/11/2026: capa do roteiro Adventure trocada pela foto do Drive (Praia do Meio, JPEG) — testada no P0.
@@ -1047,7 +1047,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 {
   const at = (t, n) => (t.match(new RegExp(` ${n}="([^"]*)"`)) || [])[1];
   const capas = [
-    ["/", 'id="inicio"', "abertura-fim-1280"],  // 19/11/2026: capa = último quadro do vídeo de abertura
+    ["/", 'id="inicio"', "abertura-fim-1920"],  // 19/11/2026: capa = último quadro do vídeo de abertura
     ["/passeios", 'id="roteiro-essencial"', "hero-piscina-natural-640"],
     ["/passeios/essencial", 'id="roteiro-essencial"', "hero-piscina-natural-640"],
     ["/passeios/adventure", 'id="roteiro-adventure"', "adv-praia-do-meio-960"],
