@@ -172,7 +172,7 @@ const pagar = (ckId, evento = "CHECKOUT_PAID", id = "evt_" + (++seqEv)) => webho
   checar("P1  Adventure 2 pessoas: 30% sobre o TOTAL com voucher (R$ 300 → R$ 90 + R$ 210)", adv.agoraCentavos === 9000 && adv.saldoCentavos === 21000, JSON.stringify(adv));
   const para = w.calcularCobranca({ totalReais: 350, data: AMANHA, hoje: HOJE, escolha: "sinal" });
   checar("P1  regra 30% é só cálculo puro (R$ 350 → R$ 105 + R$ 245); não se aplica ao City tour Paraty, que não tem agenda e segue no WhatsApp", para.agoraCentavos === 10500 && para.saldoCentavos === 24500);
-  checar("P1  só Pix online: billingTypes = [PIX] e nenhum cartão no worker nem no app.js", w.PAGAMENTO.formas.join() === "PIX" && !/CREDIT_CARD|DEBIT_CARD/.test(src) && !/CREDIT_CARD|DEBIT_CARD|cart[aã]o de cr[eé]dito/i.test(readFileSync(new URL("../site/app.js", import.meta.url), "utf8")));
+  checar("P1  online: billingTypes = [PIX, CREDIT_CARD] (24/11/2026), sem boleto nem débito; o cartão é digitado só na página do Asaas", w.PAGAMENTO.formas.join() === "PIX,CREDIT_CARD" && !/BOLETO|DEBIT_CARD/.test(JSON.stringify(w.PAGAMENTO.formas)) && !/cardNumber|creditCardToken|ccv/i.test(src) && !/cardNumber|creditCardToken|ccv/i.test(readFileSync(new URL("../site/app.js", import.meta.url), "utf8")));
   checar("P1  SALDO_ANTECEDENCIA_H: padrão 12; '6' → 6; '0' desliga; inválido → 12", w.saldoAntecedenciaH({}) === 12 && w.saldoAntecedenciaH({ SALDO_ANTECEDENCIA_H: "6" }) === 6 && w.saldoAntecedenciaH({ SALDO_ANTECEDENCIA_H: "0" }) === null && w.saldoAntecedenciaH({ SALDO_ANTECEDENCIA_H: "abc" }) === 12);
   checar("P1  nenhum PENDENTE-LUCAS sobrou no worker", !/PENDENTE-LUCAS/.test(src));
   checar("P1  sinal configurável numa constante (30)", w.PAGAMENTO.percentualSinal === 30);
@@ -265,7 +265,7 @@ let refSinal, idSinal;
   checar("S1  valores: R$ 48 agora, total R$ 160, saldo R$ 112 (Essencial R$ 80 × 2)", pg.valor === 48 && pg.total === 160 && pg.saldo === 112 && pg.modalidade === "sinal" && pg.mesmoDia === false, JSON.stringify(pg));
   checar("S1  o código da reserva NÃO vem antes do pagamento", !("codigo" in r.corpo) && !("whatsapp" in r.corpo), Object.keys(r.corpo).join());
   const ped = asaasPedidos[0];
-  checar("S1  checkout criado no Asaas: POST /v3/checkouts, access_token, Pix, DETACHED, valor 48", ped && ped.url === "http://asaas.teste/v3/checkouts" && ped.headers.access_token === "chave-asaas-de-teste" && ped.corpo.billingTypes.join() === "PIX" && ped.corpo.chargeTypes.join() === "DETACHED" && ped.corpo.items[0].value === 48 && ped.corpo.items[0].quantity === 1 && typeof ped.corpo.items[0].imageBase64 === "string", JSON.stringify(ped && ped.corpo));
+  checar("S1  checkout criado no Asaas: POST /v3/checkouts, access_token, Pix e cartão, DETACHED, valor 48", ped && ped.url === "http://asaas.teste/v3/checkouts" && ped.headers.access_token === "chave-asaas-de-teste" && ped.corpo.billingTypes.join() === "PIX,CREDIT_CARD" && ped.corpo.chargeTypes.join() === "DETACHED" && ped.corpo.items[0].value === 48 && ped.corpo.items[0].quantity === 1 && typeof ped.corpo.items[0].imageBase64 === "string", JSON.stringify(ped && ped.corpo));
   checar("S1  checkout: expira em 30 min, volta para /reservar?pagamento=<ref>, sem o código na descrição", ped.corpo.minutesToExpire === 30 && ped.corpo.callback.successUrl === ORIGEM + "/reservar?pagamento=" + pg.ref && !/TA-/.test(JSON.stringify(ped.corpo)));
   refSinal = pg.ref;
   const res = reservaPorRef(refSinal); idSinal = res.id;
@@ -417,7 +417,7 @@ let refSinal, idSinal;
 
   asaasPedidos = [];
   const boat = await reservar({ plano: "boat", hora: 8.5, pagamento: "sinal" });
-  checar("F3  Boat também paga online: 30% de R$ 400 = R$ 120, saldo R$ 280, sem código antes do pagamento", boat.status === 200 && boat.corpo.pagamento && boat.corpo.pagamento.valor === 120 && boat.corpo.pagamento.saldo === 280 && !boat.corpo.codigo && asaasPedidos.length === 1 && asaasPedidos[0].corpo.billingTypes.join() === "PIX", JSON.stringify(boat.corpo));
+  checar("F3  Boat também paga online: 30% de R$ 400 = R$ 120, saldo R$ 280, sem código antes do pagamento", boat.status === 200 && boat.corpo.pagamento && boat.corpo.pagamento.valor === 120 && boat.corpo.pagamento.saldo === 280 && !boat.corpo.codigo && asaasPedidos.length === 1 && asaasPedidos[0].corpo.billingTypes.join() === "PIX,CREDIT_CARD", JSON.stringify(boat.corpo));
   const precos = src.match(/essencial: \{[^}]*preco: (\d+)/)[1] + "/" + src.match(/adventure: \{[^}]*preco: (\d+)/)[1] + "/" + src.match(/boat: \{[^}]*preco: (\d+)/)[1];
   checar("F3  preços dos planos (80/150/400)", precos === "80/150/400", precos);
 }

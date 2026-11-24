@@ -1983,7 +1983,7 @@ async function explicarRecusa(env, d, cfg, agoraISO, limiteDuplicata) {
 const PAGAMENTO = {
   somenteIntegral: true,      // 24/11/2026: sempre 100% (o cliente não escolhe mais 30%)
   percentualSinal: 30,        // (sem uso com somenteIntegral) sinal no "outro dia", sobre o total de quem paga
-  formas: ["PIX"],            // billingTypes do checkout: SÓ Pix (decisão do Lucas: cartão só na maquininha, no local)
+  formas: ["PIX", "CREDIT_CARD"], // 24/11/2026: Pix ou cartão de crédito na página do Asaas (sem boleto: a vaga não pode ficar presa dias)
   prazoPagarMin: 30,          // validade do link do 1º pagamento (a vaga fica segura enquanto isso)
   folgaVagaMin: 5,            // a vaga fica segura mais estes minutos além do link (webhook atrasado)
   minimoAsaasMin: 10,         // menor minutesToExpire que o Asaas aceita
@@ -2130,8 +2130,9 @@ const SQL_REATIVAR_QUITADA =
   "WHERE id = ?1 AND status = 'cancelada' AND pagamento_status = 'sinal_retido' AND " +
   cabeNoHorario("reservas.data", "reservas.hora", "?2", "?3");
 
+// ASAAS_BASE_URL (com ou sem /v3, ex.: https://api.asaas.com/v3) ou ASAAS_API_URL (sem /v3). Padrão: sandbox.
 function asaasBase(env) {
-  return String(env.ASAAS_API_URL || ASAAS_API_PADRAO).replace(/\/+$/, "");
+  return String(env.ASAAS_BASE_URL || env.ASAAS_API_URL || ASAAS_API_PADRAO).replace(/\/+$/, "").replace(/\/v3$/, "");
 }
 
 // O item do Checkout do Asaas exige uma imagem (base64): usa o ícone do próprio site.

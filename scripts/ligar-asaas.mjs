@@ -1,4 +1,4 @@
-// Liga o pagamento online (Asaas, Pix, 100% do valor) no site publicado — 24/11/2026.
+// Liga o pagamento online (Asaas: Pix ou cartão de crédito, 100% do valor) no site publicado — 24/11/2026.
 //
 // Uso, no Terminal, na pasta do projeto:   node scripts/ligar-asaas.mjs
 //
@@ -7,14 +7,15 @@
 // 3. Grava no Cloudflare Pages (produção): ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN, ASAAS_API_URL e PAGAMENTO_ONLINE=1.
 // A chave não é escrita em arquivo nenhum. Depois de rodar, é preciso publicar o site de novo para valer.
 //
-//   --sandbox   usa o ambiente de testes do Asaas (https://api-sandbox.asaas.com) em vez do oficial.
+//   Padrão: SANDBOX (ambiente de testes do Asaas, chave $aact_hmlg_…).
+//   --producao  usa o Asaas oficial (https://api.asaas.com), chave $aact_prod_…
 //   --desligar  grava PAGAMENTO_ONLINE=0 (o site volta a mandar o pedido pelo WhatsApp).
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import readline from "node:readline";
 
 const PROJETO = "trindade-adventure";
-const sandbox = process.argv.includes("--sandbox");
+const sandbox = !process.argv.includes("--producao");
 const URL_API = sandbox ? "https://api-sandbox.asaas.com" : "https://api.asaas.com";
 
 function gravar(nome, valor) {
@@ -56,6 +57,7 @@ Pronto. Agora, no painel do Asaas (Integrações → Webhooks → Adicionar):
   URL:            https://trindadeadventury.com.br/api/asaas/webhook
   Token de acesso: ${token}
   Eventos:        Checkout pago (CHECKOUT_PAID) e Cobrança recebida/confirmada (PAYMENT_RECEIVED, PAYMENT_CONFIRMED)
+  (no sandbox, cadastre o webhook no painel do sandbox: https://sandbox.asaas.com)
   Versão da API:  v3   ·   Fila de sincronização: ativada
 
 Depois avise o Claude para publicar o site de novo — só aí o pagamento passa a valer.`);

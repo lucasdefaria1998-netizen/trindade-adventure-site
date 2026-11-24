@@ -4,8 +4,8 @@
     "sha256": "5a4916c0f777d14aed91435d8bdbe5b6c20aef37a603de2bdf46079b660441c0"
   },
   "app.min.js": {
-    "v": "20261124-100",
-    "sha256": "d7a8021b2b2b2e5777c6fe8de392bb3ab8da62a0788d4b903db98419eedef3cc"
+    "v": "20261124-card",
+    "sha256": "e7040221b349a7b7913e61e0f1c8aa71bce515cd051de6aa2e9859b4c52f1118"
   },
   "motion.js": {
     "v": "20261116-p13",

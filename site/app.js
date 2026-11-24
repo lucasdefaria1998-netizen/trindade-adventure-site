@@ -1326,7 +1326,10 @@ function desenharResumo() {
   } else {
     // 24/11/2026: pagamento de 100% do valor (não há mais sinal de 30%).
     if (rsSinal) rsSinal.textContent = BRL(total) + " (100%)";
-    if (rsGarantia) rsGarantia.textContent = `Cancelamento gratuito até 12 h antes da saída · pagamento de 100% via Pix: ${BRL(total)}. O valor é devolvido nesse prazo; depois, não.` +
+    const formaPg = pagamentoOnlineNoHtml() ? "pelo site (Pix ou cartão de crédito)" : "via Pix";
+    if (rsGarantia) rsGarantia.textContent = (pagamentoOnlineNoHtml()
+      ? `Cancelamento gratuito até 12 h antes da saída · pagamento de 100% ${formaPg}: ${BRL(total)}.`
+      : `Cancelamento gratuito até 12 h antes da saída · pagamento de 100% via Pix: ${BRL(total)}.`) + " O valor é devolvido nesse prazo; depois, não." +
       (p.voucher ? " Depois que o voucher é usado, o passeio não pode ser cancelado: só remarcado." : "");
     if (resumoNota) resumoNota.textContent = "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada pela equipe no WhatsApp.";
   }
@@ -1600,7 +1603,7 @@ function mostrarPagamento(pg) {
     <div class="caixa confirma">
       <div>
         <h2>Pague para garantir a vaga</h2>
-        <p>Abrimos o Pix do Asaas. A reserva só fica confirmada depois que o pagamento entra. Até 12 h antes da saída, o valor é devolvido.</p>
+        <p>Abrimos a página segura de pagamento do Asaas, com Pix ou cartão de crédito. A reserva só fica confirmada depois que o pagamento entra. Até 12 h antes da saída, o valor é devolvido.</p>
       </div>
       <div class="linhas">
         <div class="linha"><span>Passeio</span><b>${esc(p.nome)}</b></div>
