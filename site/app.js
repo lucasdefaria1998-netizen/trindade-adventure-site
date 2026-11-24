@@ -1331,8 +1331,11 @@ function desenharResumo() {
       ? `Cancelamento gratuito até 12 h antes da saída · pagamento de 100% ${formaPg}: ${BRL(total)}.`
       : `Cancelamento gratuito até 12 h antes da saída · pagamento de 100% via Pix: ${BRL(total)}.`) + " O valor é devolvido nesse prazo; depois, não." +
       (p.voucher ? " Depois que o voucher é usado, o passeio não pode ser cancelado: só remarcado." : "");
-    if (resumoNota) resumoNota.textContent = "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada pela equipe no WhatsApp.";
+    if (resumoNota) resumoNota.textContent = pagamentoOnlineNoHtml()
+      ? "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada assim que o pagamento entra; depois você manda a reserva paga no WhatsApp."
+      : "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada pela equipe no WhatsApp.";
   }
+  rotularBotaoEnvio(p);
   // Barra fixa do celular (ver #barraFixaReserva no HTML): mesmo total do resumo.
   if (bfTotal) bfTotal.textContent = BRL(total);
   const listaSelos = $("#selosReserva");
@@ -1857,6 +1860,18 @@ function mostrarConfirmacao(dados) {
 }
 
 /* ------------------------------ eventos da reserva ------------------------------ */
+
+/* Texto do botão de envio: com o pagamento online ligado, os passeios com horário fixo concluem a reserva
+   e vão para o pagamento (o WhatsApp só entra depois de pago). Passeios sob consulta e o City tour seguem
+   pelo WhatsApp. */
+function rotularBotaoEnvio(p) {
+  const pagaNoSite = pagamentoOnlineNoHtml() && p && !p.horarioCombinado && !p.soWhatsApp;
+  const principal = $("#btnEnviarReserva"), barra = $("#btnEnviarBarra");
+  if (principal) principal.innerHTML = pagaNoSite
+    ? '<svg class="ico" aria-hidden="true"><use href="#i-selo-pagamento"/></svg>Concluir reserva e pagar'
+    : '<svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Enviar reserva no WhatsApp';
+  if (barra) barra.textContent = pagaNoSite ? "Concluir reserva" : "Enviar pedido";
+}
 
 function atualizarBotaoEnvio() {
   const ok = !!($("#fAceiteTermos") && $("#fAceiteTermos").checked);
