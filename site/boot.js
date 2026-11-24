@@ -59,5 +59,5 @@
   v.addEventListener('ended', fim);
   v.addEventListener('error', fim);
   var relogio = setInterval(function () { if (acabou || tocando) clearInterval(relogio); else tentar(); }, 200);
-  setTimeout(fim, 30000);
+  setTimeout(fim, 40000);
 })();

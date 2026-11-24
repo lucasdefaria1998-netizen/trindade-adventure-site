@@ -1,7 +1,7 @@
 {
   "boot.js": {
-    "v": "20261120-32",
-    "sha256": "30d22cd94e1d70a9db51280a364a791e7f83a68ac510d7d110932607fd534a61"
+    "v": "20261124-t3",
+    "sha256": "5a4916c0f777d14aed91435d8bdbe5b6c20aef37a603de2bdf46079b660441c0"
   },
   "app.min.js": {
     "v": "20261118-30",
@@ -12,7 +12,7 @@
     "sha256": "862dc5ef0a70868fe06aba00e840dc3e9aafb1230dfec745fab7c51a7386955d"
   },
   "estilo.min.css": {
-    "v": "20261120-36",
-    "sha256": "785a5da7f627e93e482071c71e487d306ab91791f41fec6a871c2cc15336a238"
+    "v": "20261124-t3",
+    "sha256": "94286cae541359bc0012c62c5cdc58a7378c5176d9de8d1fde9fbf369b7cc571"
   }
 }

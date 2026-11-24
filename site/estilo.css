@@ -1227,8 +1227,8 @@ html.abertura-tocando .hero .hero-video{opacity:1}
 html.abertura-tocando .hero .hero-foto{opacity:0}
 .hero .hero-texto,.hero .hero-colunas{transition:opacity .9s ease,transform .9s ease}
 html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-colunas{opacity:0;transform:translateY(16px);pointer-events:none}
-/* trava de segurança: se o boot.js não rodar, título e foto voltam sozinhos em 25 s */
-html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-colunas,html.abertura-tocando .hero .hero-foto{animation:abertura-volta .6s ease 25s forwards}@keyframes abertura-volta{to{opacity:1;transform:none;pointer-events:auto}}
+/* trava de segurança: se o boot.js não rodar, título e foto voltam sozinhos em 34 s */
+html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-colunas,html.abertura-tocando .hero .hero-foto{animation:abertura-volta .6s ease 34s forwards}@keyframes abertura-volta{to{opacity:1;transform:none;pointer-events:auto}}
 /* 20/11/2026: abertura sem botões nem caixas — sombra mais leve (praia aparece) e título acima da barra de baixo */
 #inicio>.hero::before{background:linear-gradient(180deg,rgb(8 12 10 / .55) 0,rgb(8 12 10 / .12) 120px,rgb(8 12 10 / 0) 28%,rgb(8 12 10 / .12) 56%,rgb(8 12 10 / .72) 80%,var(--bg) 100%)}#inicio>.hero .hero-texto{padding-bottom:max(clamp(32px,7vh,72px),calc(var(--tabbar-h,0px) + env(safe-area-inset-bottom) + 28px))}
 /* foto final da abertura no mesmo espaço e centro do vídeo (troca sem pulo) */
