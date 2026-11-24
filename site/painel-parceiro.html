@@ -20,9 +20,9 @@
 
   <p class="parceiro-ajuda" id="pRepasse" hidden></p>
   <section class="parceiro-resumo" id="pResumo" hidden>
-    <div><b id="pQtd">0</b><span>vouchers</span></div>
-    <div><b id="pPessoas">0</b><span>pessoas</span></div>
-    <div><b id="pValor">R$ 0</b><span>em vouchers</span></div>
+    <div><b id="pQtd">0</b><span id="rQtd">vouchers</span></div>
+    <div><b id="pPessoas">0</b><span id="rPessoas">pessoas</span></div>
+    <div><b id="pValor">R$ 0</b><span id="rValor">em vouchers</span></div>
     <div><b id="pScans">0</b><span>leituras do QR de indicação</span></div>
   </section>
 
@@ -44,8 +44,8 @@
   </section>
 
   <section class="parceiro-cartao" id="pLista" hidden>
-    <div class="lista-topo"><h2>Vouchers usados aqui</h2><button class="btn btn-secundario btn-sm" type="button" id="pAtualizar">Atualizar</button></div>
-    <div class="tabela-rolar"><table class="parceiro-tabela"><thead><tr><th>Número</th><th>Data</th><th>Reserva</th><th>Pessoas</th><th>Valor</th></tr></thead><tbody id="pVouchers"></tbody></table></div>
+    <div class="lista-topo"><h2 id="pListaTitulo">Vouchers usados aqui</h2><button class="btn btn-secundario btn-sm" type="button" id="pAtualizar">Atualizar</button></div>
+    <div class="tabela-rolar"><table class="parceiro-tabela"><thead id="pCabecalho"><tr><th>Número</th><th>Data</th><th>Reserva</th><th>Pessoas</th><th>Valor</th></tr></thead><tbody id="pVouchers"></tbody></table></div>
     <p class="parceiro-ajuda" id="pVazio" hidden>Nenhum voucher ainda.</p>
   </section>
 

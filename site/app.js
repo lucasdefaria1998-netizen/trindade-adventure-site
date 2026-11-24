@@ -324,6 +324,29 @@ const Parceiro = {
   }
 };
 
+/* Indicação de vendedor/parceiro pelo QR (24/11/2026): /p/<código> chega como ?fonte=parceiro-<código>.
+   Diferente da Origem (primeira visita vale), aqui o ÚLTIMO QR lido vale, por 30 dias, e o código vai junto
+   no pedido (campo "indicacao"). Quem decide se gera comissão é o servidor (vendedor aprovado, reserva confirmada). */
+const Indicacao = {
+  CHAVE: "trindade.indicacao",
+  VALIDADE_DIAS: 30,
+  capturar() {
+    try {
+      const fonte = (new URLSearchParams(location.search).get("fonte") || "").toLowerCase();
+      const m = /^parceiro-([a-z2-7]{8})$/.exec(fonte);
+      if (m) localStorage.setItem(this.CHAVE, JSON.stringify({ codigo: m[1], ts: Date.now() }));
+    } catch (e) {}
+  },
+  codigo() {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(this.CHAVE) || "null");
+      if (!salvo || !/^[a-z2-7]{8}$/.test(salvo.codigo || "")) return "";
+      if (Date.now() - Number(salvo.ts || 0) > this.VALIDADE_DIAS * 86400000) { localStorage.removeItem(this.CHAVE); return ""; }
+      return salvo.codigo;
+    } catch (e) { return ""; }
+  }
+};
+
 // Faixa discreta "Indicado por …" na página de reserva (F2). Usa o nome já confirmado na captura
 // (Parceiro.ativo().nome) — nunca lista parceiros, nunca pede de novo um código que já foi validado.
 function mostrarFaixaParceiro() {
@@ -1867,6 +1890,7 @@ function ligarReserva() {
         pax: gEnvio.pessoas, adultos: gEnvio.pagantes, criancas: gEnvio.criancas,
         idadesCriancas: gEnvio.idades.map(n => Number(n)),
         bananaBoat: gEnvio.banana,
+        indicacao: Indicacao.codigo() || undefined,
         aceiteTermos: true, termoVersao: TERMO_VERSAO_ATUAL,
         consentiuWhatsapp: !!($("#fAceiteWhatsapp") && $("#fAceiteWhatsapp").checked),
         nome: dadosForm.nome, telefone: dadosForm.tel, email: dadosForm.email, obs: dadosForm.obs,
@@ -2417,6 +2441,7 @@ function ligarFileiraPasseios() {
 function iniciar() {
   // Link antigo (#/passeios?plano=boat) vira o endereço novo antes de tudo.
   migrarEnderecoAntigo();
+  Indicacao.capturar();
   Parceiro.capturar().then(mostrarFaixaParceiro); // captura é assíncrona (confirma com o servidor antes de gravar — Bloco 8a)
   mostrarFaixaParceiro(); // mostra de imediato se já havia uma atribuição válida guardada de uma visita anterior
   ligarMenu();

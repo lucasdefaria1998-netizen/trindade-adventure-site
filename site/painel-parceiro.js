@@ -31,7 +31,7 @@
         $("pSub").textContent = (vend ? "Vendedor" : p.tipo + " · parceiro") + " Trindade Adventure" + (p.status === "ativo" ? " · aprovado" : p.status === "recusado" ? " · desativado" : "");
         $("pPendente").hidden = p.status !== "pendente";
         var rep = $("pRepasse");
-        rep.textContent = (vend ? "Pagamento das suas vendas por Pix" + (p.pix ? " na chave " + p.pix : "") + ", conforme combinado com a equipe."
+        rep.textContent = (vend ? "Você ganha R$ 10 por pessoa de cada passeio fechado por quem leu o seu QR. A comissão conta quando o passeio é pago e vai por Pix" + (p.pix ? " na chave " + p.pix : "") + "."
           : "Repasse dos vouchers: todo dia a partir das 19h, por Pix" + (p.pix ? " na chave " + p.pix : "") + ".") +
           (p.termoVersao ? " Termo de compromisso " + p.termoVersao + " aceito em " + dataBR(p.termoAceitoEm) + "." : " Termo de compromisso ainda não aceito — fale com a equipe.");
         rep.hidden = false;
@@ -45,8 +45,22 @@
         }).join("");
         $("pVazio").hidden = j.vouchers.length > 0;
         ["pResumo", "pQrs", "pLista"].forEach(function (id) { $(id).hidden = false; });
-        // Vendedor: só o QR de indicação (o voucher é usado no balcão de um negócio parceiro).
-        if (vend) { $("caixaVoucher").hidden = true; $("pLista").hidden = true; document.querySelectorAll(".parceiro-resumo > div").forEach(function (d, i) { d.hidden = i < 3; }); }
+        // Vendedor: só o QR de indicação (o voucher é usado no balcão de um negócio parceiro) e as comissões.
+        if (vend) {
+          $("caixaVoucher").hidden = true;
+          var c = j.comissoes || { lista: [], totais: { aReceber: 0, pago: 0, pessoas: 0, porPessoa: 10 } };
+          var SIT = { a_receber: "a receber", paga: "paga", aguardando: "aguardando pagamento do cliente", cancelada: "cancelada" };
+          $("pQtd").textContent = c.totais.pessoas; $("rQtd").textContent = "pessoas indicadas";
+          $("pPessoas").textContent = real(c.totais.aReceber); $("rPessoas").textContent = "a receber";
+          $("pValor").textContent = real(c.totais.pago); $("rValor").textContent = "já recebido";
+          $("pListaTitulo").textContent = "Suas vendas (" + real(c.totais.porPessoa) + " por pessoa)";
+          $("pCabecalho").innerHTML = "<tr><th>Reserva</th><th>Data</th><th>Pessoas</th><th>Comissão</th><th>Situação</th></tr>";
+          $("pVouchers").innerHTML = c.lista.map(function (v) {
+            return "<tr><td><b>" + esc(v.reserva) + "</b></td><td>" + esc(dataBR(v.data)) + "</td><td>" + Number(v.pessoas) + "</td><td>" + real(v.valor) + "</td><td>" + esc(SIT[v.situacao] || v.situacao) + "</td></tr>";
+          }).join("");
+          $("pVazio").textContent = "Nenhuma venda ainda. Quando alguém ler o seu QR e fechar um passeio, a venda aparece aqui.";
+          $("pVazio").hidden = c.lista.length > 0;
+        }
       })
       .catch(function () { erro("Sem conexão. Tente de novo."); });
   }

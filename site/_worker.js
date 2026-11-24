@@ -1021,6 +1021,7 @@ async function rotearAPI(request, env, url) {
     if (p === "/api/admin/aceites" && metodo === "GET") return adminListarAceites(env, url);
     if (p === "/api/admin/parceiros" && metodo === "GET") return adminListarParceiros(env);
     if (p === "/api/admin/vouchers" && metodo === "GET") return adminListarVouchers(env);
+    if (p.match(/^\/api\/admin\/parceiros\/\d+\/comissoes\/pagar$/) && metodo === "POST") return adminPagarComissoes(env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/novo-link$/) && metodo === "POST") return adminNovoLinkParceiro(env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/parceiros\/\d+$/) && metodo === "PATCH") return adminAtualizarParceiro(request, env, p.split("/").pop());
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/foto\/[12]$/) && metodo === "GET") return adminFotoParceiro(env, p.split("/")[4], p.split("/")[6]);
@@ -1616,7 +1617,9 @@ async function garantirEsquemaReservas(env) {
     ["criancas", "ALTER TABLE reservas ADD COLUMN criancas INTEGER"],
     ["idades_criancas", "ALTER TABLE reservas ADD COLUMN idades_criancas TEXT"],
     ["consentiu_whatsapp", "ALTER TABLE reservas ADD COLUMN consentiu_whatsapp INTEGER NOT NULL DEFAULT 0"],
-    ["banana_boat", "ALTER TABLE reservas ADD COLUMN banana_boat INTEGER NOT NULL DEFAULT 0"]
+    ["banana_boat", "ALTER TABLE reservas ADD COLUMN banana_boat INTEGER NOT NULL DEFAULT 0"],
+    ["indicado_por", "ALTER TABLE reservas ADD COLUMN indicado_por TEXT"],
+    ["comissao_valor", "ALTER TABLE reservas ADD COLUMN comissao_valor INTEGER NOT NULL DEFAULT 0"]
   ];
   for (const [nome, ddl] of novas) {
     if (tem.has(nome)) continue;
@@ -1850,6 +1853,8 @@ async function criarReserva(b, env, request) {
       if (!/UNIQUE/i.test(msg) || tentativa === 2) throw err;
     }
   }
+
+  await registrarIndicacao(env, id, b.indicacao, d.pax);
 
   await env.DB
     .prepare("INSERT INTO eventos (ts, tipo, origem, origem_detalhe, sessao, reserva_codigo) VALUES (?,?,?,?,?,?)")
@@ -2757,6 +2762,16 @@ const PARCEIRO_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Comércio",
 // "Vendedor" (24/11/2026, aba própria no /parceiro): pessoa física que vende os passeios. Uma foto só (foto2 fica
 // vazia), responsável = o próprio nome, só QR de indicação (não aceita voucher: o voucher é do balcão de um negócio).
 const PARCEIRO_VENDEDOR = "Vendedor";
+// Comissão do vendedor (24/11/2026): R$ 10 por pessoa da reserva que chegou pelo QR/link dele (/p/<código>).
+// Vale para vendedor APROVADO; o valor fica gravado na reserva (comissao_valor) no momento do pedido e passa a
+// contar quando a reserva fica confirmada (com o pagamento online, logo que o Asaas avisa que o Pix entrou).
+// Pago ao vendedor por Pix pela equipe; o painel marca como paga (tabela comissoes_pagas).
+const COMISSAO_VENDEDOR_POR_PESSOA = 10;
+const SQL_CRIAR_COMISSOES_PAGAS =
+  "CREATE TABLE IF NOT EXISTS comissoes_pagas (reserva_id TEXT PRIMARY KEY, parceiro_id INTEGER NOT NULL, " +
+  "valor INTEGER NOT NULL, pago_em TEXT NOT NULL)";
+// Reserva que gera comissão (pago ou confirmada pela equipe); no-show também, porque o passeio foi pago.
+const STATUS_COM_COMISSAO = "('confirmada','nao_compareceu')";
 const PARCEIRO_STATUS = ["pendente", "ativo", "recusado"];
 const FOTO_PARCEIRO_MAX = 330000;
 const SQL_CRIAR_PARCEIROS =
@@ -2787,6 +2802,7 @@ async function garantirEsquemaParceiros(env) {
     try { await env.DB.prepare(alter).run(); }
     catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
   }
+  await env.DB.prepare(SQL_CRIAR_COMISSOES_PAGAS).run();
   tabelaParceirosPronta = true;
 }
 
@@ -2882,10 +2898,68 @@ async function irParaParceiro(env, url, codigo) {
   return comHeadersSeguranca(resp, { caminho: url.pathname });
 }
 
+/* Reserva que chegou pelo QR/link de um parceiro (o site manda o código guardado na visita, "último clique vale").
+   Grava quem indicou e, se for vendedor aprovado, a comissão (R$ 10 × pessoas). Código inválido, inexistente ou
+   recusado: ignora em silêncio (a reserva nunca falha por causa da indicação). */
+async function registrarIndicacao(env, reservaId, codigo, pessoas) {
+  if (typeof codigo !== "string" || !CODIGO_PARCEIRO.test(codigo)) return;
+  try {
+    await garantirEsquemaParceiros(env);
+    const p = await env.DB.prepare("SELECT tipo, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
+    if (!p || p.status === "recusado") return;
+    const valor = p.tipo === PARCEIRO_VENDEDOR && p.status === "ativo" ? COMISSAO_VENDEDOR_POR_PESSOA * Number(pessoas || 0) : 0;
+    await env.DB.prepare("UPDATE reservas SET indicado_por = ?1, comissao_valor = ?2 WHERE id = ?3").bind(codigo, valor, reservaId).run();
+  } catch (e) {
+    console.error("[indicacao]", mascarar(e && e.message ? e.message : String(e)));
+  }
+}
+
+// Comissões de um vendedor: cada reserva indicada com valor, e a situação (aguardando, a receber, paga, cancelada).
+async function comissoesDoVendedor(env, codigo) {
+  await garantirEsquemaReservas(env);
+  const { results } = await env.DB.prepare(
+    "SELECT r.id, r.codigo, r.data, r.plano, r.pax, r.status, r.expira_em, r.comissao_valor AS valor, cp.pago_em " +
+    "FROM reservas r LEFT JOIN comissoes_pagas cp ON cp.reserva_id = r.id " +
+    "WHERE r.indicado_por = ?1 AND r.comissao_valor > 0 ORDER BY r.data DESC, r.criado_em DESC LIMIT 500"
+  ).bind(codigo).all();
+  const agora = new Date().toISOString();
+  const lista = (results || []).map(r => {
+    const conta = r.status === "confirmada" || r.status === "nao_compareceu";
+    const situacao = r.pago_em ? "paga" : conta ? "a_receber"
+      : r.status === "pendente" && !(r.expira_em && r.expira_em <= agora) ? "aguardando" : "cancelada";
+    return { reserva: r.codigo, data: r.data, plano: r.plano, pessoas: Number(r.pax), valor: Number(r.valor), situacao, pagoEm: r.pago_em || "" };
+  });
+  const soma = s => lista.filter(c => c.situacao === s).reduce((a, c) => a + c.valor, 0);
+  return { lista, totais: {
+    aReceber: soma("a_receber"), pago: soma("paga"), aguardando: soma("aguardando"),
+    pessoas: lista.filter(c => c.situacao === "a_receber" || c.situacao === "paga").reduce((a, c) => a + c.pessoas, 0),
+    porPessoa: COMISSAO_VENDEDOR_POR_PESSOA
+  } };
+}
+
+// Painel da equipe: marca como pagas todas as comissões a receber de um vendedor (depois de fazer o Pix).
+async function adminPagarComissoes(env, id) {
+  await garantirEsquemaParceiros(env);
+  await garantirEsquemaReservas(env);
+  const p = await env.DB.prepare("SELECT id, codigo, tipo FROM parceiros_indicadores WHERE id = ?1").bind(Number(id)).first();
+  if (!p || p.tipo !== PARCEIRO_VENDEDOR) return erro("Vendedor não encontrado.", 404);
+  const r = await env.DB.prepare(
+    "INSERT INTO comissoes_pagas (reserva_id, parceiro_id, valor, pago_em) " +
+    "SELECT r.id, ?2, r.comissao_valor, ?3 FROM reservas r WHERE r.indicado_por = ?1 AND r.comissao_valor > 0 " +
+    "AND r.status IN " + STATUS_COM_COMISSAO + " AND NOT EXISTS (SELECT 1 FROM comissoes_pagas c WHERE c.reserva_id = r.id)"
+  ).bind(p.codigo, p.id, new Date().toISOString()).run();
+  return ok({ ok: true, marcadas: Number((r.meta && r.meta.changes) || 0) });
+}
+
 async function adminListarParceiros(env) {
   await garantirEsquemaParceiros(env);
+  await garantirEsquemaReservas(env);
   const { results } = await env.DB.prepare(
     "SELECT p.id, p.codigo, p.nome, p.tipo, p.responsavel, p.whatsapp, p.instagram, p.descricao, p.status, p.escaneamentos, p.criado_em, p.pix_chave, p.termo_versao, p.termo_aceito_em, " +
+    "(SELECT COALESCE(SUM(r.comissao_valor),0) FROM reservas r WHERE r.indicado_por = p.codigo AND r.status IN " + STATUS_COM_COMISSAO + " " +
+    "AND NOT EXISTS (SELECT 1 FROM comissoes_pagas c WHERE c.reserva_id = r.id)) AS comissao_a_pagar, " +
+    "(SELECT COALESCE(SUM(c.valor),0) FROM comissoes_pagas c WHERE c.parceiro_id = p.id) AS comissao_paga, " +
+    "(SELECT COUNT(*) FROM reservas r WHERE r.indicado_por = p.codigo AND r.status IN " + STATUS_COM_COMISSAO + ") AS reservas_indicadas, " +
     "(SELECT COUNT(*) FROM vouchers_parceiro v WHERE v.parceiro_id = p.id) AS vouchers, " +
     "(SELECT COALESCE(SUM(valor),0) FROM vouchers_parceiro v WHERE v.parceiro_id = p.id) AS vouchers_valor " +
     "FROM parceiros_indicadores p ORDER BY CASE p.status WHEN 'pendente' THEN 0 WHEN 'ativo' THEN 1 ELSE 2 END, p.id DESC LIMIT 500"
@@ -3048,7 +3122,8 @@ async function painelDoParceiro(request, env) {
     "SELECT numero, reserva_codigo, data_passeio, plano, pessoas, valor, criado_em FROM vouchers_parceiro WHERE parceiro_id = ?1 ORDER BY id DESC LIMIT 500"
   ).bind(p.id).all();
   const vouchers = results || [];
-  return ok({ ok: true, parceiro: { codigo: p.codigo, nome: p.nome, tipo: p.tipo, status: p.status, escaneamentos: p.escaneamentos, criadoEm: p.criado_em,
+  const comissoes = p.tipo === PARCEIRO_VENDEDOR ? await comissoesDoVendedor(env, p.codigo) : null;
+  return ok({ ok: true, comissoes, parceiro: { codigo: p.codigo, nome: p.nome, tipo: p.tipo, status: p.status, escaneamentos: p.escaneamentos, criadoEm: p.criado_em,
       pix: p.pix_chave || "", termoVersao: p.termo_versao || "", termoAceitoEm: p.termo_aceito_em || "" },
     vouchers, totais: { quantidade: vouchers.length, pessoas: vouchers.reduce((a, v) => a + Number(v.pessoas), 0), valor: vouchers.reduce((a, v) => a + Number(v.valor), 0) } });
 }

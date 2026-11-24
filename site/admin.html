@@ -499,6 +499,7 @@ async function carregarParceiros() {
         "<div>Responsável: " + esc(p.responsavel) + " · " + esc(p.whatsapp) + (p.instagram ? " · @" + esc(p.instagram) : "") + "</div>" +
         "<div>" + (p.tipo === "Vendedor" ? "Pix do vendedor" : "Pix do repasse") + ": <b>" + esc(p.pix_chave || "—") + "</b> · termo " + (p.termo_versao ? esc(p.termo_versao) + " aceito em " + esc(dataBR(String(p.termo_aceito_em).slice(0, 10))) : "<b>não aceito</b>") + "</div>" +
         (p.descricao ? "<div>" + esc(p.descricao) + "</div>" : "") +
+        (p.tipo === "Vendedor" ? "<div>Comissões (R$ 10/pessoa): <b>" + realBR(p.comissao_a_pagar) + " a pagar</b> · " + realBR(p.comissao_paga) + " pagas · " + Number(p.reservas_indicadas || 0) + " reservas confirmadas pelo QR</div>" : "") +
         '<div style="font-size:12px;color:var(--muted)">código ' + esc(p.codigo) + " · " + Number(p.escaneamentos) + " escaneamentos · " + Number(p.vouchers || 0) + " vouchers (" + realBR(p.vouchers_valor) + ") · cadastro " + esc(String(p.criado_em).slice(0, 10)) + "</div>" +
         '<div style="display:flex;gap:8px;margin-top:8px"><img alt="Foto 1 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/1" style="width:140px;height:105px;object-fit:cover;border-radius:8px">' +
         (p.tipo === "Vendedor" ? "" : '<img alt="Foto 2 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/2" style="width:140px;height:105px;object-fit:cover;border-radius:8px">') + "</div></div>" +
@@ -506,6 +507,7 @@ async function carregarParceiros() {
         (p.status !== "ativo" ? '<button class="btn primary sm" data-status="ativo" data-id="' + Number(p.id) + '">Aprovar</button>' : "") +
         (p.status !== "recusado" ? '<button class="btn sm" data-status="recusado" data-id="' + Number(p.id) + '">Recusar</button>' : "") +
         (p.status !== "pendente" ? '<button class="btn sm" data-status="pendente" data-id="' + Number(p.id) + '">Voltar a pendente</button>' : "") +
+        (p.tipo === "Vendedor" && Number(p.comissao_a_pagar) > 0 ? '<button class="btn primary sm" data-pagar-comissao="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '" data-valor="' + Number(p.comissao_a_pagar) + '">Marcar comissão como paga</button>' : "") +
         '<button class="btn sm" data-novo-link="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Novo link do painel</button>' +
       "</div></div>").join("");
 }
@@ -522,6 +524,12 @@ $("#listaParceiros").addEventListener("click", async e => {
     const link = location.origin + "/painel-parceiro#t=" + r.token;
     $("#novoLinkParceiro").innerHTML = "<b>Novo link do painel de " + esc(b.dataset.nome) + "</b> (mostrado só agora — copie e mande para o parceiro):<br><input readonly style=\"width:100%;margin-top:6px\" value=\"" + esc(link) + "\">";
     return;
+  }
+  if (b.dataset.pagarComissao) {
+    if (!confirm("Já fez o Pix de " + realBR(b.dataset.valor) + " para " + b.dataset.nome + "? Marcar as comissões como pagas.")) return;
+    try { await api("/parceiros/" + b.dataset.pagarComissao + "/comissoes/pagar", { method: "POST", body: "{}" }); }
+    catch (err) { return aviso("Erro: " + err.message, true); }
+    return carregarParceiros();
   }
   if (b.dataset.status) {
     try { await api("/parceiros/" + b.dataset.id, { method: "PATCH", body: JSON.stringify({ status: b.dataset.status }) }); }
