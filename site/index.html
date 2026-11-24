@@ -243,8 +243,8 @@
      (defer) troca para "all". Sem JavaScript, o <noscript> carrega do jeito normal. Até a fonte
      carregar, o texto aparece na fonte do sistema, com métricas parecidas. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" media="print" data-async>
-<link rel="stylesheet" href="/estilo.min.css?v=20261124-pago" media="print" data-async>
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261124-pago"></noscript>
+<link rel="stylesheet" href="/estilo.min.css?v=20261124-pix" media="print" data-async>
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261124-pix"></noscript>
 <script src="/boot.js?v=20261124-t3" defer></script>
 <link rel="preload" as="image" href="/assets/otim/hero-cachadaco-retrato-480.webp" imagesrcset="/assets/otim/hero-cachadaco-retrato-480.webp 480w, /assets/otim/hero-cachadaco-retrato-640.webp 640w, /assets/otim/hero-cachadaco-retrato-840.webp 840w" imagesizes="100vw" media="(max-width: 640px)" fetchpriority="high">
 <link rel="preload" as="image" href="/assets/otim/hero-cachadaco-960.webp" imagesrcset="/assets/otim/hero-cachadaco-480.webp 480w, /assets/otim/hero-cachadaco-640.webp 640w, /assets/otim/hero-cachadaco-960.webp 960w, /assets/otim/hero-cachadaco-1280.webp 1280w, /assets/otim/hero-cachadaco-1600.webp 1600w" imagesizes="100vw" media="(min-width: 641px)" fetchpriority="high">
@@ -1324,6 +1324,17 @@
             <select id="fBanana" name="bananaBoat"></select>
           </label>
         </div>
+        <template data-pagamento="online"><div class="forma-pagamento" id="blocoFormaPagamento">
+          <p class="forma-titulo">Como você quer pagar?</p>
+          <div class="formas-pg" role="radiogroup" aria-label="Forma de pagamento">
+            <label class="forma-pg"><input type="radio" name="formaPagamento" value="pix" checked><span><b>Pix</b><small>QR code e copia e cola aqui no site</small></span></label>
+            <label class="forma-pg"><input type="radio" name="formaPagamento" value="cartao"><span><b>Cartão de crédito</b><small>na página segura do Asaas</small></span></label>
+          </div>
+          <label class="field" id="campoCpf">CPF de quem paga <span class="hint">exigido pelo banco para o Pix</span>
+            <input id="fCpf" name="cpf" placeholder="000.000.000-00" inputmode="numeric" autocomplete="off" maxlength="14">
+            <span class="err" id="errCpf" hidden></span>
+          </label>
+        </div></template>
         <label class="field">Observações <span class="hint">restrição alimentar, criança, mobilidade</span>
           <textarea id="fObs" name="obs" rows="2" placeholder="Opcional" maxlength="500"></textarea>
         </label>
@@ -1378,7 +1389,7 @@
       <div class="linha" id="rsBananaLinha" hidden><span id="rsBananaCalc">Banana boat</span><b class="num" id="rsBanana">—</b></div>
       <div class="linha linha-ouro" id="rsVoucherLinha" hidden><span>Voucher almoço</span><b class="num" id="rsVoucher">—</b></div>
       <div class="linha linha-total"><span>Total</span><b class="num" id="rsTotal">—</b></div>
-      <div class="linha"><span>Sinal</span><b class="num" id="rsSinal">—</b></div>
+      <div class="linha"><span>A pagar</span><b class="num" id="rsSinal">—</b></div>
       <ul class="selos-passeio" id="selosReserva" aria-label="O que esta reserva inclui"></ul>
       <div id="turnstileBox" class="turnstile-box"></div>
       <button class="btn btn-primario btn-largo" type="submit" id="btnEnviarReserva" disabled><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Enviar reserva no WhatsApp</button>
@@ -1911,7 +1922,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261124-concluir" defer></script>
+<script src="/app.min.js?v=20261124-pix" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>

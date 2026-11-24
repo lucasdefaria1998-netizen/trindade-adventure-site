@@ -1398,6 +1398,11 @@ function validar() {
   const tel = $("#fTel").value.replace(/\D/g, "");
   falha("#fTel", "#fTel", "#errTel", tel.length < 10 ? "Informe um telefone com DDD." : "");
 
+  if (formaEscolhida() === "pix") {
+    const cpf = $("#fCpf") ? $("#fCpf").value : "";
+    falha("#fCpf", "#fCpf", "#errCpf", cpfValido(cpf) ? "" : "Informe um CPF válido (exigido para o Pix).");
+  } else mostrarErro("#fCpf", "#errCpf", "");
+
   const email = $("#fEmail").value.trim();
   falha("#fEmail", "#fEmail", "#errEmail",
     email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "E-mail inválido." : "");
@@ -1789,6 +1794,65 @@ const RetornoPagamento = {
   }
 };
 
+/* Tela do Pix: QR code (imagem que vem do Asaas) e o copia e cola. A página fica perguntando ao servidor;
+   quando o webhook do Asaas confirmar, ela vira "Reserva paga e confirmada" com o botão do WhatsApp. */
+function mostrarPix(pg) {
+  const p = planoPor(reserva.plano);
+  const alvo = $("#reservaFeita");
+  const qrOk = typeof pg.pix.qr === "string" && pg.pix.qr.length < 300000 && /^[A-Za-z0-9+/=]+$/.test(pg.pix.qr);
+  const ate = pg.expiraEm && !isNaN(Date.parse(pg.expiraEm))
+    ? new Date(pg.expiraEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
+  alvo.innerHTML = `
+    <div class="caixa confirma">
+      <div>
+        <h2>Pague com Pix</h2>
+        <p>No app do seu banco, escolha Pix e leia o QR code ou use o código copia e cola. Assim que o pagamento entrar, esta tela confirma a reserva sozinha.</p>
+      </div>
+      ${qrOk ? `<img class="pix-qr" src="data:image/png;base64,${pg.pix.qr}" width="220" height="220" alt="QR code do Pix">` : ""}
+      <div class="pix-copia">
+        <input id="pixCodigo" readonly value="${esc(pg.pix.copiaCola)}" aria-label="Código Pix copia e cola">
+        <button class="btn btn-primario" type="button" id="btnCopiarPix">Copiar</button>
+      </div>
+      <div class="linhas">
+        <div class="linha"><span>Passeio</span><b>${esc(p.nome)}</b></div>
+        <div class="linha"><span>Data e horário</span><b class="num">${esc(dataBR(reserva.data))} · ${esc(horaLabel(reserva.hora))}</b></div>
+        <div class="linha linha-ouro"><span>Valor do Pix</span><b class="num">${esc(BRL(pg.valor))}</b></div>
+        ${ate ? `<div class="linha"><span>Pague até</span><b class="num">${esc(ate)}</b></div>` : ""}
+      </div>
+      <p class="pix-estado" id="pixEstado" role="status">Aguardando o pagamento…</p>
+      <button class="btn btn-secundario btn-largo" type="button" id="btnNova">Cancelar e fazer outro pedido</button>
+    </div>`;
+  alvo.hidden = false;
+  $("#formReserva").hidden = true;
+  rolarAte(alvo);
+  $("#btnCopiarPix").onclick = async () => {
+    const campo = $("#pixCodigo");
+    try { await navigator.clipboard.writeText(campo.value); }
+    catch (e) { campo.select(); try { document.execCommand("copy"); } catch (e2) { /* a pessoa copia na mão */ } }
+    torrada("Código Pix copiado. Cole no app do banco.");
+  };
+  RetornoPagamento.acompanhar(pg.ref, st => {
+    if (st && st.ok && st.status === "aguardando") return false;
+    if (!st) return false;
+    if (st.ok && st.status === "pago" && st.situacao === "processando") {
+      const e = $("#pixEstado"); if (e) e.textContent = "Pagamento recebido. Confirmando a vaga…";
+      return false;
+    }
+    return RetornoPagamento.desenhar(alvo, pg.ref, st);
+  });
+  $("#btnNova").onclick = () => {
+    RetornoPagamento.parar();
+    alvo.hidden = true;
+    $("#formReserva").hidden = false;
+    reserva.hora = null;
+    const termos = $("#fAceiteTermos");
+    if (termos) termos.checked = false;
+    atualizarBotaoEnvio();
+    desenharReserva();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+}
+
 function mostrarConfirmacao(dados) {
   const p = planoPor(reserva.plano);
   const g = grupoDaReserva();
@@ -1864,8 +1928,41 @@ function mostrarConfirmacao(dados) {
 /* Texto do botão de envio: com o pagamento online ligado, os passeios com horário fixo concluem a reserva
    e vão para o pagamento (o WhatsApp só entra depois de pago). Passeios sob consulta e o City tour seguem
    pelo WhatsApp. */
+const pagaNoSitePlano = p => !!(pagamentoOnlineNoHtml() && p && !p.horarioCombinado && !p.soWhatsApp);
+// "pix" | "cartao" quando o bloco de forma de pagamento está na página e vale para o passeio; senão null.
+function formaEscolhida() {
+  const bloco = $("#blocoFormaPagamento");
+  if (!bloco || bloco.hidden) return null;
+  const marcado = bloco.querySelector('input[name="formaPagamento"]:checked');
+  return marcado && (marcado.value === "pix" || marcado.value === "cartao") ? marcado.value : "pix";
+}
+function cpfValido(bruto) {
+  const c = String(bruto || "").replace(/\D/g, "");
+  if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  const dv = n => { let soma = 0; for (let i = 0; i < n; i++) soma += Number(c[i]) * (n + 1 - i); const r = (soma * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === Number(c[9]) && dv(10) === Number(c[10]);
+}
+function formatarCpf(v) {
+  const d = String(v || "").replace(/\D/g, "").slice(0, 11);
+  return d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
+}
+let formaPagamentoLigada = false;
+function ligarFormaPagamento() {
+  const bloco = $("#blocoFormaPagamento");
+  if (!bloco || formaPagamentoLigada) return;
+  formaPagamentoLigada = true;
+  bloco.addEventListener("change", () => rotularBotaoEnvio(planoPor(reserva.plano)));
+  const cpf = $("#fCpf");
+  if (cpf) cpf.addEventListener("input", () => { const f = formatarCpf(cpf.value); if (f !== cpf.value) cpf.value = f; });
+}
+
 function rotularBotaoEnvio(p) {
-  const pagaNoSite = pagamentoOnlineNoHtml() && p && !p.horarioCombinado && !p.soWhatsApp;
+  const pagaNoSite = pagaNoSitePlano(p);
+  ligarFormaPagamento();
+  const bloco = $("#blocoFormaPagamento");
+  if (bloco) bloco.hidden = !pagaNoSite;
+  const campoCpf = $("#campoCpf");
+  if (campoCpf) campoCpf.hidden = formaEscolhida() !== "pix";
   const principal = $("#btnEnviarReserva"), barra = $("#btnEnviarBarra");
   if (principal) principal.innerHTML = pagaNoSite
     ? '<svg class="ico" aria-hidden="true"><use href="#i-selo-pagamento"/></svg>Concluir reserva e pagar'
@@ -2024,9 +2121,10 @@ function ligarReserva() {
     // A aba do WhatsApp precisa abrir dentro do mesmo gesto de clique, senão
     // o navegador entende como pop-up indesejado e bloqueia. Por isso ela
     // abre em branco agora e só recebe o endereço quando o servidor responder.
-    const abaWA = window.open("", "_blank");
-
+    // Pagamento pelo site (Pix na página ou cartão no Asaas, na mesma aba): não abre aba nenhuma antes.
     const planoAtual = planoPor(reserva.plano);
+    const forma = pagaNoSitePlano(planoAtual) ? formaEscolhida() : null;
+    const abaWA = forma ? null : window.open("", "_blank");
     // Plano soWhatsApp (hoje: City tour Paraty): sem horário nem vaga para confirmar com o servidor —
     // não faz sentido chamar o Turnstile nem /api/reservas. Vai direto para o WhatsApp, com o mesmo esquema de aba.
     if (planoAtual.soWhatsApp) {
@@ -2071,7 +2169,9 @@ function ligarReserva() {
         instagramCliente: reserva.instagramCliente, seguiuInstagram: reserva.seguiuInstagram,
         sessao: Origem.sessao(),
         "cf-turnstile-response": tokenAnti
-      }, parceiroAtivo ? { parceiroCodigo: parceiroAtivo.codigo, parceiroVia: parceiroAtivo.via } : {}))
+      }, parceiroAtivo ? { parceiroCodigo: parceiroAtivo.codigo, parceiroVia: parceiroAtivo.via } : {},
+      forma ? { formaPagamento: forma } : {},
+      forma === "pix" ? { cpf: ($("#fCpf") ? $("#fCpf").value : "").replace(/\D/g, "") } : {}))
     });
 
     atualizarBotaoEnvio();
@@ -2092,8 +2192,25 @@ function ligarReserva() {
       atualizarDisponibilidade();
       return;
     }
-    const linkPix = resultado.status === 200 && resultado.corpo && resultado.corpo.pagamento
-      ? linkAsaasSeguro(resultado.corpo.pagamento.link) : null;
+    const pgResp = resultado.status === 200 && resultado.corpo && resultado.corpo.pagamento;
+    // Pix na própria página: QR code e copia e cola, sem sair do site.
+    if (pgResp && pgResp.pix && typeof pgResp.pix.copiaCola === "string" && RetornoPagamento.REF.test(String(pgResp.ref))) {
+      chaveEnvio = null;
+      const gPix = grupoDaReserva();
+      RetornoPagamento.guardar(pgResp.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gPix.banana, criancas: gPix.criancas });
+      mostrarPix(pgResp);
+      return;
+    }
+    const linkPix = pgResp ? linkAsaasSeguro(pgResp.link) : null;
+    // Cartão: a página segura do Asaas abre nesta mesma aba e volta para /reservar?pagamento=… já como "paga".
+    if (linkPix && forma) {
+      chaveEnvio = null;
+      const gCartao = grupoDaReserva();
+      RetornoPagamento.guardar(pgResp.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gCartao.banana, criancas: gCartao.criancas });
+      mostrarPagamento(pgResp);
+      location.href = linkPix;
+      return;
+    }
     if (linkPix) {
       if (abaWA) abaWA.location = linkPix;
       else window.open(linkPix, "_blank", "noopener");
@@ -2101,6 +2218,11 @@ function ligarReserva() {
       const gEnvio = grupoDaReserva();
       RetornoPagamento.guardar(resultado.corpo.pagamento.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gEnvio.banana, criancas: gEnvio.criancas });
       mostrarPagamento(resultado.corpo.pagamento);
+      return;
+    }
+    if (resultado.status === 422 && resultado.corpo && resultado.corpo.erros && resultado.corpo.erros.cpf) {
+      mostrarErro("#fCpf", "#errCpf", "CPF inválido. Confira os números.");
+      if ($("#fCpf")) $("#fCpf").focus();
       return;
     }
     if (resultado.status === 422) {

@@ -66,11 +66,33 @@ const DB = {
 const linha = (q, ...p) => db.prepare(q).get(...p);
 
 // ---------- Asaas e Turnstile simulados ----------
-let asaasPedidos = [], asaasFalha = false, seqCk = 0, estornoFalha = false;
+let asaasPedidos = [], asaasFalha = false, seqCk = 0, estornoFalha = false, seqPix = 0;
+const clientesPix = new Map();
 globalThis.fetch = async (url, opts = {}) => {
   url = String(url);
   if (url.startsWith("https://challenges.cloudflare.com/")) {
     return new Response(JSON.stringify({ success: true, hostname: "example.com", metadata: { result_with_testing_key: true } }), { headers: { "content-type": "application/json" } });
+  }
+  // Pix direto (24/11): cliente pelo CPF, cobrança PIX, QR code e remoção da cobrança vencida.
+  const jsonR = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { "content-type": "application/json" } });
+  if (url.startsWith("http://asaas.teste/v3/customers")) {
+    const metodo = opts.method || "GET", corpo = opts.body ? JSON.parse(opts.body) : null;
+    asaasPedidos.push({ url, metodo, headers: opts.headers, corpo });
+    if (metodo === "GET") { const cpf = (/cpfCnpj=(\d+)/.exec(url) || [])[1]; return jsonR({ object: "list", data: clientesPix.has(cpf) ? [{ id: clientesPix.get(cpf) }] : [] }); }
+    const id = "cus_" + (++seqPix); clientesPix.set(corpo.cpfCnpj, id); return jsonR({ id });
+  }
+  if (url === "http://asaas.teste/v3/payments" && opts.method === "POST") {
+    const corpo = JSON.parse(opts.body); asaasPedidos.push({ url, metodo: "POST", headers: opts.headers, corpo });
+    if (asaasFalha) return jsonR({ errors: [{ code: "x", description: "fora" }] }, 500);
+    const id = "pay_px_" + (++seqPix); return jsonR({ id, invoiceUrl: "https://sandbox.asaas.com/i/" + id, status: "PENDING" });
+  }
+  if (/^http:\/\/asaas\.teste\/v3\/payments\/pay_px_\d+\/pixQrCode$/.test(url)) {
+    asaasPedidos.push({ url, metodo: "GET", headers: opts.headers, corpo: null });
+    return jsonR({ success: true, encodedImage: "iVBORw0KGgoAAAANSUhEUg==", payload: "00020126580014br.gov.bcb.pix0136teste", expirationDate: "2026-10-28 23:59:59" });
+  }
+  if (/^http:\/\/asaas\.teste\/v3\/payments\/pay_px_\d+$/.test(url) && opts.method === "DELETE") {
+    asaasPedidos.push({ url, metodo: "DELETE", headers: opts.headers, corpo: null });
+    return jsonR({ deleted: true, id: url.split("/").pop() });
   }
   if (url.startsWith("http://asaas.teste/v3/payments")) {
     asaasPedidos.push({ url, metodo: opts.method || "GET", headers: opts.headers, corpo: opts.body ? JSON.parse(opts.body) : null });
@@ -601,6 +623,76 @@ async function cancelarCliente(codigo, telefone) {
   const st = await getJSON("/api/pagamento?ref=" + tarde.corpo.pagamento.ref);
   checar("K2  página de volta: cancelada sem estorno", st.corpo.situacao === "cancelada_sem_estorno", JSON.stringify(st.corpo));
   relogio("2026-10-26T13:00:00Z");
+}
+
+
+// ======================= Pix direto na página e cartão só no Asaas (24/11/2026) =======================
+{
+  const CPF = "529.982.247-25", CPF_N = "52998224725";
+  const base = { formaPagamento: "pix", pagamento: "integral", data: D3, hora: 10 };
+  const semCpf = await reservar({ ...base });
+  checar("X1  Pix sem CPF: 422 com erro no CPF", semCpf.status === 422 && semCpf.corpo.erros && !!semCpf.corpo.erros.cpf, JSON.stringify(semCpf.corpo));
+  const cpfRuim = await reservar({ ...base, cpf: "111.111.111-11" });
+  const cpfDv = await reservar({ ...base, cpf: "529.982.247-26" });
+  checar("X1  CPF inválido (repetido ou dígito errado): 422", cpfRuim.status === 422 && cpfDv.status === 422, cpfRuim.status + " " + cpfDv.status);
+  const formaRuim = await reservar({ ...base, formaPagamento: "boleto", cpf: CPF });
+  checar("X1  forma desconhecida (boleto): 422", formaRuim.status === 422 && !!formaRuim.corpo.erros.formaPagamento, JSON.stringify(formaRuim.corpo));
+
+  asaasPedidos = [];
+  const px = await reservar({ ...base, cpf: CPF, email: "cliente@teste.com" });
+  const pg = px.corpo && px.corpo.pagamento;
+  const urls = asaasPedidos.map(x => (x.metodo || "POST") + " " + x.url);
+  checar("X2  Pix: devolve QR code e copia-e-cola, sem código da reserva", px.status === 200 && pg && pg.forma === "pix" && pg.pix && pg.pix.qr === "iVBORw0KGgoAAAANSUhEUg==" && pg.pix.copiaCola.startsWith("000201") && pg.valor === 80 && !px.corpo.codigo, JSON.stringify(px.corpo));
+  const r1 = reservaPorRef(pg.ref);
+  const cobPix = asaasPedidos.find(x => x.url === "http://asaas.teste/v3/payments");
+  checar("X2  Pix no Asaas: busca cliente pelo CPF, cria cliente, cobrança PIX de R$ 80 com a reserva e pega o QR", urls[0] === "GET http://asaas.teste/v3/customers?cpfCnpj=" + CPF_N + "&limit=1" && urls[1] === "POST http://asaas.teste/v3/customers" && asaasPedidos[1].corpo.cpfCnpj === CPF_N && asaasPedidos[1].corpo.notificationDisabled === true && asaasPedidos[1].corpo.email === "cliente@teste.com" && cobPix && cobPix.corpo.billingType === "PIX" && cobPix.corpo.value === 80 && cobPix.corpo.externalReference === r1.id && cobPix.corpo.dueDate === HOJE && /pixQrCode$/.test(urls[3]) && cobPix.headers.access_token === "chave-asaas-de-teste", JSON.stringify(urls));
+  checar("X2  CPF não fica gravado no banco do site", !JSON.stringify(db.prepare("SELECT * FROM reservas").all()).includes(CPF_N) && !JSON.stringify(db.prepare("SELECT * FROM cobrancas").all()).includes(CPF_N));
+  const st0 = await getJSON("/api/pagamento?ref=" + pg.ref);
+  checar("X2  antes de pagar: aguardando", st0.corpo.status === "aguardando", JSON.stringify(st0.corpo));
+
+  asaasPedidos = [];
+  const px2 = await reservar({ ...base, hora: 11, cpf: CPF });
+  checar("X3  mesmo CPF de novo: reaproveita o cliente do Asaas (não cria outro)", px2.status === 200 && asaasPedidos.filter(x => x.url === "http://asaas.teste/v3/customers" ).length === 0, JSON.stringify(asaasPedidos.map(x => x.url)));
+
+  const pid = checkoutPorRef(pg.ref);
+  const outro = await webhook({ id: "evt_px_div", event: "PAYMENT_RECEIVED", payment: { id: pid, status: "RECEIVED", value: 1, billingType: "PIX", externalReference: r1.id } });
+  checar("X4  webhook com valor diferente não confirma", outro.status === 200 && reservaPorRef(pg.ref).status === "pendente");
+  const wh = await webhook({ id: "evt_px_ok", event: "PAYMENT_RECEIVED", payment: { id: pid, status: "RECEIVED", value: 80, billingType: "PIX", externalReference: r1.id } });
+  const st1 = await getJSON("/api/pagamento?ref=" + pg.ref);
+  checar("X4  Pix pago (PAYMENT_RECEIVED): reserva confirmada e a página recebe o código", wh.status === 200 && st1.corpo.status === "pago" && st1.corpo.situacao === "confirmada" && /^TA-/.test(st1.corpo.codigo) && reservaPorRef(pg.ref).status === "confirmada", JSON.stringify(st1.corpo));
+
+  // Reenvio com a mesma chave devolve o mesmo Pix (QR buscado de novo no Asaas).
+  const chave = crypto.randomUUID(), telR = tel();
+  const a1 = await reservar({ ...base, hora: 12, cpf: CPF, telefone: telR }, ENV_ON, { "idempotency-key": chave });
+  asaasPedidos = [];
+  const a2 = await reservar({ ...base, hora: 12, cpf: CPF, telefone: telR }, ENV_ON, { "idempotency-key": chave });
+  checar("X5  reenvio do mesmo pedido: mesmo Pix, sem cobrança nova", a2.status === 200 && a2.corpo.repetido === true && a2.corpo.pagamento.ref === a1.corpo.pagamento.ref && a2.corpo.pagamento.pix && a2.corpo.pagamento.pix.copiaCola === a1.corpo.pagamento.pix.copiaCola && !asaasPedidos.some(x => x.url === "http://asaas.teste/v3/payments"), JSON.stringify(a2.corpo));
+
+  // Vencido sem pagar: a página pergunta, o servidor apaga a cobrança no Asaas (não dá para pagar atrasado).
+  const venc = await reservar({ ...base, hora: 13, cpf: CPF });
+  const pidV = checkoutPorRef(venc.corpo.pagamento.ref);
+  relogio("2026-10-26T13:50:00Z");
+  asaasPedidos = [];
+  const stV = await getJSON("/api/pagamento?ref=" + venc.corpo.pagamento.ref);
+  checar("X6  Pix vencido: status expirado e a cobrança é apagada no Asaas", stV.corpo.status === "expirado" && asaasPedidos.length === 1 && asaasPedidos[0].metodo === "DELETE" && asaasPedidos[0].url === "http://asaas.teste/v3/payments/" + pidV && linha("SELECT status FROM cobrancas WHERE asaas_id = ?", pidV).status === "expirada", JSON.stringify({ st: stV.corpo, p: asaasPedidos.map(x => x.metodo + " " + x.url) }));
+  relogio("2026-10-26T13:00:00Z");
+
+  // Cancelamento com mais de 12 h de um Pix direto: estorno direto na cobrança (sem procurar checkout).
+  asaasPedidos = [];
+  const can = await admin(`/api/admin/reservas/${r1.id}/cancelar`, "POST", {});
+  checar("X7  cancelar Pix pago: estorno direto em /v3/payments/<id>/refund", can.status === 200 && can.corpo.estorno === "solicitado" && asaasPedidos.length === 1 && asaasPedidos[0].url === "http://asaas.teste/v3/payments/" + pid + "/refund", JSON.stringify({ c: can.corpo, p: asaasPedidos.map(x => x.url) }));
+
+  // Cartão: página do Asaas só com cartão de crédito.
+  asaasPedidos = [];
+  const ct = await reservar({ formaPagamento: "cartao", pagamento: "integral", data: D3, hora: 14 });
+  const ck = asaasPedidos.find(x => x.url === "http://asaas.teste/v3/checkouts");
+  checar("X8  cartão: checkout do Asaas só com CREDIT_CARD, sem CPF", ct.status === 200 && ct.corpo.pagamento.forma === "link" && !ct.corpo.pagamento.pix && ck && ck.corpo.billingTypes.join() === "CREDIT_CARD", JSON.stringify(ck && ck.corpo.billingTypes));
+
+  // Asaas fora do ar no Pix: reserva cancelada (vaga liberada) e o site cai no WhatsApp.
+  asaasFalha = true;
+  const fora = await reservar({ ...base, hora: 15, cpf: CPF });
+  asaasFalha = false;
+  checar("X9  Asaas fora no Pix: 503 pagamento_indisponivel", fora.status === 503 && fora.corpo.motivo === "pagamento_indisponivel", JSON.stringify(fora.corpo));
 }
 
 // ======================= desligado: rotas novas e tarefa não fazem nada =======================

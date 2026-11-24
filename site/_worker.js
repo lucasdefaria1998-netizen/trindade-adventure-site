@@ -1784,6 +1784,15 @@ async function criarReserva(b, env, request) {
     }
     // O link do Pix precisa caber antes da saída. Não há mais prazo online para o saldo.
     pg.minutos = minutosDoLink(Date.now(), saidaMs(d.data, d.hora, cfg), PAGAMENTO.prazoPagarMin);
+    // 24/11: forma escolhida no site. "pix" = QR code na própria página (cobrança direta, exige CPF);
+    // "cartao" = página segura do Asaas só com cartão; sem forma (site antigo) = checkout com as duas.
+    pg.forma = b.formaPagamento === "pix" || b.formaPagamento === "cartao" ? b.formaPagamento : null;
+    if (b.formaPagamento != null && b.formaPagamento !== "" && !pg.forma)
+      return ok({ ok: false, erros: { formaPagamento: "Escolha Pix ou cartão de crédito." } }, 422);
+    if (pg.forma === "pix") {
+      pg.cpf = normalizarCpf(b.cpf);
+      if (!pg.cpf) return ok({ ok: false, erros: { cpf: "CPF inválido." } }, 422);
+    }
     if (pg.minutos === null)
       return ok({ ok: false, motivo: "sem_tempo_pagamento", erro: "Não dá mais tempo de pagar online para este horário. Fale com a equipe pelo WhatsApp." }, 409);
     await garantirEsquemaPagamento(env);
@@ -1866,7 +1875,8 @@ async function criarReserva(b, env, request) {
   // Pagamento online: a resposta traz o link do Asaas, e NÃO o código (ele só sai depois de pago).
   if (pg) {
     return iniciarPagamento(env, request, {
-      id, plano: d.plano, data: d.data, hora: d.hora, pax: d.pax, adultos: d.adultos, criancas: d.criancas
+      id, plano: d.plano, data: d.data, hora: d.hora, pax: d.pax, adultos: d.adultos, criancas: d.criancas,
+      nome: d.nome, email: d.email
     }, pg, Math.max(0, cfg.capacidade - Number(uso.usado || 0)));
   }
 
@@ -2153,7 +2163,7 @@ const TIPO_COBRANCA = { sinal: "sinal " + PAGAMENTO.percentualSinal + "%", integ
 async function criarCheckoutAsaas(env, c) {
   const voltar = c.origemSite + "/reservar?pagamento=" + c.ref;
   const corpo = {
-    billingTypes: PAGAMENTO.formas,
+    billingTypes: c.formas || PAGAMENTO.formas,
     chargeTypes: ["DETACHED"],
     minutesToExpire: c.minutos,
     externalReference: c.reservaId,
@@ -2179,12 +2189,57 @@ async function criarCheckoutAsaas(env, c) {
   return { id: j.id, link };
 }
 
+/* CPF (só números, com dígitos verificadores). Vai só para o Asaas (o cadastro do pagador do Pix):
+   o site não grava o CPF no banco. */
+function normalizarCpf(bruto) {
+  if (typeof bruto !== "string" || bruto.length > 20) return null;
+  const c = bruto.replace(/\D/g, "");
+  if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return null;
+  const dv = n => { let soma = 0; for (let i = 0; i < n; i++) soma += Number(c[i]) * (n + 1 - i); const r = (soma * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === Number(c[9]) && dv(10) === Number(c[10]) ? c : null;
+}
+
+// Cobrança Pix direta (sem página do Asaas): cliente (pelo CPF) → cobrança PIX → QR code e copia-e-cola.
+async function clienteAsaas(env, c) {
+  const busca = await chamarAsaas(env, "GET", "/v3/customers?cpfCnpj=" + c.cpf + "&limit=1");
+  const achado = (Array.isArray(busca.data) ? busca.data : []).find(x => x && typeof x.id === "string" && !x.deleted);
+  if (achado) return achado.id;
+  const corpo = { name: String(c.nome || "Cliente").slice(0, 100), cpfCnpj: c.cpf, notificationDisabled: true };
+  if (c.email) corpo.email = c.email;
+  const novo = await chamarAsaas(env, "POST", "/v3/customers", corpo);
+  if (typeof novo.id !== "string" || !novo.id) throw new Error("asaas cliente sem id");
+  return novo.id;
+}
+async function qrCodePix(env, pagamentoId) {
+  const q = await chamarAsaas(env, "GET", "/v3/payments/" + encodeURIComponent(pagamentoId) + "/pixQrCode");
+  if (typeof q.encodedImage !== "string" || typeof q.payload !== "string" || !q.payload)
+    throw new Error("asaas pix sem QR code");
+  return { qr: q.encodedImage, copiaCola: q.payload };
+}
+async function criarPixAsaas(env, c) {
+  const cliente = await clienteAsaas(env, c);
+  const pay = await chamarAsaas(env, "POST", "/v3/payments", {
+    customer: cliente, billingType: "PIX", value: c.valorCentavos / 100, dueDate: agoraEmTrindade().data,
+    description: c.descricaoItem.slice(0, 480), externalReference: c.reservaId
+  });
+  if (typeof pay.id !== "string" || !pay.id) throw new Error("asaas pagamento sem id");
+  const pix = await qrCodePix(env, pay.id);
+  const link = typeof pay.invoiceUrl === "string" && /^https:\/\//.test(pay.invoiceUrl) ? pay.invoiceUrl : null;
+  return { id: pay.id, link, pix };
+}
+const ehPagamentoDireto = asaasId => typeof asaasId === "string" && /^pay_/.test(asaasId);
+
 // Cria o link no Asaas e grava a cobrança. Erro do Asaas sobe (quem chama decide o que fazer).
 async function novaCobranca(env, request, r, tipo, valorCentavos, minutos) {
   const plano = PLANOS[r.plano];
   const agoraMs = Date.now();
   const ref = tokenAleatorio();
-  const ck = await criarCheckoutAsaas(env, {
+  const descricaoItem = plano.nome + " — " + r.data.split("-").reverse().join("/") + " · concentração " + horaLabel(Number(r.hora)) +
+    " · " + r.pax + (Number(r.pax) === 1 ? " pessoa" : " pessoas");
+  const ck = r.forma === "pix"
+    ? await criarPixAsaas(env, { cpf: r.cpf, nome: r.nome, email: r.email, valorCentavos, reservaId: r.id, descricaoItem })
+    : await criarCheckoutAsaas(env, {
+    formas: r.forma === "cartao" ? ["CREDIT_CARD"] : null,
     // Sem request (tarefa agendada): volta para o domínio oficial.
     origemSite: request ? new URL(request.url).origin : DOMINIO_OFICIAL, ref, reservaId: r.id, minutos, valorCentavos,
     nome: plano.nome + " — " + TIPO_COBRANCA[tipo],
@@ -2193,7 +2248,7 @@ async function novaCobranca(env, request, r, tipo, valorCentavos, minutos) {
       (Number(r.criancas) > 0 ? " (" + r.adultos + " pagantes; crianças até 12 anos não pagam)" : "")
   });
   const cob = {
-    id: crypto.randomUUID(), tipo, valorCentavos, asaasId: ck.id, ref, link: ck.link,
+    id: crypto.randomUUID(), tipo, valorCentavos, asaasId: ck.id, ref, link: ck.link, pix: ck.pix || null,
     criadoEm: new Date(agoraMs).toISOString(), expiraEm: new Date(agoraMs + minutos * 60000).toISOString()
   };
   await env.DB.prepare(SQL_INSERIR_COBRANCA)
@@ -2209,7 +2264,7 @@ async function iniciarPagamento(env, request, r, pg, restam) {
     .bind(pg.modalidade, r.id).run();
   let cob;
   try {
-    cob = await novaCobranca(env, request, r, pg.modalidade, pg.agoraCentavos, pg.minutos);
+    cob = await novaCobranca(env, request, Object.assign({}, r, { forma: pg.forma, cpf: pg.cpf }), pg.modalidade, pg.agoraCentavos, pg.minutos);
   } catch (e) {
     console.error("[asaas]", mascarar(e && e.message ? e.message : String(e)));
     await env.DB.prepare("UPDATE reservas SET status = 'cancelada', pagamento_status = 'falha_asaas', atualizado_em = ?1 WHERE id = ?2")
@@ -2226,7 +2281,8 @@ function respostaPagamento(cob, pg, restam, extra) {
     pagamento: {
       modalidade: pg.modalidade, mesmoDia: pg.mesmoDia,
       valor: cob.valorCentavos / 100, total: pg.totalCentavos / 100, saldo: pg.saldoCentavos / 100,
-      link: cob.link, ref: cob.ref, expiraEm: cob.expiraEm
+      link: cob.link, ref: cob.ref, expiraEm: cob.expiraEm,
+      forma: cob.pix ? "pix" : "link", pix: cob.pix || undefined
     },
     ...extra
   });
@@ -2242,7 +2298,11 @@ async function repetirPagamento(env, r, restam) {
     return ok({ ok: false, motivo: "pagamento_indisponivel", erro: "Pagamento online indisponível agora. Fale com a equipe pelo WhatsApp." }, 503);
   const totalCentavos = Math.round(Number(r.total) * 100);
   const pg = { modalidade: c.tipo, mesmoDia: null, totalCentavos, saldoCentavos: totalCentavos - Number(c.valor_centavos) };
-  return respostaPagamento({ valorCentavos: Number(c.valor_centavos), link: c.link, ref: c.ref_publica, expiraEm: c.expira_em }, pg, restam, { repetido: true });
+  let pix = null;
+  if (ehPagamentoDireto(c.asaas_id) && c.status === "aguardando") {
+    try { pix = await qrCodePix(env, c.asaas_id); } catch (e) { console.error("[asaas]", mascarar(e && e.message ? e.message : String(e))); }
+  }
+  return respostaPagamento({ valorCentavos: Number(c.valor_centavos), link: c.link, ref: c.ref_publica, expiraEm: c.expira_em, pix }, pg, restam, { repetido: true });
 }
 
 /* GET /api/pagamento?ref=… — a página de volta do Asaas pergunta se já pagou. O código da reserva
@@ -2268,6 +2328,15 @@ async function statusDoPagamento(request, env, url) {
   const status = c.status === "paga" ? "pago"
     : c.status === "aguardando" && c.expira_em && c.expira_em <= agoraISO ? "expirado"
     : c.status === "aguardando" ? "aguardando" : c.status;
+  if (status === "expirado") {
+    const cobId = await env.DB.prepare("SELECT id, asaas_id FROM cobrancas WHERE ref_publica = ?1 AND status = 'aguardando'").bind(ref).first();
+    if (cobId && ehPagamentoDireto(cobId.asaas_id)) {
+      try {
+        await chamarAsaas(env, "DELETE", "/v3/payments/" + encodeURIComponent(cobId.asaas_id));
+        await env.DB.prepare("UPDATE cobrancas SET status = 'expirada' WHERE id = ?1 AND status = 'aguardando'").bind(cobId.id).run();
+      } catch (e) { /* já paga ou Asaas fora: o webhook decide */ }
+    }
+  }
   const resp = {
     ok: true, status, tipo: c.tipo, valor: Number(c.valor_centavos) / 100,
     passeio: PLANOS[c.plano] ? PLANOS[c.plano].nome : c.plano, data: c.data, hora: horaLabel(Number(c.hora)), pax: Number(c.pax)
@@ -2305,6 +2374,10 @@ async function cobrancaDoEventoAsaas(env, ev) {
   if (!["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"].includes(String(pay.status || ""))) return { cob: null };
   const cent = Math.round(Number(pay.value) * 100);
   if (!Number.isInteger(cent) || cent <= 0) return { cob: null };
+  if (typeof pay.id === "string" && /^pay_/.test(pay.id)) {
+    const direta = await env.DB.prepare("SELECT * FROM cobrancas WHERE asaas_id = ?1").bind(pay.id).first();
+    if (direta) return Number(direta.valor_centavos) === cent ? { cob: direta } : { cob: null, valorDiverge: true };
+  }
   const sessao = typeof pay.checkoutSession === "string" ? pay.checkoutSession : "";
   if (sessao) {
     const cob = await env.DB.prepare("SELECT * FROM cobrancas WHERE asaas_id = ?1").bind(sessao).first();
@@ -2562,6 +2635,10 @@ async function chamarAsaas(env, metodo, caminho, corpo) {
 
 async function estornarCheckout(env, checkoutId, descricao) {
   if (!checkoutId) throw new Error("cobrança sem id do checkout");
+  if (ehPagamentoDireto(checkoutId)) {
+    await chamarAsaas(env, "POST", "/v3/payments/" + encodeURIComponent(checkoutId) + "/refund", { description: descricao.slice(0, 200) });
+    return;
+  }
   const lista = await chamarAsaas(env, "GET", "/v3/payments?checkoutSession=" + encodeURIComponent(checkoutId) + "&limit=10");
   const pag = (Array.isArray(lista.data) ? lista.data : []).find(p => p && ["RECEIVED", "CONFIRMED"].includes(p.status) && typeof p.id === "string");
   if (!pag) throw new Error("pagamento do checkout não encontrado ou não está recebido");
