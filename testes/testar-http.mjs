@@ -478,7 +478,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const doc = await (await pegar("/")).text();
   const grade = doc.slice(doc.indexOf('class="lugares-fotos"'), doc.indexOf('<ul class="lugares">'));
   const imgs = [...grade.matchAll(/<img [^>]*>/g)].map(m => m[0]);
-  checar("FOTOS a grade \"Cinco praias e três cachoeiras\" tem as 8 fotos do Lucas", imgs.length === 8, imgs.length);
+  checar("FOTOS a grade \"Cinco praias e três cachoeiras\" tem as 6 fotos (2 de baixa qualidade saíram em 24/11/2026)", imgs.length === 6, imgs.length);
   // fotos antigas de paisagem/passeio que saíram de todo o site (os arquivos continuam em /assets)
   const antigas = ["lugar-trilha", "lugar-praia-pedras", "lugar-praia-areia", "lugar-piscina-", "lugar-vista-baia", "lugar-pedras-agua", "lugar-banco-areia", "lugar-riacho-mata",
     "lugar-amanhecer-pedras", "lugar-enseada-palmeira", "lugar-baia-ilhas", "piscina-v2", "trilha-v2", "/assets/costa-trindade", "foto-costa-trindade", "foto-saco-bravo-",
@@ -541,24 +541,18 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     // 09/11/2026 (fase C): abertura nova pedida pelo Lucas ("quero essa foto de entrada"). Lugar não confirmado: alt sem nome.
     ["hero-piscina-natural-960", "hero-piscina-natural-1155", 'class="hero-foto"', "Piscina natural de água verde e calma entre grandes pedras"],
     ["foto-piscina-cachadaco-recorte-495", "foto-piscina-cachadaco-recorte-495", 'id="mais-procurados"', "Piscina Natural do Cachadaço"],
+    // 24/11/2026: fotos de baixa qualidade retiradas do site (Galhetas, Juatinga, Praia Brava, Ponta Negra aérea, cardume).
     // 20/11/2026: 1ª foto do cartão do Adventure virou a de drone da Praia do Meio (drone-meio-0913, JPEG em alta).
-    ["foto-praia-galhetas-recorte-480", "foto-praia-galhetas-recorte-720", "<h3>Trindade Adventure</h3>", "Praia das Galhetas"],
     ["foto-piscina-cachadaco-recorte-495", "foto-piscina-cachadaco-recorte-495", 'id="roteiro-essencial"', "Piscina Natural do Cachadaço"],
     // 17/11/2026: capa do roteiro Adventure trocada pela foto do Drive (Praia do Meio, JPEG) — testada no P0.
-    ["foto-piscina-galhetas-recorte-410", "foto-piscina-galhetas-recorte-410", 'id="roteiro-boat"', "Piscina natural das Galhetas"],
     ["mamangua-igreja-paraty-mirim-recorte-248", "mamangua-igreja-paraty-mirim-recorte-248", 'id="consulta-mamangua"', "Paraty-Mirim"],
     ["mamangua-praia-cruzeiro-recorte-210", "mamangua-praia-cruzeiro-recorte-210", 'id="consulta-mamangua"', "Praia do Cruzeiro"],
     // 09/11/2026: foto 04 do Lucas (sem texto). O local não foi confirmado por ele, então o alt é descritivo e sem nome
     // de lugar — o teste exige exatamente essa descrição (não é afrouxamento: o alt antigo citava o lugar porque a foto antiga trazia o nome escrito).
     ["saco-bravo-cachoeira-lucas-480", "saco-bravo-cachoeira-lucas-564", 'id="consulta-saco-bravo"', "Cachoeira caindo entre as pedras em um poço junto ao mar"],
-    ["juatinga-praia-brava-aerea-348", "juatinga-praia-brava-aerea-348", 'id="consulta-juatinga"', "Praia Brava"],
-    ["juatinga-piscina-galheta-aerea-357", "juatinga-piscina-galheta-aerea-357", 'id="consulta-juatinga"', "Galheta"],
-    ["juatinga-praia-antigos-324", "juatinga-praia-antigos-324", 'id="consulta-juatinga"', "Praia dos Antigos"],
     ["lugar-praia-meio-sem-texto-480", "lugar-praia-meio-sem-texto-960", 'class="lugares-fotos"', "Praia do Meio"],
-    ["lugar-praia-brava-rio-recorte-480", "lugar-praia-brava-rio-recorte-720", 'class="lugares-fotos"', "Praia Brava"],
     ["foto-piscina-cachadaco-recorte-495", "foto-piscina-cachadaco-recorte-495", 'class="lugares-fotos"', "Piscina Natural do Cachadaço"],
     ["lugar-antigos-aerea-recorte-480", "lugar-antigos-aerea-recorte-668", 'class="lugares-fotos"', "Praia dos Antigos"],
-    ["lugar-ponta-negra-aerea-recorte-480", "lugar-ponta-negra-aerea-recorte-720", 'class="lugares-fotos"', "Ponta Negra"],
     ["lugar-praia-ponta-negra-recorte-480", "lugar-praia-ponta-negra-recorte-720", 'class="lugares-fotos"', "Praia da Ponta Negra"],
     ["saco-bravo-cachoeira-lucas-480", "saco-bravo-cachoeira-lucas-564", 'class="lugares-fotos"', "Cachoeira caindo entre as pedras em um poço junto ao mar"],
     ["lugar-igreja-centro-paraty-480", "lugar-igreja-centro-paraty-698", 'class="lugares-fotos"', "centro histórico de Paraty"]
@@ -1056,7 +1050,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     ["/passeios", 'id="roteiro-essencial"', "hero-piscina-natural-640"],
     ["/passeios/essencial", 'id="roteiro-essencial"', "hero-piscina-natural-640"],
     ["/passeios/adventure", 'id="roteiro-adventure"', "adv-praia-do-meio-960"],
-    ["/passeios/boat", 'id="roteiro-boat"', "foto-piscina-galhetas-recorte-410"],
+    ["/passeios/boat", 'id="roteiro-boat"', "drive-barco-chegando-praia-480"], // 24/11/2026: capa nova (Galhetas saiu, baixa qualidade)
     ["/city-tour-paraty", 'data-secao="city-tour-paraty"', "paraty-centro-historico-praca-960"]
   ];
   for (const [rota, bloco, foto] of capas) {
