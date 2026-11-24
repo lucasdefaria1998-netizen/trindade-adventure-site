@@ -160,7 +160,7 @@ for (const [nomeFlag, flag] of FLAGS) {
   const lr = await chamar(ref, envRef, "/api/admin/reservas?status=todas", { cab: adm });
   const semPreco = t => JSON.parse(sortear(t)).reservas.map(r => {
     const o = { ...r, criado_em: "x", total: r.plano === "essencial" ? "x" : r.total };
-    delete o.adultos; delete o.criancas; delete o.idades_criancas;
+    delete o.adultos; delete o.criancas; delete o.idades_criancas; delete o.banana_boat; // banana_boat: adicional de 24/11/2026
     return o;
   });
   checar(`[${nomeFlag}] GET /api/admin/reservas: mesmas reservas e mesmos campos do ${REF} (sem colunas de pagamento)`, ln.status === 200 && lr.status === 200 && JSON.stringify(semPreco(ln.texto)) === JSON.stringify(semPreco(lr.texto)) && !/pagamento_|pago_centavos|saldo_link/.test(ln.texto), `${ln.texto.slice(0, 300)}`);

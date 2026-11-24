@@ -67,3 +67,12 @@ body.parceiro-body .btn-secundario:hover{background:#eef5ef !important}
 .parceiro-termo-versao{color:#6b7a70;font-size:12px;margin-top:10px!important}
 .parceiro-aceite{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600}
 .parceiro-aceite input{width:20px;height:20px;margin-top:2px;flex:0 0 auto}
+
+/* 24/11/2026: abas "Negócio parceiro" / "Vendedor" */
+.parceiro-abas{display:flex;gap:6px;padding:4px;margin:0 0 18px;border:1px solid #e3dfd2;border-radius:999px;background:#fff}
+.parceiro-abas button{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;color:#14231a;font:600 15px/1.2 inherit;cursor:pointer}
+.parceiro-abas button[aria-selected="true"]{background:#0d6b38;color:#fff}
+.parceiro-abas button:focus-visible{outline:2px solid #0d6b38;outline-offset:2px}
+[data-so-negocio][hidden]{display:none!important}
+.parceiro-abas[hidden],.qr-caixa[hidden]{display:none}
+.parceiro-resumo div[hidden]{display:none}

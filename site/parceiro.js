@@ -10,6 +10,46 @@
   var LIMITE = 330000;
   var fotos = { foto1: "", foto2: "" };
   var termoVersao = "";
+  var modo = "negocio"; // "negocio" (pousada, restaurante…) ou "vendedor" (pessoa física que indica os passeios)
+
+  // Abas do cadastro (24/11/2026). Vendedor: só uma foto (de rosto), sem tipo de negócio nem responsável
+  // (é a própria pessoa), e no fim só o QR de indicação — o QR do voucher é do balcão de um negócio.
+  var TEXTOS = {
+    negocio: {
+      intro: "Preencha os dados do seu negócio e envie duas fotos. Ao terminar, você já recebe os seus QR codes (voucher e indicação) e o link do seu painel. O voucher passa a valer quando a Trindade Adventure aprovar.",
+      nome: "Nome do negócio", descricao: "Fale um pouco do seu negócio", pix: "Chave Pix para o repasse dos vouchers",
+      fotos: "Duas fotos do seu negócio", foto1: "Foto 1"
+    },
+    vendedor: {
+      intro: "Venda os passeios da Trindade Adventure. Preencha seus dados e envie uma foto sua. Ao terminar, você recebe o seu QR code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure aprovar.",
+      nome: "Seu nome completo", descricao: "Onde você costuma vender? (cidade, praia, hotel…)", pix: "Chave Pix para receber pelas suas vendas",
+      fotos: "Uma foto sua (de rosto)", foto1: "Sua foto"
+    }
+  };
+  function trocarAba(novo) {
+    modo = novo === "vendedor" ? "vendedor" : "negocio";
+    var t = TEXTOS[modo], vend = modo === "vendedor";
+    document.querySelectorAll("[data-aba]").forEach(function (b) {
+      var sel = b.dataset.aba === modo;
+      b.setAttribute("aria-selected", sel ? "true" : "false"); b.tabIndex = sel ? 0 : -1;
+    });
+    document.getElementById("introParceiro").textContent = t.intro;
+    [["[data-rotulo-nome]", "nome"], ["[data-rotulo-descricao]", "descricao"], ["[data-rotulo-pix]", "pix"], ["[data-rotulo-fotos]", "fotos"], ["[data-rotulo-foto1]", "foto1"]]
+      .forEach(function (x) { form.querySelector(x[0]).textContent = t[x[1]]; });
+    form.querySelectorAll("[data-so-negocio]").forEach(function (el) { el.hidden = vend; });
+    form.elements.tipo.required = !vend; form.elements.responsavel.required = !vend; form.elements.foto2.required = !vend;
+    form.elements.nome.autocomplete = vend ? "name" : "organization";
+    mostrar("");
+  }
+  document.querySelectorAll("[data-aba]").forEach(function (b) {
+    b.addEventListener("click", function () { trocarAba(b.dataset.aba); });
+    b.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      var outro = document.querySelector('[data-aba="' + (b.dataset.aba === "vendedor" ? "negocio" : "vendedor") + '"]');
+      trocarAba(outro.dataset.aba); outro.focus();
+    });
+  });
+  if (/^#?vendedor$/i.test(location.hash) || new URLSearchParams(location.search).get("tipo") === "vendedor") trocarAba("vendedor");
 
   // Termo de compromisso: o texto vem do servidor (fonte única); a caixa de aceite só libera depois de carregar.
   fetch("/api/parceiros/termo").then(function (r) { return r.json(); }).then(function (j) {
@@ -68,7 +108,8 @@
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var f = form.elements;
-    if (!fotos.foto1 || !fotos.foto2) return mostrar("Envie as duas fotos do seu negócio.", true);
+    var vend = modo === "vendedor";
+    if (vend ? !fotos.foto1 : (!fotos.foto1 || !fotos.foto2)) return mostrar(vend ? "Envie uma foto sua." : "Envie as duas fotos do seu negócio.", true);
     if (!f.pix.value.trim()) return mostrar("Informe a chave Pix para o repasse dos vouchers.", true);
     if (!f.aceiteTermo.checked || !termoVersao) return mostrar("Leia e aceite o Termo de Compromisso do Parceiro.", true);
     botao.disabled = true; mostrar("Enviando…");
@@ -76,9 +117,9 @@
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        convite: convite, nome: f.nome.value, tipo: f.tipo.value, responsavel: f.responsavel.value,
+        convite: convite, nome: f.nome.value, tipo: vend ? "Vendedor" : f.tipo.value, responsavel: vend ? f.nome.value : f.responsavel.value,
         whatsapp: f.whatsapp.value, instagram: f.instagram.value, descricao: f.descricao.value,
-        foto1: fotos.foto1, foto2: fotos.foto2,
+        foto1: fotos.foto1, foto2: vend ? "" : fotos.foto2,
         pix: f.pix.value, aceiteTermo: f.aceiteTermo.checked === true, termoVersao: termoVersao
       })
     }).then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { return { r: r, j: j }; }); })
@@ -94,12 +135,17 @@
   function mostrarFim(j) {
     if (!j.codigo || !j.token || typeof qrcode !== "function") return;
     var qr = function (texto) { var q = qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag(4, 2); };
-    document.getElementById("okQrVoucher").innerHTML = qr(location.origin + "/v/" + j.codigo);
+    document.querySelector(".parceiro-abas").hidden = true;
+    if (modo === "vendedor") {
+      document.getElementById("okCaixaVoucher").hidden = true;
+      document.getElementById("okTexto").textContent = "Seu QR code de indicação já está pronto. Ele passa a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).";
+    }
+    else document.getElementById("okQrVoucher").innerHTML = qr(location.origin + "/v/" + j.codigo);
     document.getElementById("okQrIndicacao").innerHTML = qr(location.origin + "/p/" + j.codigo);
     var link = location.origin + "/painel-parceiro#t=" + j.token;
     document.getElementById("okLink").value = link;
     document.getElementById("okAbrir").href = link;
-    document.getElementById("okWa").href = "https://wa.me/?text=" + encodeURIComponent("Meu painel de parceiro Trindade Adventure (não compartilhe): " + link);
+    document.getElementById("okWa").href = "https://wa.me/?text=" + encodeURIComponent((modo === "vendedor" ? "Meu painel de vendedor" : "Meu painel de parceiro") + " Trindade Adventure (não compartilhe): " + link);
     document.getElementById("okCopiar").addEventListener("click", function () {
       var campo = document.getElementById("okLink"); campo.select();
       (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).catch(function () { document.execCommand && document.execCommand("copy"); }).then(function () { document.getElementById("okCopiar").textContent = "Copiado!"; });

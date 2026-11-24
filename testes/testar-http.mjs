@@ -667,11 +667,16 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
         // OFERTAS_SO_WHATSAPP (sem agenda) — por isso não diz "por pessoa" na página.
         const PRECOS = { "/passeios/essencial": ["80", " por pessoa"], "/passeios/adventure": ["150", " por pessoa"], "/passeios/boat": ["400", " por pessoa"], "/city-tour-paraty": ["200", ""] };
         const [preco, unidade] = PRECOS[caminho] || [undefined, ""];
+        // 24/11/2026: os três passeios sob consulta têm valor por pessoa conforme o grupo (2 pessoas R$ 750 … 8+ R$ 460).
+        if (["/passeios/mamangua", "/passeios/saco-bravo", "/passeios/juatinga"].includes(caminho)) {
+          checar(`E22 ${caminho}: TouristTrip com AggregateOffer (R$ 460 a R$ 750 por pessoa, BRL) igual ao da página`, j.offers && j.offers["@type"] === "AggregateOffer" && j.offers.lowPrice === "460" && j.offers.highPrice === "750" && j.offers.priceCurrency === "BRL" && j.offers.url === OFICIAL + caminho && doc.includes("A partir de R$ 460") && doc.includes("R$ 750"), JSON.stringify(j.offers));
+          continue;
+        }
         checar(`E22 ${caminho}: TouristTrip com Offer (preço ${preco} BRL, InStock) igual ao da página`, j.offers && j.offers.price === preco && j.offers.priceCurrency === "BRL" && j.offers.availability === "https://schema.org/InStock" && j.offers.url === OFICIAL + caminho && j.provider["@id"] === OFICIAL + "/#empresa" && doc.includes("R$ " + preco + unidade), JSON.stringify(j.offers));
       }
       if (j["@type"] === "BreadcrumbList") checar(`E22 ${caminho}: BreadcrumbList começa em Início e termina na própria rota`, j.itemListElement[0].item === OFICIAL + "/" && j.itemListElement.at(-1).item === OFICIAL + caminho && j.itemListElement.every((x, i) => x.position === i + 1), JSON.stringify(j.itemListElement));
     }
-    if (caminho === "/pousadas" || caminho === "/passeios/mamangua") checar(`E22 ${caminho}: sem TouristTrip/Offer próprio (não é passeio / sob consulta)`, !tipos.includes("TouristTrip"), tipos.join());
+    if (caminho === "/pousadas") checar(`E22 ${caminho}: sem TouristTrip/Offer próprio (não é passeio / sob consulta)`, !tipos.includes("TouristTrip"), tipos.join());
     checar(`E22 ${caminho}: ${caminho === "/" ? "só o TravelAgency" : "BreadcrumbList presente"}`, caminho === "/" ? tipos.join() === "TravelAgency" : tipos.includes("BreadcrumbList"), tipos.join());
     tabela.push(`${caminho.padEnd(26)} ${String(titulo.length).padStart(2)} ${String(desc.length).padStart(3)} ${w}x${h} ${tipos.join("+")}`);
   }

@@ -27,10 +27,12 @@
         dados = j;
         var p = j.parceiro;
         $("pTitulo").textContent = p.nome;
-        $("pSub").textContent = p.tipo + " · parceiro Trindade Adventure" + (p.status === "ativo" ? " · aprovado" : p.status === "recusado" ? " · desativado" : "");
+        var vend = p.tipo === "Vendedor";
+        $("pSub").textContent = (vend ? "Vendedor" : p.tipo + " · parceiro") + " Trindade Adventure" + (p.status === "ativo" ? " · aprovado" : p.status === "recusado" ? " · desativado" : "");
         $("pPendente").hidden = p.status !== "pendente";
         var rep = $("pRepasse");
-        rep.textContent = "Repasse dos vouchers: todo dia a partir das 19h, por Pix" + (p.pix ? " na chave " + p.pix : "") + "." +
+        rep.textContent = (vend ? "Pagamento das suas vendas por Pix" + (p.pix ? " na chave " + p.pix : "") + ", conforme combinado com a equipe."
+          : "Repasse dos vouchers: todo dia a partir das 19h, por Pix" + (p.pix ? " na chave " + p.pix : "") + ".") +
           (p.termoVersao ? " Termo de compromisso " + p.termoVersao + " aceito em " + dataBR(p.termoAceitoEm) + "." : " Termo de compromisso ainda não aceito — fale com a equipe.");
         rep.hidden = false;
         $("pQtd").textContent = j.totais.quantidade; $("pPessoas").textContent = j.totais.pessoas;
@@ -43,6 +45,8 @@
         }).join("");
         $("pVazio").hidden = j.vouchers.length > 0;
         ["pResumo", "pQrs", "pLista"].forEach(function (id) { $(id).hidden = false; });
+        // Vendedor: só o QR de indicação (o voucher é usado no balcão de um negócio parceiro).
+        if (vend) { $("caixaVoucher").hidden = true; $("pLista").hidden = true; document.querySelectorAll(".parceiro-resumo > div").forEach(function (d, i) { d.hidden = i < 3; }); }
       })
       .catch(function () { erro("Sem conexão. Tente de novo."); });
   }

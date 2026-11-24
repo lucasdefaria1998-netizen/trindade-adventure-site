@@ -357,7 +357,7 @@ async function carregarReservas() {
       return "<tr><td>" + dataBR(r.data) + "</td><td>" + hLabel(r.hora) + "</td><td>" + r.codigo +
         "</td><td>" + esc(r.nome) + ig + "</td><td>" + esc(r.telefone || "—") +
         (r.email ? "<br>" + esc(r.email) : "") +         "</td><td>" + esc(nomePlano(r.plano)) +
-        "</td><td>" + textoPax(r) + "</td><td>" + money(r.total) + "</td><td>" + esc(orig) +
+        "</td><td>" + textoPax(r) + (Number(r.banana_boat) > 0 ? '<br><span style="color:var(--gold)">+ banana boat: ' + Number(r.banana_boat) + "</span>" : "") + "</td><td>" + money(r.total) + "</td><td>" + esc(orig) +
         '</td><td><span class="pill ' + r.status + '">' + rotStatus(r.status) + "</span>" +
         (r.pagamento_status ? '<br><span style="color:var(--muted)">' + esc(rotPagamento(r.pagamento_status)) + "</span>" : "") +
         (r.saldo_forma === "presencial" && r.saldo_centavos > 0 ? '<br><span style="color:var(--muted)">saldo ' + money(r.saldo_centavos / 100) + " no dia</span>" : "") +
@@ -493,15 +493,15 @@ async function carregarParceiros() {
     '<div class="card" style="display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start">' +
       '<div style="display:flex;gap:10px"><div style="text-align:center"><div style="width:110px;height:110px">' + qrSvg(URL_PARCEIRO(p.codigo), 3) + "</div>" +
         '<button class="btn sm" data-imprimir="' + esc(p.codigo) + '" data-nome="' + esc(p.nome) + '" style="margin-top:6px">QR indicação</button></div>' +
-        '<div style="text-align:center"><div style="width:110px;height:110px">' + qrSvg(URL_VOUCHER(p.codigo), 3) + "</div>" +
-        '<button class="btn sm" data-imprimir-voucher="' + esc(p.codigo) + '" data-nome="' + esc(p.nome) + '" style="margin-top:6px">QR voucher</button></div></div>' +
+        (p.tipo === "Vendedor" ? "" : '<div style="text-align:center"><div style="width:110px;height:110px">' + qrSvg(URL_VOUCHER(p.codigo), 3) + "</div>" +
+        '<button class="btn sm" data-imprimir-voucher="' + esc(p.codigo) + '" data-nome="' + esc(p.nome) + '" style="margin-top:6px">QR voucher</button></div>') + "</div>" +
       "<div><b>" + esc(p.nome) + "</b> · " + esc(p.tipo) + ' <span class="pill ' + (p.status === "ativo" ? "confirmada" : "pendente") + '">' + esc(p.status) + "</span>" +
         "<div>Responsável: " + esc(p.responsavel) + " · " + esc(p.whatsapp) + (p.instagram ? " · @" + esc(p.instagram) : "") + "</div>" +
-        "<div>Pix do repasse: <b>" + esc(p.pix_chave || "—") + "</b> · termo " + (p.termo_versao ? esc(p.termo_versao) + " aceito em " + esc(dataBR(String(p.termo_aceito_em).slice(0, 10))) : "<b>não aceito</b>") + "</div>" +
+        "<div>" + (p.tipo === "Vendedor" ? "Pix do vendedor" : "Pix do repasse") + ": <b>" + esc(p.pix_chave || "—") + "</b> · termo " + (p.termo_versao ? esc(p.termo_versao) + " aceito em " + esc(dataBR(String(p.termo_aceito_em).slice(0, 10))) : "<b>não aceito</b>") + "</div>" +
         (p.descricao ? "<div>" + esc(p.descricao) + "</div>" : "") +
         '<div style="font-size:12px;color:var(--muted)">código ' + esc(p.codigo) + " · " + Number(p.escaneamentos) + " escaneamentos · " + Number(p.vouchers || 0) + " vouchers (" + realBR(p.vouchers_valor) + ") · cadastro " + esc(String(p.criado_em).slice(0, 10)) + "</div>" +
         '<div style="display:flex;gap:8px;margin-top:8px"><img alt="Foto 1 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/1" style="width:140px;height:105px;object-fit:cover;border-radius:8px">' +
-        '<img alt="Foto 2 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/2" style="width:140px;height:105px;object-fit:cover;border-radius:8px"></div></div>' +
+        (p.tipo === "Vendedor" ? "" : '<img alt="Foto 2 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/2" style="width:140px;height:105px;object-fit:cover;border-radius:8px">') + "</div></div>" +
       '<div style="display:flex;flex-direction:column;gap:6px">' +
         (p.status !== "ativo" ? '<button class="btn primary sm" data-status="ativo" data-id="' + Number(p.id) + '">Aprovar</button>' : "") +
         (p.status !== "recusado" ? '<button class="btn sm" data-status="recusado" data-id="' + Number(p.id) + '">Recusar</button>' : "") +

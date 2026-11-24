@@ -61,9 +61,9 @@ const CFG = {
    horário-limite de retorno nem exibição de duração — PENDENTE (Lucas)
    definir duração, horários e ponto de encontro do City tour. */
 const PLANOS = [
-  { id:"essencial", nome:"Trindade Essencial", preco:80,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null,
+  { id:"essencial", nome:"Trindade Essencial", preco:80,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true,
     resumo:"Trilha guiada pela Mata Atlântica até a piscina natural do Cachadaço." },
-  { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null,
+  { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true,
     resumo:"Mergulho de snorkel na piscina natural, Pedra que Engole e almoço." },
   // Horários fixos definidos pela operação em 24/10/2026: 08:30 ou 11:00 (saída 20 min depois). A
   // concentração das 11h não passa pelo horário-limite de retorno padrão (semCorteRetorno) — mesmo
@@ -81,6 +81,10 @@ const PLANOS = [
 ];
 
 const planoPor = id => PLANOS.find(p => p.id === id) || PLANOS[1];
+
+// Adicional banana boat (24/11/2026): R$ 50 por pessoa que vai no banana, só nos planos com bananaBoat
+// (Essencial e Adventure). O mesmo valor está no _worker.js (BANANA_BOAT_PRECO), que é quem vale.
+const BANANA_BOAT_PRECO = 50;
 
 /* Selos do passeio. O texto visível fica no HTML; o ícone é só apoio (aria-hidden).
    O selo de snorkel não entra aqui até o dono dizer em qual passeio o equipamento é incluso.
@@ -1026,6 +1030,7 @@ const reserva = {
   adultos: 2,      // pagantes, 13 anos ou mais
   criancas: 0,     // até 12 anos, não pagam
   idades: [],
+  banana: 0,       // pessoas no banana boat (adicional), 0 = não quer
   comoConheceu: "",
   instagramCliente: "",
   seguiuInstagram: false,
@@ -1037,8 +1042,13 @@ function grupoDaReserva() {
   const pagantes = Math.min(max, Math.max(1, reserva.adultos || 1));
   const criancas = Math.min(Math.max(0, max - pagantes), Math.max(0, reserva.criancas || 0));
   const idades = (reserva.idades || []).slice(0, criancas);
-  return { pagantes, criancas, idades, pessoas: pagantes + criancas };
+  const pessoas = pagantes + criancas;
+  const banana = planoPor(reserva.plano).bananaBoat ? Math.min(pessoas, Math.max(0, reserva.banana || 0)) : 0;
+  return { pagantes, criancas, idades, pessoas, banana };
 }
+
+// Total do pedido: passeio (só quem paga) + banana boat (quem vai no banana).
+const totalDaReserva = (p, g) => p.preco * g.pagantes + BANANA_BOAT_PRECO * g.banana;
 
 // Última leitura real de vagas vinda do backend, para a data em foco. Fica
 // null sempre que a API não respondeu — nesse caso a grade de horários volta
@@ -1223,6 +1233,14 @@ function desenharPax() {
       .map(n => `<option value="${n}">${n} ${n === 1 ? "criança" : "crianças"}</option>`).join("");
     cri.value = String(g.criancas);
   }
+  const campoBanana = $("#campoBanana"), selBanana = $("#fBanana");
+  if (campoBanana && selBanana) {
+    const tem = !!planoPor(reserva.plano).bananaBoat;
+    campoBanana.hidden = !tem;
+    selBanana.innerHTML = Array.from({ length: g.pessoas + 1 }, (_, i) => i)
+      .map(n => `<option value="${n}">${n === 0 ? "Não, obrigado" : n + (n === 1 ? " pessoa" : " pessoas") + " · +" + BRL(n * BANANA_BOAT_PRECO)}</option>`).join("");
+    selBanana.value = String(g.banana);
+  }
   desenharIdades();
 }
 
@@ -1246,7 +1264,7 @@ function desenharIdades() {
 function desenharResumo() {
   const p = planoPor(reserva.plano);
   const g = grupoDaReserva();
-  const total = p.preco * g.pagantes;
+  const total = totalDaReserva(p, g);
   const voucher = p.voucher * g.pagantes;
 
   $("#rsPasseio").textContent = p.nome;
@@ -1257,7 +1275,15 @@ function desenharResumo() {
     ? `${g.pagantes} pagam + ${g.criancas} ${g.criancas === 1 ? "criança" : "crianças"}`
     : String(g.pessoas);
   $("#rsCalculo").textContent = `${BRL(p.preco)} × ${g.pagantes}`;
-  $("#rsSubtotal").textContent = BRL(total);
+  $("#rsSubtotal").textContent = BRL(p.preco * g.pagantes);
+  const rsBanana = $("#rsBananaLinha");
+  if (rsBanana) {
+    rsBanana.hidden = !g.banana;
+    if (g.banana) {
+      $("#rsBananaCalc").textContent = `Banana boat · ${BRL(BANANA_BOAT_PRECO)} × ${g.banana}`;
+      $("#rsBanana").textContent = BRL(BANANA_BOAT_PRECO * g.banana);
+    }
+  }
   $("#rsTotal").textContent = BRL(total);
   // O voucher já está dentro do valor do passeio: aparece como "incluso", nunca como um valor a somar.
   $("#rsVoucherLinha").hidden = !voucher;
@@ -1411,7 +1437,7 @@ function codigoReserva() {
 function mensagemWhatsApp(dados) {
   const p = planoPor(reserva.plano);
   const g = grupoDaReserva();
-  const total = p.preco * g.pagantes;
+  const total = totalDaReserva(p, g);
   const voucher = p.voucher * g.pagantes;
   const linhas = [
     "*Pedido de reserva — Trindade Adventure*",
@@ -1426,6 +1452,7 @@ function mensagemWhatsApp(dados) {
       ? `Pessoas: ${g.pessoas} (${g.pagantes} pagam, ${g.criancas} ${g.criancas === 1 ? "criança" : "crianças"} até 12 anos não pagam: ${g.idades.join(", ")} anos)`
       : `Pessoas: ${g.pessoas}`
   );
+  if (g.banana) linhas.push(`Adicional banana boat: ${g.banana} ${g.banana === 1 ? "pessoa" : "pessoas"} × ${BRL(BANANA_BOAT_PRECO)} = ${BRL(g.banana * BANANA_BOAT_PRECO)}`);
   linhas.push(`Total: ${BRL(total)}` + (voucher ? ` (inclui ${BRL(voucher)} de voucher no almoço)` : ""));
   if (p.horarioCombinado) {
     linhas.push(p.sinalFixo != null
@@ -1582,7 +1609,7 @@ function mostrarPagamento(pg) {
 function mostrarConfirmacao(dados) {
   const p = planoPor(reserva.plano);
   const g = grupoDaReserva();
-  const total = p.preco * g.pagantes;
+  const total = totalDaReserva(p, g);
   const voucher = p.voucher * g.pagantes;
   const alvo = $("#reservaFeita");
 
@@ -1614,6 +1641,7 @@ function mostrarConfirmacao(dados) {
         <div class="linha"><span>Saída efetiva</span><b class="num">${esc(saidaLabel(reserva.hora))}</b></div>
         `}
         <div class="linha"><span>Pessoas</span><b class="num">${g.criancas ? esc(g.pagantes + " pagam + " + g.criancas + (g.criancas === 1 ? " criança" : " crianças")) : inteiroSeguro(g.pessoas)}</b></div>
+        ${g.banana ? `<div class="linha"><span>Banana boat</span><b class="num">${inteiroSeguro(g.banana)} × ${esc(BRL(BANANA_BOAT_PRECO))}</b></div>` : ""}
         <div class="linha"><span>Total</span><b class="num">${esc(BRL(total))}</b></div>
         ${voucher ? `<div class="linha linha-ouro"><span>Voucher almoço</span><b class="num">incluso · ${esc(BRL(voucher))}</b></div>` : ""}
       </div>
@@ -1754,6 +1782,11 @@ function ligarReserva() {
     desenharPax();
     desenharResumo();
   });
+  const selBanana = $("#fBanana");
+  if (selBanana) selBanana.addEventListener("change", ev => {
+    reserva.banana = Number(ev.target.value) || 0;
+    desenharResumo();
+  });
   const boxIdades = $("#idadesCriancas");
   if (boxIdades) boxIdades.addEventListener("input", ev => {
     const i = Number(ev.target.dataset.idade);
@@ -1818,7 +1851,7 @@ function ligarReserva() {
     const o = Origem.detectar();
     const gEnvio = grupoDaReserva();
     const parceiroAtivo = Parceiro.ativo();
-    const chave = chaveDoEnvio([reserva.plano, reserva.data, reserva.hora, gEnvio.pagantes, gEnvio.criancas, gEnvio.idades.join("."), dadosForm.tel, dadosForm.nome].join("|"));
+    const chave = chaveDoEnvio([reserva.plano, reserva.data, reserva.hora, gEnvio.pagantes, gEnvio.criancas, gEnvio.idades.join("."), gEnvio.banana, dadosForm.tel, dadosForm.nome].join("|"));
     // Token novo do desafio anti-robô a cada envio. Sem ele (script bloqueado, rede ruim) não
     // adianta chamar o servidor: vai direto para o WhatsApp, abaixo, com a mesma aba já aberta.
     const tokenAnti = await Turnstile.token();
@@ -1833,6 +1866,7 @@ function ligarReserva() {
         plano: reserva.plano, data: reserva.data, hora: reserva.hora,
         pax: gEnvio.pessoas, adultos: gEnvio.pagantes, criancas: gEnvio.criancas,
         idadesCriancas: gEnvio.idades.map(n => Number(n)),
+        bananaBoat: gEnvio.banana,
         aceiteTermos: true, termoVersao: TERMO_VERSAO_ATUAL,
         consentiuWhatsapp: !!($("#fAceiteWhatsapp") && $("#fAceiteWhatsapp").checked),
         nome: dadosForm.nome, telefone: dadosForm.tel, email: dadosForm.email, obs: dadosForm.obs,

@@ -705,7 +705,9 @@ function jsonLdDaPagina(site, caminho, pagina, meta) {
     blocos.push({
       "@context": "https://schema.org", "@type": "TouristTrip", name: oferta.nome, description: pagina.descricao,
       url: origem + caminho, image: meta.imagem, provider: { "@id": origem + "/#empresa" },
-      offers: { "@type": "Offer", price: String(oferta.preco), priceCurrency: "BRL", availability: "https://schema.org/InStock", url: origem + caminho }
+      offers: oferta.precoMin != null
+        ? { "@type": "AggregateOffer", lowPrice: String(oferta.precoMin), highPrice: String(oferta.precoMax), priceCurrency: "BRL", availability: "https://schema.org/InStock", url: origem + caminho }
+        : { "@type": "Offer", price: String(oferta.preco), priceCurrency: "BRL", availability: "https://schema.org/InStock", url: origem + caminho }
     });
   }
   return blocos;
@@ -1248,8 +1250,8 @@ const RETORNO_LIMITE_PADRAO = "18:20";
 // Todo plano daqui tem preço fixo e horário fixo: todos seguem a regra de pagamento online 30%/100%
 // (ver PAGAMENTO, mais abaixo). O voucher já está DENTRO do preço (Adventure R$ 150 inclui R$ 60).
 const PLANOS = {
-  essencial: { nome: "Trindade Essencial", preco: 80, voucher: 0, duracaoMin: 180, horarios: null },
-  adventure: { nome: "Trindade Adventure", preco: 150, voucher: 60, duracaoMin: 180, horarios: null },
+  essencial: { nome: "Trindade Essencial", preco: 80, voucher: 0, duracaoMin: 180, horarios: null, bananaBoat: true },
+  adventure: { nome: "Trindade Adventure", preco: 150, voucher: 60, duracaoMin: 180, horarios: null, bananaBoat: true },
   // Horários fixos definidos pela operação em 24/10/2026: encontro às 8h30 OU às 11h (saída 20 min
   // depois), sem grade de hora em hora. semCorteRetorno porque a concentração das 11h + duração do
   // Boat (8h) passaria do horário-limite de retorno padrão (18:20) — o Lucas pediu o horário mesmo
@@ -1257,11 +1259,20 @@ const PLANOS = {
   boat: { nome: "Trindade Boat", preco: 400, voucher: 60, duracaoMin: 480, horarios: [8.5, 11], semCorteRetorno: true }
 };
 
+// Adicional banana boat (24/11/2026): só nos planos com bananaBoat: true, R$ 50 por pessoa que vai no banana
+// (o cliente escolhe quantas, de 0 até o total do grupo, crianças inclusive). Soma no total do pedido.
+const BANANA_BOAT_PRECO = 50;
+const totalDoPedido = (plano, adultos, banana) => plano.preco * adultos + BANANA_BOAT_PRECO * (banana || 0);
+
 // Produtos sem agenda no site (reserva só pelo WhatsApp): usados só para o JSON-LD TouristTrip/Offer
 // de cada página. O City tour Paraty não entra em PLANOS porque ainda não tem duração nem horário
 // definidos (PENDENTE Lucas) — ver comentário em app.js (PLANOS, plano "city-tour-paraty") e no LEIA-ME.
 const OFERTAS_SO_WHATSAPP = {
-  "/city-tour-paraty": { nome: "City tour Paraty", preco: 200 }
+  "/city-tour-paraty": { nome: "City tour Paraty", preco: 200 },
+  // 24/11/2026: passeios sob consulta com valor por pessoa conforme o grupo (2 pessoas R$ 750 … 8+ R$ 460).
+  "/passeios/mamangua": { nome: "Mamanguá Adventure", precoMin: 460, precoMax: 750 },
+  "/passeios/saco-bravo": { nome: "Saco Bravo Adventure", precoMin: 460, precoMax: 750 },
+  "/passeios/juatinga": { nome: "Costa da Juatinga", precoMin: 460, precoMax: 750 }
 };
 
 const doisDig = n => String(n).padStart(2, "0");
@@ -1433,6 +1444,13 @@ function validarReserva(b, cfg, agora) {
     d.idades = grupo.idades;
   }
 
+  // Banana boat: número de pessoas (0 = não quer). Só nos planos que oferecem e nunca mais que o grupo.
+  if (b.bananaBoat == null || b.bananaBoat === 0 || b.bananaBoat === false) d.banana = 0;
+  else if (!Number.isInteger(b.bananaBoat) || b.bananaBoat < 0) e.bananaBoat = "Quantidade do banana boat inválida.";
+  else if (d.plano && !PLANOS[d.plano].bananaBoat) e.bananaBoat = "Este passeio não tem banana boat.";
+  else if (d.pax && b.bananaBoat > d.pax) e.bananaBoat = "O banana boat não pode ter mais pessoas que o grupo.";
+  else d.banana = b.bananaBoat;
+
   const nome = typeof b.nome === "string" ? b.nome.trim() : "";
   if (nome.length >= 3 && nome.length <= 80 && !CARACTERE_DE_CONTROLE.test(nome)) d.nome = nome;
   else e.nome = "Informe o nome completo.";
@@ -1597,7 +1615,8 @@ async function garantirEsquemaReservas(env) {
     ["adultos", "ALTER TABLE reservas ADD COLUMN adultos INTEGER"],
     ["criancas", "ALTER TABLE reservas ADD COLUMN criancas INTEGER"],
     ["idades_criancas", "ALTER TABLE reservas ADD COLUMN idades_criancas TEXT"],
-    ["consentiu_whatsapp", "ALTER TABLE reservas ADD COLUMN consentiu_whatsapp INTEGER NOT NULL DEFAULT 0"]
+    ["consentiu_whatsapp", "ALTER TABLE reservas ADD COLUMN consentiu_whatsapp INTEGER NOT NULL DEFAULT 0"],
+    ["banana_boat", "ALTER TABLE reservas ADD COLUMN banana_boat INTEGER NOT NULL DEFAULT 0"]
   ];
   for (const [nome, ddl] of novas) {
     if (tem.has(nome)) continue;
@@ -1621,8 +1640,8 @@ const SQL_INSERIR_RESERVA =
   "(id, codigo, criado_em, plano, data, hora, pax, nome, telefone, email, obs, " +
   "total, voucher, origem, origem_detalhe, como_conheceu, instagram_cliente, " +
   "seguiu_instagram, status, canal, atualizado_em, expira_em, chave_idempotencia, " +
-  "adultos, criancas, idades_criancas, consentiu_whatsapp) " +
-  "SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,'pendente','site',?3,?20,?21,?23,?24,?25,?26 " +
+  "adultos, criancas, idades_criancas, consentiu_whatsapp, banana_boat) " +
+  "SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,'pendente','site',?3,?20,?21,?23,?24,?25,?26,?27 " +
   "WHERE NOT EXISTS (SELECT 1 FROM bloqueios WHERE data = ?5 AND (hora = ?6 OR hora IS NULL)) " +
   "AND (SELECT COALESCE(SUM(pax),0) FROM reservas WHERE data = ?5 AND hora = ?6 AND " + contaNaVaga(3) + ") + ?7 <= ?19 " +
   "AND NOT EXISTS (SELECT 1 FROM reservas WHERE telefone = ?9 AND data = ?5 AND hora = ?6 AND plano = ?4 " +
@@ -1755,7 +1774,7 @@ async function criarReserva(b, env, request) {
   let pg = null;
   if (pagamentoOnlineAtivo(env) && planoPagaOnline(d.plano)) {
     // Total só de quem paga (crianças até 12 anos ficam de fora). O saldo desse total é no dia do passeio.
-    pg = calcularCobranca({ totalReais: PLANOS[d.plano].preco * d.adultos, data: d.data, hoje: agora.data, escolha: b.pagamento });
+    pg = calcularCobranca({ totalReais: totalDoPedido(PLANOS[d.plano], d.adultos, d.banana), data: d.data, hoje: agora.data, escolha: b.pagamento });
     if (pg.erro) {
       if (pg.motivo) return ok({ ok: false, motivo: pg.motivo, erro: pg.erro }, 409);
       return ok({ ok: false, erros: { pagamento: pg.erro } }, 422);
@@ -1786,7 +1805,7 @@ async function criarReserva(b, env, request) {
     return erro("Muitos pedidos deste telefone hoje. Fale com a operação pelo WhatsApp.", 429);
 
   const id = crypto.randomUUID();
-  const total = plano.preco * d.adultos;
+  const total = totalDoPedido(plano, d.adultos, d.banana);
   const voucher = plano.voucher * d.adultos;
   const limiteDuplicata = new Date(criadoMs - DUPLICADA_JANELA_MIN * 60000).toISOString();
   // Com pagamento online, a vaga fica segura só enquanto o link do Asaas vale (+ folga), não as 6 h do pedido.
@@ -1808,7 +1827,7 @@ async function criarReserva(b, env, request) {
           id, candidato, criadoEm, d.plano, d.data, d.hora, d.pax, d.nome, d.telefone, d.email, d.obs,
           total, voucher, d.origem, d.origemDetalhe, d.comoConheceu, d.igCliente, d.seguiu, cfg.capacidade,
           prazo, chave, limiteDuplicata, d.adultos, d.criancas, d.idades.length ? JSON.stringify(d.idades) : null,
-          consentiuWhatsapp
+          consentiuWhatsapp, d.banana
         ),
         env.DB.prepare(SQL_INSERIR_ACEITE).bind(id, termo.versao, termo.hash, aceitoEm, ipAceite, uaAceite)
       ]);
@@ -1848,7 +1867,7 @@ async function criarReserva(b, env, request) {
 
   return respostaDaReserva({
     codigo, plano, data: d.data, hora: d.hora, pax: d.pax, adultos: d.adultos, criancas: d.criancas, idades: d.idades,
-    nome: d.nome, telefone: d.telefone, email: d.email, obs: d.obs,
+    banana: d.banana, nome: d.nome, telefone: d.telefone, email: d.email, obs: d.obs,
     total, voucher, origem: d.origem, origemDetalhe: d.origemDetalhe, comoConheceu: d.comoConheceu,
     igCliente: d.igCliente, seguiu: d.seguiu
   }, cfg, Math.max(0, cfg.capacidade - Number(uso.usado || 0)));
@@ -1873,7 +1892,8 @@ async function repetirReserva(env, r, d, cfg, agoraISO) {
   const adultosGravados = r.adultos == null ? Number(r.pax) : Number(r.adultos);
   const criancasGravadas = r.criancas == null ? 0 : Number(r.criancas);
   const igual = r.plano === d.plano && r.data === d.data && Number(r.hora) === d.hora && Number(r.pax) === d.pax
-    && adultosGravados === d.adultos && criancasGravadas === d.criancas && r.telefone === d.telefone;
+    && adultosGravados === d.adultos && criancasGravadas === d.criancas && r.telefone === d.telefone
+    && Number(r.banana_boat || 0) === d.banana;
   if (!igual) return ok({ ok: false, motivo: "chave_em_uso", erro: "Esta chave já foi usada em outro pedido." }, 409);
   if (!(await aceiteDaVersaoAtual(env, r.id))) {
     return ok({
@@ -1885,7 +1905,7 @@ async function repetirReserva(env, r, d, cfg, agoraISO) {
   if (r.pagamento_modalidade) return repetirPagamento(env, r, Math.max(0, cfg.capacidade - Number(uso.usado || 0)));
   return respostaDaReserva({
     codigo: r.codigo, plano: PLANOS[r.plano], data: r.data, hora: Number(r.hora), pax: Number(r.pax),
-    adultos: adultosGravados, criancas: criancasGravadas, idades: idadesGravadas(r),
+    adultos: adultosGravados, criancas: criancasGravadas, idades: idadesGravadas(r), banana: Number(r.banana_boat || 0),
     nome: r.nome, telefone: r.telefone,
     email: r.email, obs: r.obs, total: Number(r.total), voucher: Number(r.voucher), origem: r.origem, origemDetalhe: r.origem_detalhe,
     comoConheceu: r.como_conheceu, igCliente: r.instagram_cliente, seguiu: Number(r.seguiu_instagram)
@@ -2685,6 +2705,8 @@ function montarMensagem(d) {
         (Number(d.criancas) === 1 ? "" : "m") +
         (Array.isArray(d.idades) && d.idades.length ? ": " + d.idades.join(", ") + " anos" : "") + ")"
       : ""),
+    ...(Number(d.banana) > 0 ? ["Adicional banana boat: " + d.banana + (Number(d.banana) === 1 ? " pessoa" : " pessoas") +
+      " × R$ " + BANANA_BOAT_PRECO + " = R$ " + d.banana * BANANA_BOAT_PRECO] : []),
     "Total: R$ " + d.total + (d.voucher ? " (inclui R$ " + d.voucher + " de voucher no almoço)" : ""),
     "Sinal para confirmar (30%): R$ " + Math.round(d.total * 0.3) + " via Pix",
     "O restante (70%) é pago no dia do passeio.",
@@ -2731,7 +2753,10 @@ async function registrarEvento(b, env) {
    - Fotos: JPEG ou WebP em data URL, até 330 mil caracteres cada (o navegador reduz a foto antes de enviar).
      Ficam no D1 e só saem pelo painel (/api/admin/parceiros/<id>/foto/<1|2>); nada é público antes de você aprovar.
    - A tabela se cria sozinha; o mesmo SQL está em migracoes/0006_parceiros_indicadores.sql. */
-const PARCEIRO_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Comércio", "Guia / agência", "Outro"];
+const PARCEIRO_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Comércio", "Guia / agência", "Outro", "Vendedor"];
+// "Vendedor" (24/11/2026, aba própria no /parceiro): pessoa física que vende os passeios. Uma foto só (foto2 fica
+// vazia), responsável = o próprio nome, só QR de indicação (não aceita voucher: o voucher é do balcão de um negócio).
+const PARCEIRO_VENDEDOR = "Vendedor";
 const PARCEIRO_STATUS = ["pendente", "ativo", "recusado"];
 const FOTO_PARCEIRO_MAX = 330000;
 const SQL_CRIAR_PARCEIROS =
@@ -2794,17 +2819,20 @@ function validarCadastroParceiro(b) {
   const tipo = PARCEIRO_TIPOS.includes(b.tipo) ? b.tipo : "";
   const whatsapp = normalizarTelefone(typeof b.whatsapp === "string" ? b.whatsapp : "");
   const insta = typeof b.instagram === "string" ? b.instagram.trim().replace(/^@/, "") : "";
-  if (nome.length < 2) return { erro: "Informe o nome do seu negócio." };
-  if (responsavel.length < 2) return { erro: "Informe o nome do responsável." };
+  const vendedor = tipo === PARCEIRO_VENDEDOR;
+  if (nome.length < 2) return { erro: vendedor ? "Informe o seu nome completo." : "Informe o nome do seu negócio." };
+  if (!vendedor && responsavel.length < 2) return { erro: "Informe o nome do responsável." };
   if (!tipo) return { erro: "Escolha o tipo de negócio." };
   if (!whatsapp) return { erro: "Informe um WhatsApp válido, com DDD." };
   if (insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta)) return { erro: "Instagram: só o usuário, sem espaços (ex.: minhapousada)." };
   const descricao = typeof b.descricao === "string" ? limparTextoLivre(b.descricao).slice(0, 400) : "";
-  if (!fotoParceiroValida(b.foto1) || !fotoParceiroValida(b.foto2)) return { erro: "Envie as duas fotos (JPEG ou WebP, até 240 KB cada)." };
+  if (vendedor) {
+    if (!fotoParceiroValida(b.foto1)) return { erro: "Envie uma foto sua (JPEG ou WebP, até 240 KB)." };
+  } else if (!fotoParceiroValida(b.foto1) || !fotoParceiroValida(b.foto2)) return { erro: "Envie as duas fotos (JPEG ou WebP, até 240 KB cada)." };
   const pix = chavePixValida(b.pix);
   if (!pix) return { erro: "Informe a chave Pix para o repasse (CPF, CNPJ, e-mail, telefone ou chave aleatória)." };
   if (b.aceiteTermo !== true || b.termoVersao !== TERMO_PARCEIRO_VERSAO) return { erro: "Para se cadastrar, leia e aceite o Termo de Compromisso do Parceiro." };
-  return { v: { nome, responsavel, tipo, whatsapp, instagram: insta, descricao, foto1: b.foto1, foto2: b.foto2, pix } };
+  return { v: { nome, responsavel: vendedor ? nome : responsavel, tipo, whatsapp, instagram: insta, descricao, foto1: b.foto1, foto2: vendedor ? "" : b.foto2, pix } };
 }
 
 async function cadastrarParceiro(b, env, request) {
@@ -2954,7 +2982,7 @@ async function parceiroPublico(env, url) {
   if (!CODIGO_PARCEIRO.test(codigo)) return erro("Parceiro não encontrado.", 404);
   await garantirEsquemaParceiros(env);
   const p = await env.DB.prepare("SELECT nome, tipo, instagram, descricao, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
-  if (!p || p.status === "recusado") return erro("Parceiro não encontrado.", 404);
+  if (!p || p.status === "recusado" || p.tipo === PARCEIRO_VENDEDOR) return erro("Parceiro não encontrado.", 404);
   return ok({ ok: true, nome: p.nome, tipo: p.tipo, instagram: p.instagram, descricao: p.descricao, ativo: p.status === "ativo" });
 }
 
@@ -2976,8 +3004,8 @@ async function usarVoucher(b, env) {
   if (!CODIGO_PARCEIRO.test(codigoParceiro)) return erro("Parceiro não encontrado.", 404);
   if (!codReserva) return erro("Digite o código da reserva como está no WhatsApp (ex.: TA-ABCD-EFGH).", 422);
   await garantirEsquemaParceiros(env);
-  const p = await env.DB.prepare("SELECT id, nome, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigoParceiro).first();
-  if (!p || p.status === "recusado") return erro("Parceiro não encontrado.", 404);
+  const p = await env.DB.prepare("SELECT id, nome, tipo, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigoParceiro).first();
+  if (!p || p.status === "recusado" || p.tipo === PARCEIRO_VENDEDOR) return erro("Parceiro não encontrado.", 404);
   if (p.status !== "ativo") return erro("Este parceiro ainda está em aprovação pela Trindade Adventure. Fale com a equipe no WhatsApp.", 409);
   const r = await env.DB.prepare("SELECT id, codigo, plano, data, status, pax, adultos, voucher FROM reservas WHERE codigo = ?1").bind(codReserva).first();
   if (!r) return erro("Não encontramos essa reserva. Confira o código no WhatsApp da Trindade Adventure.", 404);
@@ -3170,12 +3198,12 @@ async function adminResumo(env) {
 const SQL_LISTAR_RESERVAS =
   "SELECT id, codigo, criado_em, plano, data, hora, pax, nome, telefone, email, obs, " +
   "total, voucher, origem, origem_detalhe, como_conheceu, instagram_cliente, " +
-  "seguiu_instagram, status, canal, expira_em, adultos, criancas, idades_criancas FROM reservas WHERE data >= ? AND data <= ?";
+  "seguiu_instagram, status, canal, expira_em, adultos, criancas, idades_criancas, banana_boat FROM reservas WHERE data >= ? AND data <= ?";
 // Com o pagamento online ligado: + modalidade, situação do pagamento e quanto já entrou (centavos).
 const SQL_LISTAR_RESERVAS_COM_PAGAMENTO =
   "SELECT id, codigo, criado_em, plano, data, hora, pax, nome, telefone, email, obs, " +
   "total, voucher, origem, origem_detalhe, como_conheceu, instagram_cliente, " +
-  "seguiu_instagram, status, canal, expira_em, adultos, criancas, idades_criancas, pagamento_modalidade, pagamento_status, " +
+  "seguiu_instagram, status, canal, expira_em, adultos, criancas, idades_criancas, banana_boat, pagamento_modalidade, pagamento_status, " +
   "(SELECT COALESCE(SUM(c.valor_centavos),0) FROM cobrancas c WHERE c.reserva_id = reservas.id AND c.status = 'paga') AS pago_centavos, " +
   "(SELECT c.link FROM cobrancas c WHERE c.reserva_id = reservas.id AND c.tipo = 'saldo' AND c.status = 'aguardando' AND c.expira_em > ?3 ORDER BY c.criado_em DESC LIMIT 1) AS saldo_link, " +
   "(SELECT c.expira_em FROM cobrancas c WHERE c.reserva_id = reservas.id AND c.tipo = 'saldo' AND c.status = 'aguardando' AND c.expira_em > ?3 ORDER BY c.criado_em DESC LIMIT 1) AS saldo_link_expira_em " +

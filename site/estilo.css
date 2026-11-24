@@ -1233,3 +1233,14 @@ html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-coluna
 #inicio>.hero::before{background:linear-gradient(180deg,rgb(8 12 10 / .55) 0,rgb(8 12 10 / .12) 120px,rgb(8 12 10 / 0) 28%,rgb(8 12 10 / .12) 56%,rgb(8 12 10 / .72) 80%,var(--bg) 100%)}#inicio>.hero .hero-texto{padding-bottom:max(clamp(32px,7vh,72px),calc(var(--tabbar-h,0px) + env(safe-area-inset-bottom) + 28px))}
 /* foto final da abertura no mesmo espaço e centro do vídeo (troca sem pulo) */
 #inicio>.hero>.hero-foto{inset:0!important;height:auto!important;max-height:none!important}#inicio>.hero>.hero-foto img{height:100%!important;object-position:50% 50%!important}
+
+/* 24/11/2026: passeios sob consulta com valor por pessoa conforme o tamanho do grupo */
+.tour-preco-consulta span{font-size:14px;color:var(--muted)}
+.precos-grupo{margin:4px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.precos-grupo-titulo{margin:0 0 10px;font-weight:600;font-size:15px}
+.precos-grupo dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:0}
+.precos-grupo dl>div{padding:8px 10px;border-radius:10px;background:var(--surface-2);text-align:center}
+.precos-grupo dt{font-size:13px;color:var(--muted)}
+.precos-grupo dd{margin:2px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
+.precos-grupo-nota{margin:10px 0 0;font-size:14px;color:var(--muted)}
+.card-adicional{font-size:13px;font-weight:600;color:var(--accent);margin:auto 0 0}.card-adicional+.card-garantia{margin-top:4px}

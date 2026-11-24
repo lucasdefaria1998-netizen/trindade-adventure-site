@@ -7,22 +7,27 @@
 <meta name="description" content="Cadastro de empresas parceiras da Trindade Adventure.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/estilo.min.css?v=20261124-t3">
-<link rel="stylesheet" href="/parceiro.css?v=20261124-termo2">
+<link rel="stylesheet" href="/estilo.min.css?v=20261124-bb2">
+<link rel="stylesheet" href="/parceiro.css?v=20261124-vend">
 </head>
 <body class="parceiro-body">
 <main class="parceiro-pagina">
   <header class="parceiro-topo">
     <a class="parceiro-marca" href="/">Trindade Adventure</a>
     <h1>Seja nosso parceiro</h1>
-    <p>Preencha os dados do seu negócio e envie duas fotos. Ao terminar, você já recebe os seus QR codes (voucher e indicação) e o link do seu painel. O voucher passa a valer quando a Trindade Adventure aprovar.</p>
+    <p id="introParceiro">Preencha os dados do seu negócio e envie duas fotos. Ao terminar, você já recebe os seus QR codes (voucher e indicação) e o link do seu painel. O voucher passa a valer quando a Trindade Adventure aprovar.</p>
   </header>
 
+  <div class="parceiro-abas" role="tablist" aria-label="Tipo de cadastro">
+    <button type="button" role="tab" id="abaNegocio" aria-selected="true" aria-controls="formParceiro" data-aba="negocio">Negócio parceiro</button>
+    <button type="button" role="tab" id="abaVendedor" aria-selected="false" aria-controls="formParceiro" data-aba="vendedor" tabindex="-1">Vendedor</button>
+  </div>
+
   <form class="parceiro-form" id="formParceiro" novalidate>
-    <label>Nome do negócio
+    <label><span data-rotulo-nome>Nome do negócio</span>
       <input name="nome" type="text" maxlength="80" autocomplete="organization" required>
     </label>
-    <label>Tipo de negócio
+    <label data-so-negocio>Tipo de negócio
       <select name="tipo" required>
         <option value="">Escolha…</option>
         <option>Pousada</option>
@@ -33,29 +38,29 @@
         <option>Outro</option>
       </select>
     </label>
-    <label>Nome do responsável
+    <label data-so-negocio>Nome do responsável
       <input name="responsavel" type="text" maxlength="80" autocomplete="name" required>
     </label>
     <label>WhatsApp (com DDD)
       <input name="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="(24) 99999-9999" required>
     </label>
     <label>Instagram <span class="opcional">(opcional, só o usuário)</span>
-      <input name="instagram" type="text" maxlength="31" autocapitalize="none" placeholder="minhapousada">
+      <input name="instagram" type="text" maxlength="31" autocapitalize="none" placeholder="seuinstagram">
     </label>
-    <label>Fale um pouco do seu negócio <span class="opcional">(opcional)</span>
+    <label><span data-rotulo-descricao>Fale um pouco do seu negócio</span> <span class="opcional">(opcional)</span>
       <textarea name="descricao" rows="3" maxlength="400"></textarea>
     </label>
 
-    <label>Chave Pix para o repasse dos vouchers
+    <label><span data-rotulo-pix>Chave Pix para o repasse dos vouchers</span>
       <input name="pix" type="text" maxlength="77" autocomplete="off" autocapitalize="none" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" required>
     </label>
     <fieldset class="parceiro-fotos">
-      <legend>Duas fotos do seu negócio</legend>
-      <label class="parceiro-foto">Foto 1
+      <legend data-rotulo-fotos>Duas fotos do seu negócio</legend>
+      <label class="parceiro-foto"><span data-rotulo-foto1>Foto 1</span>
         <input name="foto1" type="file" accept="image/jpeg,image/png,image/webp" required>
         <img alt="" hidden data-previa="1">
       </label>
-      <label class="parceiro-foto">Foto 2
+      <label class="parceiro-foto" data-so-negocio>Foto 2
         <input name="foto2" type="file" accept="image/jpeg,image/png,image/webp" required>
         <img alt="" hidden data-previa="2">
       </label>
@@ -73,7 +78,7 @@
 
   <section class="parceiro-ok" id="okParceiro" hidden>
     <h2>Cadastro enviado!</h2>
-    <p>Seus QR codes já estão prontos. O <b>voucher passa a valer</b> assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).</p>
+    <p id="okTexto">Seus QR codes já estão prontos. O <b>voucher passa a valer</b> assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).</p>
     <div class="parceiro-link-painel" id="okPainel" hidden>
       <p class="parceiro-ajuda"><b>Seu painel:</b> guarde este link — é o seu acesso para ver os vouchers e imprimir os QR codes. Não compartilhe.</p>
       <input id="okLink" type="text" readonly aria-label="Link do seu painel">
@@ -82,13 +87,13 @@
       <a class="btn btn-secundario btn-sm" id="okWa" href="#" target="_blank" rel="noopener">Mandar para o meu WhatsApp</a>
     </div>
     <div class="parceiro-qrs" id="okQrs" hidden>
-      <div class="qr-caixa"><h2>QR do voucher</h2><p>Para o balcão: o turista lê no dia do passeio.</p><div class="qr-img" id="okQrVoucher"></div></div>
+      <div class="qr-caixa" id="okCaixaVoucher"><h2>QR do voucher</h2><p>Para o balcão: o turista lê no dia do passeio.</p><div class="qr-img" id="okQrVoucher"></div></div>
       <div class="qr-caixa"><h2>QR de indicação</h2><p>Para cartões e adesivos.</p><div class="qr-img" id="okQrIndicacao"></div></div>
     </div>
     <a class="btn btn-secundario" href="/">Voltar ao site</a>
   </section>
 </main>
 <script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
-<script src="/parceiro.js?v=20261124-termo" defer></script>
+<script src="/parceiro.js?v=20261124-vend" defer></script>
 </body>
 </html>
