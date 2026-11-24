@@ -2151,7 +2151,7 @@ function ligarReserva() {
     let resultado;
     if (!tokenAnti) {
       resultado = { status: 0, corpo: null };
-      torrada("Não deu para registrar no site agora. Seguimos pelo WhatsApp.");
+      if (!forma) torrada("Não deu para registrar no site agora. Seguimos pelo WhatsApp.");
     } else resultado = await chamarAPI("/api/reservas", {
       method: "POST",
       headers: { "content-type": "application/json", "Idempotency-Key": chave },
@@ -2228,6 +2228,15 @@ function ligarReserva() {
     if (resultado.status === 422) {
       if (abaWA) abaWA.close();
       torrada("Confira os dados — o servidor recusou algum campo.");
+      return;
+    }
+    // Pagamento pelo site que não abriu (Asaas fora, verificação anti-robô, rede): NÃO mostra código nem
+    // manda para o WhatsApp como se estivesse reservado — a reserva só existe depois de pago.
+    if (forma) {
+      const msg = resultado.status === 0
+        ? "Não conseguimos verificar o envio agora. Confira a internet e toque em Concluir reserva de novo."
+        : (resultado.corpo && resultado.corpo.erro) || "Não deu para abrir o pagamento agora. Tente de novo em instantes ou fale com a equipe pelo WhatsApp.";
+      torrada(msg);
       return;
     }
     // 403 (origem), 413 (tamanho), 415 (tipo), 429 (muitos pedidos) e erros 5xx: o
