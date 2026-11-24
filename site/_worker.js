@@ -2169,7 +2169,8 @@ async function criarCheckoutAsaas(env, c) {
     externalReference: c.reservaId,
     callback: { successUrl: voltar, cancelUrl: voltar, expiredUrl: voltar },
     items: [{
-      name: c.nome, description: c.descricao, quantity: 1, value: c.valorCentavos / 100,
+      // O Asaas aceita no máximo 30 caracteres no nome do item (erro invalid_object em 24/11/2026).
+      name: String(c.nome).slice(0, 30), description: String(c.descricao).slice(0, 150), quantity: 1, value: c.valorCentavos / 100,
       imageBase64: await imagemDoItem(env)
     }]
   };
@@ -2242,8 +2243,8 @@ async function novaCobranca(env, request, r, tipo, valorCentavos, minutos) {
     formas: r.forma === "cartao" ? ["CREDIT_CARD"] : null,
     // Sem request (tarefa agendada): volta para o domínio oficial.
     origemSite: request ? new URL(request.url).origin : DOMINIO_OFICIAL, ref, reservaId: r.id, minutos, valorCentavos,
-    nome: plano.nome + " — " + TIPO_COBRANCA[tipo],
-    descricao: r.data.split("-").reverse().join("/") + " · concentração " + horaLabel(Number(r.hora)) +
+    nome: plano.nome,
+    descricao: TIPO_COBRANCA[tipo] + " · " + r.data.split("-").reverse().join("/") + " · concentração " + horaLabel(Number(r.hora)) +
       " · " + r.pax + (Number(r.pax) === 1 ? " pessoa" : " pessoas") +
       (Number(r.criancas) > 0 ? " (" + r.adultos + " pagantes; crianças até 12 anos não pagam)" : "")
   });

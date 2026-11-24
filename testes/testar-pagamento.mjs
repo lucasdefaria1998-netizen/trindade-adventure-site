@@ -686,6 +686,7 @@ async function cancelarCliente(codigo, telefone) {
   asaasPedidos = [];
   const ct = await reservar({ formaPagamento: "cartao", pagamento: "integral", data: D3, hora: 14 });
   const ck = asaasPedidos.find(x => x.url === "http://asaas.teste/v3/checkouts");
+  checar("X8  nome do item do checkout com no máximo 30 caracteres (limite do Asaas)", ck && ck.corpo.items[0].name.length <= 30 && ck.corpo.items[0].name === "Trindade Essencial", ck && ck.corpo.items[0].name);
   checar("X8  cartão: checkout do Asaas só com CREDIT_CARD, sem CPF", ct.status === 200 && ct.corpo.pagamento.forma === "link" && !ct.corpo.pagamento.pix && ck && ck.corpo.billingTypes.join() === "CREDIT_CARD", JSON.stringify(ck && ck.corpo.billingTypes));
 
   // Asaas fora do ar no Pix: reserva cancelada (vaga liberada) e o site cai no WhatsApp.
