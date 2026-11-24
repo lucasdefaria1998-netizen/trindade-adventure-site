@@ -104,6 +104,7 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
   <header class="topo">
     <h1>Trindade Adventure — painel</h1>
     <span class="quem" id="quem"></span>
+    <button class="btn sm" id="botaoSair" type="button">Sair</button>
   </header>
 
   <div id="aviso"></div>
@@ -246,6 +247,7 @@ const diaSemana = iso => ["dom","seg","ter","qua","qui","sex","sáb"][new Date(i
 
 async function api(caminho, opts) {
   const r = await fetch(API + caminho, Object.assign({ headers: { "content-type": "application/json" } }, opts || {}));
+  if (r.status === 403 && !(opts && opts.method && opts.method !== "GET")) { location.replace("/admin/entrar"); throw new Error("403"); }
   if (r.status === 401) {
     document.body.innerHTML = '<div class="wrap"><div class="msg erro">Sessão expirada ou acesso não autorizado. <a href="/admin">Entrar de novo</a>.</div></div>';
     throw new Error("401");
@@ -259,6 +261,11 @@ function aviso(txt, erro) {
   $("#aviso").innerHTML = txt ? '<div class="msg' + (erro ? " erro" : "") + '">' + txt + "</div>" : "";
   if (txt && !erro) setTimeout(() => { $("#aviso").innerHTML = ""; }, 4000);
 }
+
+$("#botaoSair").addEventListener("click", async () => {
+  try { await fetch("/api/painel/sair", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); } catch (e) {}
+  location.replace("/admin/entrar");
+});
 
 /* ------- abas ------- */
 $$(".abas button").forEach(b => b.addEventListener("click", () => {
@@ -490,6 +497,7 @@ async function carregarParceiros() {
         '<button class="btn sm" data-imprimir-voucher="' + esc(p.codigo) + '" data-nome="' + esc(p.nome) + '" style="margin-top:6px">QR voucher</button></div></div>' +
       "<div><b>" + esc(p.nome) + "</b> · " + esc(p.tipo) + ' <span class="pill ' + (p.status === "ativo" ? "confirmada" : "pendente") + '">' + esc(p.status) + "</span>" +
         "<div>Responsável: " + esc(p.responsavel) + " · " + esc(p.whatsapp) + (p.instagram ? " · @" + esc(p.instagram) : "") + "</div>" +
+        "<div>Pix do repasse: <b>" + esc(p.pix_chave || "—") + "</b> · termo " + (p.termo_versao ? esc(p.termo_versao) + " aceito em " + esc(dataBR(String(p.termo_aceito_em).slice(0, 10))) : "<b>não aceito</b>") + "</div>" +
         (p.descricao ? "<div>" + esc(p.descricao) + "</div>" : "") +
         '<div style="font-size:12px;color:var(--muted)">código ' + esc(p.codigo) + " · " + Number(p.escaneamentos) + " escaneamentos · " + Number(p.vouchers || 0) + " vouchers (" + realBR(p.vouchers_valor) + ") · cadastro " + esc(String(p.criado_em).slice(0, 10)) + "</div>" +
         '<div style="display:flex;gap:8px;margin-top:8px"><img alt="Foto 1 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/1" style="width:140px;height:105px;object-fit:cover;border-radius:8px">' +

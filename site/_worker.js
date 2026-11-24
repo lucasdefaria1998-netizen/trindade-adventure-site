@@ -212,6 +212,8 @@ const ROTAS_PUBLICAS = {
   "/api/reservas": { tipos: ["application/json"], maxBytes: 8 * 1024, limite: { max: 5, janelaS: 600 }, turnstile: true },
   "/api/reservas/cancelar": { tipos: ["application/json"], maxBytes: 4 * 1024, limite: { max: 5, janelaS: 600 }, turnstile: true },
   "/api/parceiros/cadastro": { tipos: ["application/json"], maxBytes: 780 * 1024, limite: { max: 3, janelaS: 600 } },
+  "/api/painel/entrar": { tipos: ["application/json"], maxBytes: 1024, limite: { max: 6, janelaS: 900 } },
+  "/api/painel/sair": { tipos: ["application/json"], maxBytes: 256, limite: { max: 30, janelaS: 600 } },
   "/api/vouchers": { tipos: ["application/json"], maxBytes: 1024, limite: { max: 12, janelaS: 600 } },
   "/api/eventos": { tipos: ["application/json"], maxBytes: 2 * 1024, limite: { max: 60, janelaS: 60 } },
   // Relatórios de violação da CSP. O navegador manda sem cookie e, conforme a versão, sem Origin; o corpo do
@@ -405,9 +407,19 @@ async function servirSite(request, env, url) {
   const p = url.pathname;
   const metodo = request.method;
   // O painel tem página e login próprios (Cloudflare Access) — e, além dele, o JWT do Access é conferido aqui.
+  // Tela de login do painel (24/11/2026). Pública, noindex, sem cache.
+  if (p === "/admin/entrar" || p === "/admin/entrar/") {
+    const r = await env.ASSETS.fetch(new Request(url.origin + "/admin-entrar", request));
+    const h = comHeadersSeguranca(r, { caminho: p });
+    h.headers.set("cache-control", "no-store");
+    return h;
+  }
   if (p === "/admin" || p.startsWith("/admin/") || p === "/admin.html") {
     const auth = await checarAdmin(request, env);
-    if (!auth.ok) return new Response("403 — acesso restrito.", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+    if (!auth.ok) {
+      if (request.method === "GET" || request.method === "HEAD") return Response.redirect(url.origin + "/admin/entrar", 302);
+      return new Response("403 — acesso restrito.", { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
     return env.ASSETS.fetch(request);
   }
 
@@ -958,6 +970,7 @@ async function rotearAPI(request, env, url) {
 
   if (p === "/api/disponibilidade" && metodo === "GET") return disponibilidade(env, url);
   if (p === "/api/parceiros/publico" && metodo === "GET") return parceiroPublico(env, url);
+  if (p === "/api/parceiros/termo" && metodo === "GET") return termoDoParceiro();
   if (p === "/api/parceiros/publico/foto" && metodo === "GET") return fotoPublicaParceiro(env, url);
   if (p === "/api/parceiro/painel" && metodo === "GET") return painelDoParceiro(request, env);
   if (p === "/api/pagamento" && metodo === "GET") return statusDoPagamento(request, env, url);
@@ -970,8 +983,10 @@ async function rotearAPI(request, env, url) {
     if (p === "/api/csp-report") return registrarRelatorioCsp(entrada.corpo);
     if (p === "/api/reservas") return criarReserva(entrada.corpo, env, request);
     if (p === "/api/reservas/cancelar") return cancelarReservaCliente(entrada.corpo, env);
-    if (p === "/api/parceiros/cadastro") return cadastrarParceiro(entrada.corpo, env);
+    if (p === "/api/parceiros/cadastro") return cadastrarParceiro(entrada.corpo, env, request);
     if (p === "/api/vouchers") return usarVoucher(entrada.corpo, env);
+    if (p === "/api/painel/entrar") return entrarNoPainel(entrada.corpo, env);
+    if (p === "/api/painel/sair") return sairDoPainel();
     return registrarEvento(entrada.corpo, env);
   }
 
@@ -1014,6 +1029,67 @@ async function rotearAPI(request, env, url) {
   }
 
   return erro("Rota não encontrada.", 404);
+}
+
+/* ------------------------------ login do painel com usuário e senha (24/11/2026) ------------------------------
+   Pedido do Lucas: entrar no /admin com usuário e senha, no lugar do código por e-mail (Cloudflare Access).
+   - Usuário: env.ADMIN_USUARIO (padrão "igortrindade"). Senha: NUNCA fica no código nem no repositório; o segredo
+     env.ADMIN_SENHA_HASH guarda só "pbkdf2-sha256$<iterações>$<sal base64>$<hash base64>" (gerado por
+     scripts/definir-senha-painel.mjs, que pede a senha no Terminal e grava o segredo no Cloudflare).
+   - Sessão: cookie ta_painel (HttpOnly, Secure, SameSite=Strict, 12 h) assinado com HMAC-SHA256 (env.SESSAO_SEGREDO).
+   - Tentativas: 6 a cada 15 min por IP (portão dos POST públicos). Erro sempre genérico.
+   - O JWT do Access continua aceito, para não trancar ninguém enquanto o Access não for desligado. */
+const SESSAO_COOKIE = "ta_painel", SESSAO_HORAS = 12, ADMIN_USUARIO_PADRAO = "igortrindade";
+const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function assinar(segredo, texto) {
+  const chave = await crypto.subtle.importKey("raw", new TextEncoder().encode(segredo), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64url(await crypto.subtle.sign("HMAC", chave, new TextEncoder().encode(texto)));
+}
+async function senhaConfere(senha, guardado) {
+  const m = /^pbkdf2-sha256\$(\d+)\$([A-Za-z0-9+/=]+)\$([A-Za-z0-9+/=]+)$/.exec(String(guardado || "").trim());
+  if (!m || typeof senha !== "string" || !senha || senha.length > 200) return false;
+  const iter = Math.min(Number(m[1]), 100000);
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: deB64(m[2]), iterations: iter }, base, 256);
+  const a = new Uint8Array(bits), b = deB64(m[3]);
+  let dif = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) dif |= (a[i] || 0) ^ (b[i] || 0);
+  return dif === 0;
+}
+function lerCookie(request, nome) {
+  for (const parte of (request.headers.get("cookie") || "").split(";")) {
+    const i = parte.indexOf("=");
+    if (i > 0 && parte.slice(0, i).trim() === nome) return parte.slice(i + 1).trim();
+  }
+  return "";
+}
+async function sessaoDoPainel(request, env) {
+  if (!env.SESSAO_SEGREDO) return { ok: false };
+  const c = lerCookie(request, SESSAO_COOKIE), partes = c.split(".");
+  if (partes.length !== 3) return { ok: false };
+  const [u, exp, sig] = partes;
+  if (!/^\d{10}$/.test(exp) || Number(exp) < Math.floor(Date.now() / 1000)) return { ok: false };
+  if (!mesmoSegredo(sig, await assinar(env.SESSAO_SEGREDO, u + "." + exp))) return { ok: false };
+  let usuario = "";
+  try { usuario = new TextDecoder().decode(deB64(u.replace(/-/g, "+").replace(/_/g, "/"))); } catch { return { ok: false }; }
+  return usuario === (env.ADMIN_USUARIO || ADMIN_USUARIO_PADRAO) ? { ok: true, email: "login:" + usuario } : { ok: false };
+}
+async function entrarNoPainel(b, env) {
+  if (!env.ADMIN_SENHA_HASH || !env.SESSAO_SEGREDO) return erro("Login do painel ainda não configurado.", 503);
+  const usuario = typeof b.usuario === "string" ? b.usuario.trim().toLowerCase() : "";
+  const certoUsuario = usuario === (env.ADMIN_USUARIO || ADMIN_USUARIO_PADRAO);
+  const certaSenha = await senhaConfere(b.senha, env.ADMIN_SENHA_HASH); // calcula sempre (mesmo tempo com usuário errado)
+  if (!certoUsuario || !certaSenha) return erro("Usuário ou senha incorretos.", 401);
+  const exp = String(Math.floor(Date.now() / 1000) + SESSAO_HORAS * 3600);
+  const u = b64url(new TextEncoder().encode(usuario));
+  const valor = u + "." + exp + "." + await assinar(env.SESSAO_SEGREDO, u + "." + exp);
+  return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { ...JSON_HEADERS,
+    "set-cookie": SESSAO_COOKIE + "=" + valor + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + SESSAO_HORAS * 3600 } });
+}
+function sairDoPainel() {
+  return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { ...JSON_HEADERS,
+    "set-cookie": SESSAO_COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0" } });
 }
 
 /* ------------------------------ autenticação ------------------------------
@@ -1096,6 +1172,8 @@ async function validarJwtAccess(jwt, env, agora = Date.now()) {
 }
 
 async function checarAdmin(request, env) {
+  const sessao = await sessaoDoPainel(request, env);
+  if (sessao.ok) return sessao;
   const v = await validarJwtAccess(request.headers.get("Cf-Access-Jwt-Assertion"), env);
   if (v.ok) return v;
 
@@ -2673,6 +2751,17 @@ async function garantirEsquemaParceiros(env) {
   try { await env.DB.prepare("ALTER TABLE parceiros_indicadores ADD COLUMN token_hash TEXT").run(); }
   catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
   await env.DB.prepare(SQL_CRIAR_VOUCHERS).run();
+  // Termo de compromisso e chave Pix do repasse (24/11/2026).
+  for (const alter of [
+    "ALTER TABLE parceiros_indicadores ADD COLUMN pix_chave TEXT",
+    "ALTER TABLE parceiros_indicadores ADD COLUMN termo_versao TEXT",
+    "ALTER TABLE parceiros_indicadores ADD COLUMN termo_hash TEXT",
+    "ALTER TABLE parceiros_indicadores ADD COLUMN termo_aceito_em TEXT",
+    "ALTER TABLE parceiros_indicadores ADD COLUMN termo_ip TEXT"
+  ]) {
+    try { await env.DB.prepare(alter).run(); }
+    catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+  }
   tabelaParceirosPronta = true;
 }
 
@@ -2712,10 +2801,13 @@ function validarCadastroParceiro(b) {
   if (insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta)) return { erro: "Instagram: só o usuário, sem espaços (ex.: minhapousada)." };
   const descricao = typeof b.descricao === "string" ? limparTextoLivre(b.descricao).slice(0, 400) : "";
   if (!fotoParceiroValida(b.foto1) || !fotoParceiroValida(b.foto2)) return { erro: "Envie as duas fotos (JPEG ou WebP, até 240 KB cada)." };
-  return { v: { nome, responsavel, tipo, whatsapp, instagram: insta, descricao, foto1: b.foto1, foto2: b.foto2 } };
+  const pix = chavePixValida(b.pix);
+  if (!pix) return { erro: "Informe a chave Pix para o repasse (CPF, CNPJ, e-mail, telefone ou chave aleatória)." };
+  if (b.aceiteTermo !== true || b.termoVersao !== TERMO_PARCEIRO_VERSAO) return { erro: "Para se cadastrar, leia e aceite o Termo de Compromisso do Parceiro." };
+  return { v: { nome, responsavel, tipo, whatsapp, instagram: insta, descricao, foto1: b.foto1, foto2: b.foto2, pix } };
 }
 
-async function cadastrarParceiro(b, env) {
+async function cadastrarParceiro(b, env, request) {
   if (env.CONVITE_PARCEIRO && !mesmoSegredo(b.convite, env.CONVITE_PARCEIRO)) return erro("Convite inválido. Peça o QR do convite à equipe.", 403);
   const r = validarCadastroParceiro(b);
   if (r.erro) return erro(r.erro, 422);
@@ -2731,9 +2823,11 @@ async function cadastrarParceiro(b, env) {
     const codigo = codigoDeParceiro();
     try {
       await env.DB.prepare(
-        "INSERT INTO parceiros_indicadores (codigo, nome, tipo, responsavel, whatsapp, instagram, descricao, foto1, foto2, status, escaneamentos, criado_em, atualizado_em, token_hash) " +
-        "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'pendente', 0, ?10, ?10, ?11)"
-      ).bind(codigo, v.nome, v.tipo, v.responsavel, v.whatsapp, v.instagram, v.descricao, v.foto1, v.foto2, agora, th).run();
+        "INSERT INTO parceiros_indicadores (codigo, nome, tipo, responsavel, whatsapp, instagram, descricao, foto1, foto2, status, escaneamentos, criado_em, atualizado_em, token_hash, " +
+        "pix_chave, termo_versao, termo_hash, termo_aceito_em, termo_ip) " +
+        "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'pendente', 0, ?10, ?10, ?11, ?12, ?13, ?14, ?10, ?15)"
+      ).bind(codigo, v.nome, v.tipo, v.responsavel, v.whatsapp, v.instagram, v.descricao, v.foto1, v.foto2, agora, th,
+        v.pix, TERMO_PARCEIRO_VERSAO, await hashTermoParceiro(), (request && request.headers.get("cf-connecting-ip")) || "").run();
       // O token sai só nesta resposta (a página mostra o link do painel e os QR codes); no banco fica o hash.
       return ok({ ok: true, codigo, token, nome: v.nome }, 201);
     } catch (e) {
@@ -2763,7 +2857,7 @@ async function irParaParceiro(env, url, codigo) {
 async function adminListarParceiros(env) {
   await garantirEsquemaParceiros(env);
   const { results } = await env.DB.prepare(
-    "SELECT p.id, p.codigo, p.nome, p.tipo, p.responsavel, p.whatsapp, p.instagram, p.descricao, p.status, p.escaneamentos, p.criado_em, " +
+    "SELECT p.id, p.codigo, p.nome, p.tipo, p.responsavel, p.whatsapp, p.instagram, p.descricao, p.status, p.escaneamentos, p.criado_em, p.pix_chave, p.termo_versao, p.termo_aceito_em, " +
     "(SELECT COUNT(*) FROM vouchers_parceiro v WHERE v.parceiro_id = p.id) AS vouchers, " +
     "(SELECT COALESCE(SUM(valor),0) FROM vouchers_parceiro v WHERE v.parceiro_id = p.id) AS vouchers_valor " +
     "FROM parceiros_indicadores p ORDER BY CASE p.status WHEN 'pendente' THEN 0 WHEN 'ativo' THEN 1 ELSE 2 END, p.id DESC LIMIT 500"
@@ -2790,6 +2884,47 @@ async function adminFotoParceiro(env, id, n) {
   return new Response(bin, { headers: { "content-type": m[1], "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
 }
 
+
+/* ------------------------------ termo de compromisso do parceiro (24/11/2026) ------------------------------
+   Fonte única do texto: a página /parceiro mostra o que vem de GET /api/parceiros/termo e o cadastro só vale com
+   aceiteTermo === true e termoVersao igual à versão atual. No banco ficam a versão, o SHA-256 do texto aceito, a hora
+   e o IP. Mudou o texto? Troque TERMO_PARCEIRO_VERSAO (o aceite antigo continua registrado com o hash antigo).
+   PROVISÓRIO: texto escrito a partir das regras combinadas com o Lucas; revisar com advogado antes de valer de vez. */
+const TERMO_PARCEIRO_VERSAO = "parceiro-v1";
+const TERMO_PARCEIRO = {
+  titulo: "Termo de Compromisso do Parceiro — Trindade Adventure",
+  secoes: [
+    ["1. O que é esta parceria", "Ao se cadastrar, o estabelecimento (restaurante, pousada ou comércio) passa a ser parceiro da Trindade Adventure: aceita o voucher dos passeios Trindade Adventure e Trindade Boat e pode indicar clientes pelo seu QR Code de indicação. A parceria só começa a valer depois que a Trindade Adventure aprovar o cadastro."],
+    ["2. Como o voucher funciona", "O voucher vale R$ 60 por pessoa pagante da reserva e é usado no dia do passeio. O cliente lê o QR Code do voucher no balcão, digita o código da reserva e recebe um número de voucher (ex.: V-ABC123), que deve ser conferido pelo parceiro antes de aceitar. O voucher é usado uma única vez, só no parceiro em que foi confirmado, e não é trocado por dinheiro nem dá troco. Se o consumo passar do valor do voucher, a diferença é paga pelo cliente diretamente ao parceiro."],
+    ["3. Repasse ao parceiro", "A Trindade Adventure repassa ao parceiro o valor dos vouchers confirmados no seu QR Code. O repasse é feito todos os dias, a partir das 19h, referente aos vouchers do dia, por Pix na chave informada no cadastro. O painel do parceiro mostra cada voucher (número, data, reserva, pessoas e valor) e é a base do repasse."],
+    ["4. Conferência e contestação", "O parceiro confere os vouchers no seu painel. Qualquer divergência deve ser informada à Trindade Adventure pelo WhatsApp em até 7 dias da data do voucher; depois desse prazo, os valores repassados são considerados conferidos. Voucher sem número válido no painel não é repassado."],
+    ["5. Compromissos do parceiro", "Atender os clientes da Trindade Adventure com a mesma qualidade dos demais; manter corretos os dados do cadastro, inclusive a chave Pix; avisar a equipe se parar de aceitar o voucher, mudar de endereço ou fechar; e não cobrar taxa extra de quem usa o voucher."],
+    ["6. Indicação pelo QR Code", "O QR Code de indicação leva o cliente ao site da Trindade Adventure com a marca do parceiro. As leituras aparecem no painel do parceiro. Eventual comissão por indicação será combinada à parte, por escrito."],
+    ["7. Fotos e informações", "O parceiro declara que as fotos e informações enviadas são dele ou que tem autorização para usá-las, e autoriza a Trindade Adventure a mostrá-las na página do voucher e nos canais da empresa enquanto durar a parceria."],
+    ["8. Dados pessoais", "Os dados do cadastro (nome, responsável, WhatsApp, Instagram, chave Pix e fotos) são usados só para a parceria, o repasse e o contato, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018). O parceiro pode pedir correção ou exclusão pelo WhatsApp."],
+    ["9. Encerramento", "Qualquer das partes pode encerrar a parceria a qualquer momento, avisando a outra pelo WhatsApp. Os vouchers já confirmados até o encerramento continuam sendo repassados."],
+    ["10. Foro", "Fica eleito o foro da Comarca de Paraty/RJ para resolver qualquer questão deste termo."]
+  ]
+};
+let termoParceiroHash = null;
+async function hashTermoParceiro() {
+  if (!termoParceiroHash) termoParceiroHash = await hashTexto(TERMO_PARCEIRO_VERSAO + "\n" + TERMO_PARCEIRO.titulo + "\n" + TERMO_PARCEIRO.secoes.map(x => x.join("\n")).join("\n"));
+  return termoParceiroHash;
+}
+async function termoDoParceiro() {
+  return ok({ ok: true, versao: TERMO_PARCEIRO_VERSAO, hash: await hashTermoParceiro(), titulo: TERMO_PARCEIRO.titulo, secoes: TERMO_PARCEIRO.secoes });
+}
+// Chave Pix: CPF/CNPJ (só dígitos), e-mail, telefone (+55…) ou chave aleatória (UUID).
+function chavePixValida(v) {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (!s || s.length > 77) return null;
+  const d = s.replace(/\D/g, "");
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return s.toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return s.toLowerCase();
+  if (/^[\d.\-\/\s]+$/.test(s) && (d.length === 11 || d.length === 14)) return d;
+  if (/^\+?[\d\s()\-]+$/.test(s) && d.length >= 10 && d.length <= 13) return "+" + (d.startsWith("55") ? d : "55" + d);
+  return null;
+}
 
 /* ------------------------------ voucher no parceiro (17/11/2026) ------------------------------
 
@@ -2879,13 +3014,14 @@ async function painelDoParceiro(request, env) {
   const t = (request.headers.get("x-parceiro-token") || "").trim().toLowerCase();
   if (!TOKEN_PARCEIRO.test(t)) return erro("Link do painel inválido.", 403);
   await garantirEsquemaParceiros(env);
-  const p = await env.DB.prepare("SELECT id, codigo, nome, tipo, status, escaneamentos, criado_em FROM parceiros_indicadores WHERE token_hash = ?1").bind(await hashDoToken(t)).first();
+  const p = await env.DB.prepare("SELECT id, codigo, nome, tipo, status, escaneamentos, criado_em, pix_chave, termo_versao, termo_aceito_em FROM parceiros_indicadores WHERE token_hash = ?1").bind(await hashDoToken(t)).first();
   if (!p) return erro("Link do painel inválido ou trocado. Peça um novo à Trindade Adventure.", 403);
   const { results } = await env.DB.prepare(
     "SELECT numero, reserva_codigo, data_passeio, plano, pessoas, valor, criado_em FROM vouchers_parceiro WHERE parceiro_id = ?1 ORDER BY id DESC LIMIT 500"
   ).bind(p.id).all();
   const vouchers = results || [];
-  return ok({ ok: true, parceiro: { codigo: p.codigo, nome: p.nome, tipo: p.tipo, status: p.status, escaneamentos: p.escaneamentos, criadoEm: p.criado_em },
+  return ok({ ok: true, parceiro: { codigo: p.codigo, nome: p.nome, tipo: p.tipo, status: p.status, escaneamentos: p.escaneamentos, criadoEm: p.criado_em,
+      pix: p.pix_chave || "", termoVersao: p.termo_versao || "", termoAceitoEm: p.termo_aceito_em || "" },
     vouchers, totais: { quantidade: vouchers.length, pessoas: vouchers.reduce((a, v) => a + Number(v.pessoas), 0), valor: vouchers.reduce((a, v) => a + Number(v.valor), 0) } });
 }
 

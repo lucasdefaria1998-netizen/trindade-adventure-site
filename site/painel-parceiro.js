@@ -29,6 +29,10 @@
         $("pTitulo").textContent = p.nome;
         $("pSub").textContent = p.tipo + " · parceiro Trindade Adventure" + (p.status === "ativo" ? " · aprovado" : p.status === "recusado" ? " · desativado" : "");
         $("pPendente").hidden = p.status !== "pendente";
+        var rep = $("pRepasse");
+        rep.textContent = "Repasse dos vouchers: todo dia a partir das 19h, por Pix" + (p.pix ? " na chave " + p.pix : "") + "." +
+          (p.termoVersao ? " Termo de compromisso " + p.termoVersao + " aceito em " + dataBR(p.termoAceitoEm) + "." : " Termo de compromisso ainda não aceito — fale com a equipe.");
+        rep.hidden = false;
         $("pQtd").textContent = j.totais.quantidade; $("pPessoas").textContent = j.totais.pessoas;
         $("pValor").textContent = real(j.totais.valor); $("pScans").textContent = p.escaneamentos;
         var uv = location.origin + "/v/" + p.codigo, ui = location.origin + "/p/" + p.codigo;

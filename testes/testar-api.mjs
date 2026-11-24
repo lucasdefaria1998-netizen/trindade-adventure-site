@@ -415,7 +415,8 @@ const restamEm = async (dia, hora) => (await (await fetch(`${BASE}/api/disponibi
   checar("E23 resposta 403 do admin também sai com noindex e private, no-store", sem.headers.get("x-robots-tag") === "noindex, nofollow" && sem.headers.get("cache-control") === "private, no-store");
   for (const c of ["/admin", "/admin/reservas", "/admin.html"]) {
     const s = await get(c); await s.arrayBuffer();
-    checar(`E23 ${c} sem JWT → 403 (sem corpo do painel)`, s.status === 403, s.status);
+    // 24/11/2026: sem login, a página do painel leva para a tela de login (302), sem entregar nada do painel.
+    checar(`E23 ${c} sem JWT nem sessão → 302 para /admin/entrar (sem corpo do painel)`, s.status === 302 && (s.headers.get("location") || "").endsWith("/admin/entrar"), s.status);
   }
   const pag = await get("/admin", { "Cf-Access-Jwt-Assertion": jwt }); const html = await pag.text();
   checar("E23 /admin com JWT válido → entrega o painel, com noindex e private, no-store", pag.status === 200 && /<title>/i.test(html) && pag.headers.get("x-robots-tag") === "noindex, nofollow" && pag.headers.get("cache-control") === "private, no-store", `${pag.status} ${pag.headers.get("cache-control")}`);
@@ -441,7 +442,8 @@ const restamEm = async (dia, hora) => (await (await fetch(`${BASE}/api/disponibi
   const envSemAud = { DB: {}, ASSETS: { fetch: async () => new Response("painel") }, ACCESS_CERTS_URL: "http://127.0.0.1:8791/certs" };
   for (const caminho of ["/api/admin/resumo", "/admin"]) {
     const r = await w.default.fetch(new Request("http://127.0.0.1:8788" + caminho, { headers: { "Cf-Access-Jwt-Assertion": jwt } }), envSemAud);
-    checar(`E23 sem env.ACCESS_AUD, ${caminho} responde 403 mesmo com JWT válido`, r.status === 403, r.status);
+    const esperado = caminho === "/admin" ? r.status === 302 : r.status === 403;
+    checar(`E23 sem env.ACCESS_AUD, ${caminho} não entrega o painel mesmo com JWT válido (API 403, página → login)`, esperado, r.status);
   }
   const envComAud = { ...envSemAud, ACCESS_AUD: ACCESS_AUD_TESTE };
   const rOk = await w.default.fetch(new Request("http://127.0.0.1:8788/admin", { headers: { "Cf-Access-Jwt-Assertion": jwt } }), envComAud);

@@ -11,7 +11,7 @@ body.parceiro-body{background:#F5F1E8;color:#14231a;margin:0;min-height:100vh}
 .parceiro-form label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
 .parceiro-form .opcional{font-weight:400;color:#5b6a60;font-size:13px}
 .parceiro-form input,.parceiro-form select,.parceiro-form textarea{color:#14231a}
-.parceiro-form input[type=text],.parceiro-form input[type=tel],.parceiro-form select,.parceiro-form textarea{font:inherit;font-weight:400;padding:12px;border:1px solid #b9b4a3 !important;border-radius:10px;background:#fff !important;min-height:46px;color:#14231a;width:100%;box-sizing:border-box}
+.parceiro-form input[type=text],.parceiro-form input[type=tel],.parceiro-form input[type=password],.parceiro-form select,.parceiro-form textarea{font:inherit;font-weight:400;padding:12px;border:1px solid #b9b4a3 !important;border-radius:10px;background:#fff !important;min-height:46px;color:#14231a;width:100%;box-sizing:border-box}
 .parceiro-form input:focus-visible,.parceiro-form select:focus-visible,.parceiro-form textarea:focus-visible{outline:2px solid var(--green-700,#0d6b38);outline-offset:1px}
 .parceiro-fotos{display:grid;grid-template-columns:1fr 1fr;gap:12px;border:0;padding:0;margin:0}
 .parceiro-fotos legend{font-weight:600;font-size:15px;margin-bottom:8px;padding:0}
@@ -58,3 +58,12 @@ body.parceiro-body{background:#F5F1E8;color:#14231a;margin:0;min-height:100vh}
 /* botões claros sobre fundo branco nas páginas de parceiro */
 body.parceiro-body .btn-secundario{background:#fff !important;color:#0a4526 !important;border:1px solid #0a4526 !important;box-shadow:none !important}
 body.parceiro-body .btn-secundario:hover{background:#eef5ef !important}
+/* termo de compromisso no cadastro (24/11/2026) */
+.parceiro-termo{border:1px solid #d9d4c4;border-radius:12px;padding:14px;background:#fbfaf6}
+.parceiro-termo h2{margin:0 0 8px;font-size:17px;color:#0a4526}
+.parceiro-termo-texto{max-height:260px;overflow:auto;font-size:14px;line-height:1.5;color:#2b3a30;padding-right:6px}
+.parceiro-termo-texto h3{font-size:14px;margin:12px 0 4px;color:#0a4526}
+.parceiro-termo-texto p{margin:0 0 6px}
+.parceiro-termo-versao{color:#6b7a70;font-size:12px;margin-top:10px!important}
+.parceiro-aceite{display:flex!important;flex-direction:row!important;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600}
+.parceiro-aceite input{width:20px;height:20px;margin-top:2px;flex:0 0 auto}

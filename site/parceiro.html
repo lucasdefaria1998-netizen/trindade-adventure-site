@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/estilo.min.css?v=20261120-36">
-<link rel="stylesheet" href="/parceiro.css?v=20261118-voucher2">
+<link rel="stylesheet" href="/parceiro.css?v=20261124-termo2">
 </head>
 <body class="parceiro-body">
 <main class="parceiro-pagina">
@@ -46,6 +46,9 @@
       <textarea name="descricao" rows="3" maxlength="400"></textarea>
     </label>
 
+    <label>Chave Pix para o repasse dos vouchers
+      <input name="pix" type="text" maxlength="77" autocomplete="off" autocapitalize="none" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" required>
+    </label>
     <fieldset class="parceiro-fotos">
       <legend>Duas fotos do seu negócio</legend>
       <label class="parceiro-foto">Foto 1
@@ -57,6 +60,12 @@
         <img alt="" hidden data-previa="2">
       </label>
     </fieldset>
+
+    <section class="parceiro-termo" aria-labelledby="termoTitulo">
+      <h2 id="termoTitulo">Termo de Compromisso do Parceiro</h2>
+      <div class="parceiro-termo-texto" id="termoTexto" tabindex="0">Carregando o termo…</div>
+      <label class="parceiro-aceite"><input type="checkbox" name="aceiteTermo" id="aceiteTermo" required disabled> <span>Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras do voucher e do repasse.</span></label>
+    </section>
 
     <p class="parceiro-msg" id="msgParceiro" role="status" aria-live="polite"></p>
     <button class="btn btn-primario btn-largo" type="submit" id="enviarParceiro">Enviar cadastro</button>
@@ -80,6 +89,6 @@
   </section>
 </main>
 <script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
-<script src="/parceiro.js?v=20261118-voucher" defer></script>
+<script src="/parceiro.js?v=20261124-termo" defer></script>
 </body>
 </html>

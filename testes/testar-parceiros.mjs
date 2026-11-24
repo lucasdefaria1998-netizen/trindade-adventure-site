@@ -5,13 +5,20 @@ await iniciarServidorDeCertificados();
 
 const FOTO = "data:image/jpeg;base64,/9j/" + "A".repeat(2000);
 const nome = "Pousada Teste " + Math.random().toString(36).slice(2, 7);
-const corpo = { nome, tipo: "Pousada", responsavel: "Ana", whatsapp: "(24) 99207-3621", instagram: "@pousadateste", descricao: "Teste", foto1: FOTO, foto2: FOTO };
+const termo = await (await fetch(BASE + "/api/parceiros/termo")).json();
+const corpo = { nome, tipo: "Pousada", responsavel: "Ana", whatsapp: "(24) 99207-3621", instagram: "@pousadateste", descricao: "Teste", foto1: FOTO, foto2: FOTO,
+  pix: "ana@exemplo.com", aceiteTermo: true, termoVersao: termo.versao };
 let ip = 40;
 const post = (caminho, c, extra = {}) => fetch(BASE + caminho, { method: "POST", redirect: "manual", headers: { "content-type": "application/json", origin: BASE, "cf-connecting-ip": "10.77.0." + (ip++), ...extra }, body: JSON.stringify(c) });
 const adm = { "Cf-Access-Jwt-Assertion": criarJwtAccess(), origin: BASE, "content-type": "application/json" };
 
 console.log(`\nTestando parceiros por QR em ${BASE}\n`);
 
+checar("PT termo do parceiro: versão, hash e 10 seções (inclui o repasse diário às 19h)", termo.ok && /^parceiro-v\d+$/.test(termo.versao) && /^[0-9a-f]{64}$/.test(termo.hash) && termo.secoes.length === 10 && JSON.stringify(termo.secoes).includes("19h"));
+checar("PT cadastro sem aceitar o termo → 422", (await post("/api/parceiros/cadastro", { ...corpo, nome: nome + "t1", aceiteTermo: false })).status === 422);
+checar("PT cadastro com versão antiga do termo → 422", (await post("/api/parceiros/cadastro", { ...corpo, nome: nome + "t2", termoVersao: "parceiro-v0" })).status === 422);
+checar("PT cadastro sem chave Pix → 422", (await post("/api/parceiros/cadastro", { ...corpo, nome: nome + "t3", pix: "" })).status === 422);
+checar("PT chave Pix inválida → 422", (await post("/api/parceiros/cadastro", { ...corpo, nome: nome + "t4", pix: "abc" })).status === 422);
 const r1 = await post("/api/parceiros/cadastro", corpo);
 const j1 = await r1.json();
 checar("PQ cadastro válido → 201", r1.status === 201, r1.status);
@@ -60,6 +67,8 @@ const painelP = t => fetch(BASE + "/api/parceiro/painel", { headers: t ? { "x-pa
 checar("PV painel sem token → 403", (await painelP("")).status === 403);
 checar("PV painel com token inventado → 403", (await painelP("0".repeat(48))).status === 403);
 const hash = sql("SELECT token_hash FROM parceiros_indicadores WHERE codigo = ?", j1.codigo)[0]?.token_hash || "";
+const reg = sql("SELECT pix_chave, termo_versao, termo_hash, termo_aceito_em FROM parceiros_indicadores WHERE codigo = ?", j1.codigo)[0] || {};
+checar("PT aceite gravado: Pix, versão, hash do texto e hora", reg.pix_chave === "ana@exemplo.com" && reg.termo_versao === termo.versao && reg.termo_hash === termo.hash && !!reg.termo_aceito_em, JSON.stringify(reg));
 checar("PV no banco fica só o hash do token (não o token)", hash.length === 64 && hash !== j1.token);
 // novo parceiro (o primeiro foi recusado acima) para o fluxo do voucher
 const nome2 = "Restaurante Teste " + Math.random().toString(36).slice(2, 7);

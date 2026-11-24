@@ -9,6 +9,23 @@
   var convite = new URLSearchParams(location.search).get("c") || "";
   var LIMITE = 330000;
   var fotos = { foto1: "", foto2: "" };
+  var termoVersao = "";
+
+  // Termo de compromisso: o texto vem do servidor (fonte única); a caixa de aceite só libera depois de carregar.
+  fetch("/api/parceiros/termo").then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.ok) throw new Error();
+    termoVersao = j.versao;
+    var caixa = document.getElementById("termoTexto");
+    caixa.textContent = "";
+    j.secoes.forEach(function (sec) {
+      var h = document.createElement("h3"); h.textContent = sec[0];
+      var p = document.createElement("p"); p.textContent = sec[1];
+      caixa.appendChild(h); caixa.appendChild(p);
+    });
+    var v = document.createElement("p"); v.className = "parceiro-termo-versao"; v.textContent = "Versão " + j.versao;
+    caixa.appendChild(v);
+    document.getElementById("aceiteTermo").disabled = false;
+  }).catch(function () { document.getElementById("termoTexto").textContent = "Não foi possível carregar o termo. Recarregue a página."; });
 
   function mostrar(texto, erro) { msg.textContent = texto || ""; msg.className = "parceiro-msg" + (erro ? " erro" : ""); }
 
@@ -52,6 +69,8 @@
     e.preventDefault();
     var f = form.elements;
     if (!fotos.foto1 || !fotos.foto2) return mostrar("Envie as duas fotos do seu negócio.", true);
+    if (!f.pix.value.trim()) return mostrar("Informe a chave Pix para o repasse dos vouchers.", true);
+    if (!f.aceiteTermo.checked || !termoVersao) return mostrar("Leia e aceite o Termo de Compromisso do Parceiro.", true);
     botao.disabled = true; mostrar("Enviando…");
     fetch("/api/parceiros/cadastro", {
       method: "POST",
@@ -59,7 +78,8 @@
       body: JSON.stringify({
         convite: convite, nome: f.nome.value, tipo: f.tipo.value, responsavel: f.responsavel.value,
         whatsapp: f.whatsapp.value, instagram: f.instagram.value, descricao: f.descricao.value,
-        foto1: fotos.foto1, foto2: fotos.foto2
+        foto1: fotos.foto1, foto2: fotos.foto2,
+        pix: f.pix.value, aceiteTermo: f.aceiteTermo.checked === true, termoVersao: termoVersao
       })
     }).then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { return { r: r, j: j }; }); })
       .then(function (x) {
