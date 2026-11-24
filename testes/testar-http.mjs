@@ -338,7 +338,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     checar(`#25 ${c}: sem restaurante nem Hymbé`, !/data-restaurante|Restaurante Exemplo|hymb[eé]/i.test(d), (d.match(/.{0,50}(data-restaurante|Restaurante Exemplo|hymb[eé]).{0,50}/i) || [""])[0]);
   }
   const passeios = await (await pegar("/passeios")).text();
-  checar("#25 /passeios: voucher cita o almoço na praia e as pousadas parceiras", passeios.includes("almoço, na praia, ou nas") && (passeios.match(/<a class="link-texto" href="\/pousadas">pousadas parceiras<\/a>/g) || []).length >= 2);
+  checar("#25 /passeios: voucher cita o almoço na praia e as pousadas parceiras", passeios.includes("no banana boat, no passeio de barco") /* 24/11/2026: onde o voucher vale */ && (passeios.match(/<a class="link-texto" href="\/pousadas">pousadas parceiras<\/a>/g) || []).length >= 2);
   const home = await (await pegar("/")).text();
   checar("#25 menu e rodapé com Pescaria e Pousadas parceiras", home.includes('<a href="/pescaria" data-rota="pescaria">Pescaria</a>') && home.includes('<a href="/pousadas" data-rota="pousadas">Pousadas</a>') && home.includes('<li><a href="/pousadas">Pousadas parceiras</a></li>'));
 
@@ -738,12 +738,12 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   // sem <template data-pagamento> nem o atributo (HTML igual ao de antes, sem depender de JavaScript).
   checar("E21 pagamento desligado: HTML sem data-pagamento e sem os textos do pagamento pelo site", [home, reservar, termos].every(h => !/data-pagamento/.test(h) && !h.includes("Pague por Pix") && !h.includes("Cartão, só na maquininha")) && termos.includes("Não há pagamento pelo site.") && termos.includes("e o envia para a equipe pelo WhatsApp"));
   checar("E21 /reservar: resumo mostra 'Até 15 pessoas por reserva' por padrão", reservar.includes("Até 15 pessoas por reserva."));
-  checar("E21 app.js: resumo monta 'sinal de 30% via Pix' e a garantia de cancelamento", app.includes("sinal de 30% via Pix") && app.includes("Cancelamento gratuito até 12 h antes da saída"));
-  checar("E21 FAQ 'Como pago?' com o sinal de 30%", reservar.includes("Para confirmar a reserva, a equipe pede pelo WhatsApp um sinal de 30% do valor via Pix. Não há pagamento pelo site."));
-  checar("E21 Termos §2 e §3 com o sinal de 30% e até 15 pessoas", termos.includes("A vaga só fica garantida depois do pagamento do sinal de 30% via Pix e da confirmação da equipe pelo WhatsApp. Cada reserva tem até 15 pessoas.") &&
-    termos.includes("Para confirmar a reserva, é pago um sinal de 30% do valor via Pix, combinado pelo WhatsApp. Não há pagamento pelo site."));
+  checar("E21 app.js: resumo monta 'pagamento de 100% via Pix' e a garantia de cancelamento", app.includes("pagamento de 100% via Pix") && app.includes("Cancelamento gratuito até 12 h antes da saída"));
+  checar("E21 FAQ 'Como pago?' com o valor total (100%)", reservar.includes("Para confirmar a reserva, a equipe pede pelo WhatsApp o valor total via Pix. Não há pagamento pelo site.") /* 24/11/2026: 100% */);
+  checar("E21 Termos §2 e §3 com o valor total (100%) e até 15 pessoas", termos.includes("A vaga só fica garantida depois do pagamento do valor total via Pix e da confirmação da equipe pelo WhatsApp. Cada reserva tem até 15 pessoas.") &&
+    termos.includes("Para confirmar a reserva, é pago o valor total via Pix, combinado pelo WhatsApp. Não há pagamento pelo site."));
   checar("E21 nenhum texto antigo de pagamento no local/Pix combinado", !/no local, em dinheiro ou cartão, ou por pix|pagamento no local ou por pix/i.test(fonteTexto));
-  checar("E21 regras fechadas: 70% no dia do passeio e sinal devolvido até 12 h", /70%/.test(termos) && /pagos no dia do passeio/.test(termos) && /até 12 anos não pagam/.test(termos + reservar) && /o sinal é devolvido/i.test(termos) && /o sinal não é devolvido/i.test(termos));
+  checar("E21 regras fechadas: 100% via Pix, valor devolvido até 12 h, voucher usado não cancela", /valor total via Pix/.test(termos) && /até 12 anos não pagam/.test(termos + reservar) && /valor pago devolvido/i.test(termos) && /o valor não é devolvido/i.test(termos) && /voucher é usado/.test(termos));
   checar("E21 Boat: ninguém voltou a dizer 'saída única às 8h30'", !/saída única às 0?8[h:]30/i.test(fonteTexto));
   checar("E21 rodapé: 'Passeios sob consulta' aponta para /passeios#sob-consulta", home.includes('<a href="/passeios#sob-consulta">Passeios sob consulta</a>') && !home.includes('<a href="/mamangua"') );
   const pass = await (await pegar("/passeios")).text();
@@ -979,7 +979,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   // Como funciona: 4 passos.
   const fimComo = doc.indexOf("</section>", pontos.como);
   const blocoComo = doc.slice(pontos.como, fimComo);
-  checar("E26 como funciona: 4 passos (escolha, pedido, confirmação com sinal, encontro)", (blocoComo.match(/<li>/g) || []).length === 4 && blocoComo.includes("sinal de 30% via Pix") && blocoComo.includes("Praia do Meio"));
+  checar("E26 como funciona: 4 passos (escolha, pedido, confirmação com sinal, encontro)", (blocoComo.match(/<li>/g) || []).length === 4 && blocoComo.includes("valor total via Pix") && blocoComo.includes("Praia do Meio"));
 
   // FAQ: textos iguais aos de /contato e dos Termos (chuva, crianças, cancelamento, o que levar).
   const contatoDoc = await (await pegar("/contato")).text();
@@ -988,7 +988,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const blocoFaq = doc.slice(pontos.faq, fimFaq);
   checar("E26 FAQ da home: chuva (texto igual ao de /contato)", blocoFaq.includes("Chuva fraca não cancela. Em chuva forte, mar grosso ou risco na trilha, a operação remarca sem custo.") && contatoDoc.includes("Chuva fraca não cancela. Em chuva forte, mar grosso ou risco na trilha, a operação remarca sem custo."));
   checar("E26 FAQ da home: crianças (texto igual ao de /contato)", blocoFaq.includes("Sim, a partir de 6 anos na trilha, sempre acompanhadas de um responsável.") && contatoDoc.includes("Sim, a partir de 6 anos na trilha, sempre acompanhadas de um responsável."));
-  checar("E26 FAQ da home: cancelamento (texto igual ao dos Termos §8)", blocoFaq.includes("O cancelamento é gratuito até 12 horas antes da saída.") && termosDoc.includes("O cancelamento é gratuito até 12 horas antes da saída."));
+  checar("E26 FAQ da home: cancelamento (texto igual ao dos Termos §8)", blocoFaq.includes("O cancelamento é gratuito até 12 horas antes da saída, com o valor pago devolvido.") && termosDoc.includes("O cancelamento é gratuito até 12 horas antes da saída, com o valor pago devolvido."));
   checar("E26 FAQ da home: o que levar (texto igual ao de \"Prepare a mochila\")", blocoFaq.includes("Calçado fechado com solado de borracha e protetor solar") && doc.includes("Calçado fechado com solado de borracha e protetor solar"));
 
   // Quem guia: só o que o site já diz (sem anos nem credencial inventada).

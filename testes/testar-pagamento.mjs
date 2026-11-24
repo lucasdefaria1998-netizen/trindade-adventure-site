@@ -93,6 +93,16 @@ globalThis.fetch = async (url, opts = {}) => {
 
 const src = readFileSync(new URL("../site/_worker.js", import.meta.url), "utf8");
 const w = await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
+// 24/11/2026: regra nova — todo pagamento pelo site é de 100% (PAGAMENTO.somenteIntegral). As verificações abaixo
+// conferem a regra nova; depois o modo antigo (30%/100%) é religado só neste teste, para continuar cobrindo o
+// código do sinal, do saldo e do estorno, que segue no worker.
+{
+  const n = w.calcularCobranca({ totalReais: 80, data: "2026-10-27", hoje: "2026-10-26", escolha: "sinal" });
+  checar("P0  regra nova: pagamento sempre 100% (mesmo pedindo 30%)", w.PAGAMENTO.somenteIntegral === true && n.modalidade === "integral" && n.agoraCentavos === 8000 && n.saldoCentavos === 0, JSON.stringify(n));
+  const n2 = w.calcularCobranca({ totalReais: 80, data: "2026-10-27", hoje: "2026-10-26" });
+  checar("P0  regra nova: sem escolha também é 100% (o site não pergunta mais)", n2.modalidade === "integral" && n2.agoraCentavos === 8000, JSON.stringify(n2));
+  w.PAGAMENTO.somenteIntegral = false;
+}
 
 const TOKEN = "token-webhook-de-teste-0123456789abcdef";
 const ORIGEM = "https://trindadeadventury.com.br";
@@ -195,7 +205,7 @@ const pagar = (ckId, evento = "CHECKOUT_PAID", id = "evt_" + (++seqEv)) => webho
   checar("T0  versão de termo diferente da atual → 422 e nenhuma chamada ao Asaas", velho.status === 422 && asaasPedidos.length === 0, JSON.stringify(velho));
   const html = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
   const textoOff = w.textoTermosDe(html, false);
-  checar("T0  v0-provisorio reusa o texto já publicado dos Termos (sem texto novo)", textoOff.length > 200 && textoOff.includes("O cancelamento é gratuito até 12 horas antes da saída.") && textoOff.includes("Não há pagamento pelo site.") && !/snorkel incluso/.test(textoOff), textoOff.slice(0, 180));
+  checar("T0  v0-provisorio reusa o texto já publicado dos Termos (sem texto novo)", textoOff.length > 200 && textoOff.includes("O cancelamento é gratuito até 12 horas antes da saída") && textoOff.includes("valor total via Pix") && textoOff.includes("voucher é usado") && !/snorkel incluso/.test(textoOff), textoOff.slice(0, 180));
   const hash = await w.hashTexto(w.textoTermosDe(html, true));
   checar("T0  hash SHA-256 do texto tem 64 hex", /^[a-f0-9]{64}$/.test(hash) && hash === await w.hashTexto(w.textoTermosDe(html, true)), hash);
   const okAceite = await reservar({ consentiuWhatsapp: false, pagamento: "sinal" });

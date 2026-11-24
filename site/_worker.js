@@ -1981,7 +1981,8 @@ async function explicarRecusa(env, d, cfg, agoraISO, limiteDuplicata) {
    Estorno do pago_sem_vaga: a equipe clica "Devolver". Estorno do cancelamento dentro das 12 h: a rota
    de cancelamento. Os dois usam POST /v3/payments/{id}/refund. Nada é estornado sozinho. */
 const PAGAMENTO = {
-  percentualSinal: 30,        // sinal no "outro dia", sobre o total de quem paga
+  somenteIntegral: true,      // 24/11/2026: sempre 100% (o cliente não escolhe mais 30%)
+  percentualSinal: 30,        // (sem uso com somenteIntegral) sinal no "outro dia", sobre o total de quem paga
   formas: ["PIX"],            // billingTypes do checkout: SÓ Pix (decisão do Lucas: cartão só na maquininha, no local)
   prazoPagarMin: 30,          // validade do link do 1º pagamento (a vaga fica segura enquanto isso)
   folgaVagaMin: 5,            // a vaga fica segura mais estes minutos além do link (webhook atrasado)
@@ -2021,6 +2022,9 @@ function saldoAntecedenciaH(env) {
 function calcularCobranca({ totalReais, data, hoje, escolha }) {
   const totalCentavos = Math.round(Number(totalReais) * 100);
   const mesmoDia = data === hoje;
+  // 24/11/2026 (pedido do cliente): todo pagamento pelo site é de 100% do valor. Não há mais sinal de 30%.
+  if (PAGAMENTO.somenteIntegral)
+    return { mesmoDia, modalidade: "integral", totalCentavos, agoraCentavos: totalCentavos, saldoCentavos: 0 };
   if (mesmoDia && escolha === "sinal")
     return { erro: "Para passeio hoje o pagamento é integral (100%).", motivo: "mesmo_dia_integral", mesmoDia };
   let modalidade;
@@ -2671,6 +2675,12 @@ async function cancelarReservaCliente(b, env) {
   await garantirEsquemaReservas(env);
   const r = await env.DB.prepare("SELECT * FROM reservas WHERE codigo = ?1").bind(codigo).first();
   if (!r || !telefonesIguais(r.telefone, telefone)) return erro("Não encontramos essa reserva com esse WhatsApp.", 404);
+  // 24/11/2026: depois que o voucher foi usado num parceiro, o passeio não pode mais ser cancelado — só remarcado.
+  if (r.status !== "cancelada") {
+    await garantirEsquemaParceiros(env);
+    const usado = await env.DB.prepare("SELECT 1 AS x FROM vouchers_parceiro WHERE reserva_id = ?1 LIMIT 1").bind(r.id).first();
+    if (usado) return ok({ ok: false, motivo: "voucher_usado", erro: "O voucher desta reserva já foi usado, então ela não pode ser cancelada. Fale com a equipe no WhatsApp para remarcar." }, 409);
+  }
   return cancelarReserva(env, r);
 }
 
@@ -2713,8 +2723,7 @@ function montarMensagem(d) {
     ...(Number(d.banana) > 0 ? ["Adicional banana boat: " + d.banana + (Number(d.banana) === 1 ? " pessoa" : " pessoas") +
       " × R$ " + BANANA_BOAT_PRECO + " = R$ " + d.banana * BANANA_BOAT_PRECO] : []),
     "Total: R$ " + d.total + (d.voucher ? " (inclui R$ " + d.voucher + " de voucher no almoço)" : ""),
-    "Sinal para confirmar (30%): R$ " + Math.round(d.total * 0.3) + " via Pix",
-    "O restante (70%) é pago no dia do passeio.",
+    "Pagamento para confirmar (100%): R$ " + d.total + " via Pix",
     "",
     "Nome: " + d.nome,
     "WhatsApp: " + d.telefone

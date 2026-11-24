@@ -1042,7 +1042,7 @@ const Clima = {
    da operação, que é onde ela realmente acontece. Por isso o site não promete
    "restam 3 vagas" — número que só um servidor compartilhado saberia. Ele diz
    a verdade: cada reserva tem até 15 pessoas e a vaga fica garantida quando a
-   operação confirmar (depois do sinal de 30% via Pix).
+   operação confirmar (depois do pagamento de 100% via Pix).
    ========================================================================== */
 
 const reserva = {
@@ -1324,9 +1324,10 @@ function desenharResumo() {
     }
     if (resumoNota) resumoNota.textContent = "A reserva é confirmada pela equipe no WhatsApp.";
   } else {
-    const sinal = Math.round(total * 0.3);
-    if (rsSinal) rsSinal.textContent = BRL(sinal) + " (30%)";
-    if (rsGarantia) rsGarantia.textContent = `Cancelamento gratuito até 12 h antes da saída · sinal de 30% via Pix: ${BRL(sinal)}. O sinal é devolvido nesse prazo; depois, não. O restante é pago no dia do passeio.`;
+    // 24/11/2026: pagamento de 100% do valor (não há mais sinal de 30%).
+    if (rsSinal) rsSinal.textContent = BRL(total) + " (100%)";
+    if (rsGarantia) rsGarantia.textContent = `Cancelamento gratuito até 12 h antes da saída · pagamento de 100% via Pix: ${BRL(total)}. O valor é devolvido nesse prazo; depois, não.` +
+      (p.voucher ? " Depois que o voucher é usado, o passeio não pode ser cancelado: só remarcado." : "");
     if (resumoNota) resumoNota.textContent = "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada pela equipe no WhatsApp.";
   }
   // Barra fixa do celular (ver #barraFixaReserva no HTML): mesmo total do resumo.
@@ -1482,8 +1483,7 @@ function mensagemWhatsApp(dados) {
       ? `Sinal para agendar: ${BRL(p.sinalFixo)} ${p.unidade || "por pessoa"}`
       : "Pagamento combinado pela equipe no WhatsApp.");
   } else {
-    linhas.push(`Sinal para confirmar (30%): ${BRL(Math.round(total * 0.3))} via Pix`);
-    linhas.push("O restante (70%) é pago no dia do passeio.");
+    linhas.push(`Pagamento para confirmar (100%): ${BRL(total)} via Pix`);
   }
   linhas.push(
     "",
@@ -1599,8 +1599,8 @@ function mostrarPagamento(pg) {
   alvo.innerHTML = `
     <div class="caixa confirma">
       <div>
-        <h2>Pague o sinal para garantir a vaga</h2>
-        <p>Abrimos o Pix do Asaas. A reserva só fica confirmada depois que o pagamento entra. O restante é pago no dia do passeio. Até 12 h antes da saída, o sinal é devolvido.</p>
+        <h2>Pague para garantir a vaga</h2>
+        <p>Abrimos o Pix do Asaas. A reserva só fica confirmada depois que o pagamento entra. Até 12 h antes da saída, o valor é devolvido.</p>
       </div>
       <div class="linhas">
         <div class="linha"><span>Passeio</span><b>${esc(p.nome)}</b></div>

@@ -124,6 +124,15 @@ function saldoNoDia(t) {
   return trocaTexto(t, " via Pix\n\nNome:", " via Pix\nO restante (70%) é pago no dia do passeio.\n\nNome:");
 }
 
+// 24/11/2026: o pagamento passou a ser 100% (sem sinal de 30% nem saldo no dia). A linha do pagamento muda; o resto segue igual.
+function pagamentoIntegral(t) {
+  const m = /Total: R\$ (\d+)/.exec(t);
+  if (!m) return t;
+  const total = Number(m[1]);
+  return trocaTexto(t, "Sinal para confirmar (30%): R$ " + Math.round(total * 0.3) + " via Pix\nO restante (70%) é pago no dia do passeio.",
+    "Pagamento para confirmar (100%): R$ " + total + " via Pix");
+}
+
 const exemplo = {};
 for (const [nomeFlag, flag] of FLAGS) {
   const novo = await carregar(srcNovo), ref = await carregar(srcRef);
@@ -139,7 +148,7 @@ for (const [nomeFlag, flag] of FLAGS) {
     const rr = await chamar(ref, envRef, "/api/reservas", { metodo: "POST", corpo, cab });
     let tn = sortear(rn.texto), tr = sortear(rr.texto);
     const essencial = p.plano === "essencial";
-    const trAjustado = saldoNoDia(essencial ? precoEssencial(tr, p.pax) : tr);
+    const trAjustado = pagamentoIntegral(saldoNoDia(essencial ? precoEssencial(tr, p.pax) : tr));
     if (essencial && tr !== tn && trAjustado === tn) difs.push(`${nome}: só o preço do Essencial (R$ ${70 * p.pax} → R$ ${80 * p.pax})`);
     checar(`[${nomeFlag}] POST ${nome}: mesmo status (${rr.status}) e mesmo corpo do ${REF}${essencial ? " (fora o preço do Essencial)" : ""}`, rn.status === rr.status && tn === trAjustado, (() => { let i = 0; while (i < tn.length && tn[i] === trAjustado[i]) i++; return `status ${rn.status}/${rr.status}; 1ª diferença no caractere ${i}:\n   novo: …${tn.slice(Math.max(0, i - 80), i + 120)}\n   ${REF}: …${trAjustado.slice(Math.max(0, i - 80), i + 120)}`; })());
     if (nomeFlag === "ausente" && !exemplo[nome]) exemplo[nome] = { novo: rn, ref: rr };
