@@ -62,7 +62,7 @@ const CFG = {
    definir duração, horários e ponto de encontro do City tour. */
 const PLANOS = [
   { id:"essencial", nome:"Trindade Essencial", preco:80,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true,
-    resumo:"Trilha guiada pela Mata Atlântica até a piscina natural do Cachadaço." },
+    resumo:"Trilha guiada até a Praia do Cachadaço, snorkel na piscina natural e a Pedra que Engole." },
   { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true,
     resumo:"Mergulho de snorkel na piscina natural, Pedra que Engole e almoço." },
   // Horários fixos definidos pela operação em 24/10/2026: 08:30 ou 11:00 (saída 20 min depois). A
@@ -77,7 +77,7 @@ const PLANOS = [
   // sinal nenhum e o pedido mostra "combinado pelo WhatsApp".
   { id:"city-tour-paraty", nome:"City tour Paraty", preco:200, voucher:0,
     soWhatsApp:true, horarioCombinado:true,
-    resumo:"Tour pelos museus e por todo o centro histórico de Paraty." }
+    resumo:"Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, das 19h às 21h." }
 ];
 
 const planoPor = id => PLANOS.find(p => p.id === id) || PLANOS[1];

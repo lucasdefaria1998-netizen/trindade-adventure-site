@@ -508,7 +508,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 
   const ct = await pegar("/city-tour-paraty"); const ctDoc = await ct.text();
   checar("CITYTOUR /city-tour-paraty → 200", ct.status === 200, ct.status);
-  checar("CITYTOUR página com o nome, a descrição-base e R$ 200", ctDoc.includes("City tour Paraty") && ctDoc.includes("Tour pelos museus e por todo o centro histórico de Paraty.") && ctDoc.includes("R$ 200"));
+  checar("CITYTOUR página com o nome, a descrição-base e R$ 200", ctDoc.includes("City tour Paraty") && ctDoc.includes("Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer") /* 24/11/2026: texto do catálogo */ && ctDoc.includes("R$ 200"));
   checar("CITYTOUR botões de reserva e detalhe apontam para os endereços certos", ctDoc.includes('data-wa="Olá! Quero agendar o City tour Paraty'));
   const ctImgs = [...ctDoc.matchAll(/\ssrc="(\/assets\/(?:otim\/)?paraty-[A-Za-z0-9_.\-]+\.webp)"/g)].map(m => m[1]);
   // 09/11/2026: + 3 fotos do centro histórico à noite (Wikimedia, Leandro Neumann Ciuffo, CC BY 2.0), pedido do Lucas.
