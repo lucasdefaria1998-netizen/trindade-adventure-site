@@ -1618,7 +1618,16 @@ function mostrarPagamento(pg) {
   alvo.hidden = false;
   $("#formReserva").hidden = true;
   rolarAte(alvo);
+  // Fica de olho no pagamento: quando o Asaas confirmar, esta mesma tela vira "Reserva paga".
+  if (RetornoPagamento.REF.test(String(pg.ref))) {
+    RetornoPagamento.acompanhar(pg.ref, st => {
+      if (st && st.ok && st.status === "aguardando") return false;
+      if (!st || (st.ok && st.status === "pago" && st.situacao === "processando")) return false;
+      return RetornoPagamento.desenhar(alvo, pg.ref, st);
+    });
+  }
   $("#btnNova").onclick = () => {
+    RetornoPagamento.parar();
     alvo.hidden = true;
     $("#formReserva").hidden = false;
     reserva.hora = null;
@@ -1631,6 +1640,151 @@ function mostrarPagamento(pg) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 }
+
+/* Pagamento pelo site — acompanhamento e volta do Asaas (24/11/2026).
+   Depois de abrir o pagamento, a página fica perguntando ao servidor (/api/pagamento?ref=…) se já
+   pagou. Quem confirma é só o webhook do Asaas no servidor; aqui só se mostra o que ele diz.
+   Pago e confirmado: tela "Reserva paga" com o código e o botão do WhatsApp com a mensagem
+   "Reserva PAGA" pronta. O Asaas também devolve o cliente para /reservar?pagamento=<ref>. */
+const RetornoPagamento = {
+  REF: /^[a-f0-9]{32}$/,
+  timer: null,
+  chave: ref => "trindade.pg." + ref,
+  guardar(ref, dados) {
+    if (!this.REF.test(String(ref))) return;
+    try {
+      localStorage.setItem(this.chave(ref), JSON.stringify({
+        nome: String(dados.nome || "").slice(0, 80), tel: String(dados.tel || "").slice(0, 30),
+        banana: Number(dados.banana) || 0, criancas: Number(dados.criancas) || 0, t: Date.now()
+      }));
+    } catch (e) { /* sem armazenamento: a mensagem sai sem nome */ }
+  },
+  lerDados(ref) {
+    try {
+      const v = JSON.parse(localStorage.getItem(this.chave(ref)) || "null");
+      return v && typeof v === "object" ? v : {};
+    } catch (e) { return {}; }
+  },
+  async consultar(ref) {
+    try {
+      const r = await fetch("/api/pagamento?ref=" + encodeURIComponent(ref), { headers: { accept: "application/json" }, cache: "no-store" });
+      const corpo = await r.json().catch(() => null);
+      if (r.status === 404 && corpo) return { naoEncontrado: true };
+      return r.ok ? corpo : null;
+    } catch (e) { return null; }
+  },
+  parar() { clearTimeout(this.timer); this.timer = null; },
+  // Pergunta a cada 3 s (8 s com a aba escondida) por até 40 min. aoMudar devolve true para parar.
+  acompanhar(ref, aoMudar) {
+    this.parar();
+    const inicio = Date.now();
+    const passo = async () => {
+      const d = await this.consultar(ref);
+      if (aoMudar(d)) return;
+      if (Date.now() - inicio > 40 * 60 * 1000) return;
+      this.timer = setTimeout(passo, document.hidden ? 8000 : 3000);
+    };
+    passo();
+  },
+  mensagem(st, extra) {
+    const linhas = [
+      "*Reserva PAGA ✅ — Trindade Adventure*",
+      "",
+      `Código: ${st.codigo}`,
+      `Passeio: ${st.passeio}`
+    ];
+    if (st.data && /^\d{4}-\d{2}-\d{2}$/.test(st.data)) linhas.push(`Data: ${dataBR(st.data)} (${diaSemana(st.data)})`);
+    if (st.hora && st.hora !== "00:00") linhas.push(`Horário: ${st.hora}`);
+    if (st.pax) linhas.push(`Pessoas: ${st.pax}`);
+    if (extra.banana) linhas.push(`Banana boat: ${extra.banana} ${extra.banana === 1 ? "pessoa" : "pessoas"}`);
+    linhas.push(`Valor pago pelo site: ${BRL(st.valor)}`);
+    if (Number(st.saldo) > 0) linhas.push(`Saldo no dia: ${BRL(st.saldo)}`);
+    if (extra.nome) linhas.push("", `Nome: ${extra.nome}`);
+    if (extra.tel) linhas.push(`WhatsApp: ${extra.tel}`);
+    linhas.push("", "Pagamento feito e reserva confirmada pelo site. Até o passeio!");
+    return linhas.join("\n");
+  },
+  // Desenha o estado no #reservaFeita. Devolve true quando não há mais o que esperar.
+  desenhar(alvo, ref, st) {
+    const novoPedido = `<button class="btn btn-secundario btn-largo" type="button" data-novo-pedido>Fazer outro pedido</button>`;
+    const falarWA = `<a class="btn btn-secundario btn-largo" href="${esc(linkWA("Olá! Fiz um pagamento pelo site e preciso de ajuda com a reserva."))}" target="_blank" rel="noopener">Falar com a equipe no WhatsApp</a>`;
+    let html, fim = false;
+    if (st && st.ok && st.status === "pago" && st.situacao === "confirmada" && CODIGO_PEDIDO.test(String(st.codigo))) {
+      const extra = this.lerDados(ref);
+      const wa = linkWA(this.mensagem(st, extra));
+      html = `
+        <div class="selo">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+        </div>
+        <div>
+          <h2>Reserva paga e confirmada</h2>
+          <p>Recebemos o seu pagamento. Toque no botão abaixo para mandar a reserva paga para a equipe no WhatsApp.</p>
+        </div>
+        <div class="codigo"><p>Código da reserva</p><p class="num">${esc(st.codigo)}</p></div>
+        <div class="linhas">
+          <div class="linha"><span>Passeio</span><b>${esc(st.passeio)}</b></div>
+          ${st.data ? `<div class="linha"><span>Data</span><b class="num">${esc(dataBR(st.data))}${st.hora && st.hora !== "00:00" ? " · " + esc(st.hora) : ""}</b></div>` : ""}
+          ${st.pax ? `<div class="linha"><span>Pessoas</span><b class="num">${inteiroSeguro(st.pax)}</b></div>` : ""}
+          <div class="linha linha-ouro"><span>Pago</span><b class="num">${esc(BRL(st.valor))}</b></div>
+        </div>
+        <a class="btn btn-primario btn-largo" id="btnWAPago" href="${esc(wa)}" target="_blank" rel="noopener">Enviar reserva paga no WhatsApp</a>
+        ${novoPedido}`;
+      fim = true;
+      try { localStorage.removeItem(this.chave(ref)); } catch (e) {}
+      window.dispatchEvent(new Event("trindade:confirmation"));
+    } else if (st && st.ok && st.status === "pago" && st.situacao && st.situacao !== "processando") {
+      const textos = {
+        sem_vaga: "O pagamento entrou, mas a vaga acabou antes. A equipe vai devolver o valor ou remarcar com você.",
+        estorno_solicitado: "Esta reserva foi cancelada e a devolução já foi pedida.",
+        estorno_manual: "Esta reserva foi cancelada. A equipe vai fazer a devolução.",
+        cancelada_sem_estorno: "Esta reserva foi cancelada.",
+        cancelada_sem_saldo: "Esta reserva foi cancelada."
+      };
+      html = `<div><h2>Pagamento recebido</h2><p>${esc(textos[st.situacao] || "Fale com a equipe para confirmar a reserva.")}</p></div>${falarWA}${novoPedido}`;
+      fim = true;
+    } else if (st && (st.naoEncontrado || st.status === "expirado" || st.status === "cancelada" || st.status === "expirada")) {
+      html = `<div><h2>Pagamento não concluído</h2><p>O prazo para pagar terminou e a vaga foi liberada. Faça o pedido de novo para escolher outro horário.</p></div>${novoPedido}${falarWA}`;
+      fim = true;
+    } else {
+      const pagoProcessando = st && st.status === "pago";
+      html = `
+        <div>
+          <h2>${pagoProcessando ? "Confirmando sua reserva…" : "Aguardando o pagamento"}</h2>
+          <p>${pagoProcessando
+            ? "O pagamento entrou. Estamos confirmando a vaga, leva só alguns segundos."
+            : "Assim que o Asaas confirmar o Pix ou o cartão, esta tela muda sozinha para <b>reserva paga</b>. Não feche esta página."}</p>
+        </div>
+        ${st && st.valor ? `<div class="linhas"><div class="linha"><span>Passeio</span><b>${esc(st.passeio)}</b></div><div class="linha"><span>Valor</span><b class="num">${esc(BRL(st.valor))}</b></div></div>` : ""}
+        ${falarWA}`;
+    }
+    alvo.innerHTML = `<div class="caixa confirma">${html}</div>`;
+    const btn = alvo.querySelector("[data-novo-pedido]");
+    if (btn) btn.onclick = () => {
+      this.parar();
+      alvo.hidden = true;
+      $("#formReserva").hidden = false;
+      if (location.search) history.replaceState(history.state, "", location.pathname + location.hash);
+      reserva.hora = null;
+      atualizarBotaoEnvio();
+      desenharReserva();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    return fim;
+  },
+  // Página aberta de volta pelo Asaas: /reservar?pagamento=<ref>
+  aoVoltar() {
+    const ref = new URLSearchParams(location.search).get("pagamento");
+    if (!ref || !this.REF.test(ref)) return;
+    const alvo = $("#reservaFeita"), form = $("#formReserva");
+    if (!alvo || !form) return;
+    form.hidden = true;
+    alvo.hidden = false;
+    this.desenhar(alvo, ref, null);
+    rolarAte(alvo);
+    this.acompanhar(ref, st => this.desenhar(alvo, ref, st));
+  }
+};
 
 function mostrarConfirmacao(dados) {
   const p = planoPor(reserva.plano);
@@ -1929,6 +2083,8 @@ function ligarReserva() {
       if (abaWA) abaWA.location = linkPix;
       else window.open(linkPix, "_blank", "noopener");
       chaveEnvio = null;
+      const gEnvio = grupoDaReserva();
+      RetornoPagamento.guardar(resultado.corpo.pagamento.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gEnvio.banana, criancas: gEnvio.criancas });
       mostrarPagamento(resultado.corpo.pagamento);
       return;
     }
@@ -2470,6 +2626,7 @@ function iniciar() {
   aplicarRota(false);
   montarOsDemais();
   ligarAcabamentos();
+  RetornoPagamento.aoVoltar();
 
   // Tempo e mar e a métrica de visita esperam a página terminar de carregar:
   // no 4G, a foto da abertura chega primeiro. A faixa já reserva o espaço.

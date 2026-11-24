@@ -655,6 +655,7 @@ label.field{display:flex;flex-direction:column;gap:6px;font-size:14.5px;font-wei
   #reservar .barra-fixa-reserva span{font-size:13px;color:var(--muted)}
   #reservar .barra-fixa-reserva b{display:block;font-size:19px;font-weight:600;letter-spacing:0;color:var(--ink)}
   #reservar .barra-fixa-reserva .btn{min-height:44px;padding-inline:20px}
+  #reservar:has(#formReserva[hidden]) .barra-fixa-reserva{display:none}
   #reservar{padding-bottom:78px}
 }
 

@@ -4,15 +4,15 @@
     "sha256": "5a4916c0f777d14aed91435d8bdbe5b6c20aef37a603de2bdf46079b660441c0"
   },
   "app.min.js": {
-    "v": "20261124-card",
-    "sha256": "e7040221b349a7b7913e61e0f1c8aa71bce515cd051de6aa2e9859b4c52f1118"
+    "v": "20261124-pago",
+    "sha256": "6c3eaa05ea445d47e7417bbd1595725c85736ba70981a86612f06ecc7ac8844f"
   },
   "motion.js": {
     "v": "20261116-p13",
     "sha256": "862dc5ef0a70868fe06aba00e840dc3e9aafb1230dfec745fab7c51a7386955d"
   },
   "estilo.min.css": {
-    "v": "20261124-100",
-    "sha256": "a63caeb91fcca0267f1520efea067be453a7780ce87228251cfa00ff59166b16"
+    "v": "20261124-pago",
+    "sha256": "04d8abee140dda5517a29ce6684e46208c6041a014b28c1525d9127720f604eb"
   }
 }
