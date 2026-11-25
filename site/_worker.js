@@ -2917,7 +2917,7 @@ async function registrarEvento(b, env) {
    - A tabela se cria sozinha; o mesmo SQL está em migracoes/0006_parceiros_indicadores.sql. */
 // 25/11/2026: o cadastro oferece só Restaurante, Pousada e Estacionamento (mais Vendedor e Barqueiro, em abas próprias).
 // Os tipos antigos continuam aceitos aqui para não quebrar cadastro já feito com eles; no painel caem em "Outros".
-const PARCEIRO_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Comércio", "Guia / agência", "Outro", "Vendedor", "Barqueiro"];
+const PARCEIRO_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Banana boat, sofá e stand-up", "Comércio", "Guia / agência", "Outro", "Vendedor", "Barqueiro"];
 // "Vendedor" (24/11/2026, aba própria no /parceiro): pessoa física que vende os passeios. Uma foto só (foto2 fica
 // vazia), responsável = o próprio nome, só QR de indicação (não aceita voucher: o voucher é do balcão de um negócio).
 const PARCEIRO_VENDEDOR = "Vendedor";

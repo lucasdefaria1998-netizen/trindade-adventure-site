@@ -484,15 +484,17 @@ async function carregarVouchers() {
       "</td><td>" + esc(dataBR(v.data_passeio)) + "</td><td>" + Number(v.pessoas) + "</td><td>" + realBR(v.valor) + "</td></tr>").join("") + "</tbody>";
 }
 // 25/11/2026: parceiros separados em abas por categoria. Tipos antigos (Comércio, Guia / agência, Outro) caem em "Outros".
-const ABAS_PARCEIROS = ["Restaurante", "Pousada", "Estacionamento", "Vendedor", "Barqueiro", "Outros"];
+// 25/11/2026 (2ª rodada): uma aba para banana boat, sofá e stand-up juntos e uma só para vendedores e barqueiros.
+const ABAS_PARCEIROS = ["Pousadas", "Restaurantes", "Banana boat, sofá e stand-up", "Estacionamentos", "Vendedores e barqueiros", "Outros"];
+const ABA_DO_TIPO = { "Pousada": "Pousadas", "Restaurante": "Restaurantes", "Banana boat, sofá e stand-up": "Banana boat, sofá e stand-up", "Estacionamento": "Estacionamentos", "Vendedor": "Vendedores e barqueiros", "Barqueiro": "Vendedores e barqueiros" };
 const ehPessoaParceiro = t => t === "Vendedor" || t === "Barqueiro";
-const abaDoParceiro = t => ABAS_PARCEIROS.includes(t) && t !== "Outros" ? t : "Outros";
-let abaParceiro = "Restaurante";
+const abaDoParceiro = t => ABA_DO_TIPO[t] || "Outros";
+let abaParceiro = "Pousadas";
 let ultimosParceiros = [];
 function desenharAbasParceiros() {
   const cont = {};
   ultimosParceiros.forEach(p => { const a = abaDoParceiro(p.tipo); cont[a] = (cont[a] || 0) + 1; });
-  $("#abasParceiros").innerHTML = ABAS_PARCEIROS.filter(a => a !== "Outros" || cont.Outros).map(a =>
+  $("#abasParceiros").innerHTML = ABAS_PARCEIROS.filter(a => (a !== "Outros" && a !== "Estacionamentos") || cont[a]).map(a =>
     '<button type="button" role="tab" class="btn sm' + (a === abaParceiro ? " primary" : "") + '" aria-selected="' + (a === abaParceiro) + '" data-aba-parceiro="' + a + '">' +
     esc(a) + " (" + (cont[a] || 0) + ")</button>").join(" ");
 }
