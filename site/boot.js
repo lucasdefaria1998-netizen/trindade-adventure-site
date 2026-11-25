@@ -33,8 +33,10 @@
   if (!v || !r.classList.contains('abertura-tocando')) return;
   var retrato = window.matchMedia && matchMedia('(max-width: 640px)').matches;
   var acabou = false, tocando = false, pronto = false, inicio = Date.now();
+  var pular = document.querySelector('[data-pular-abertura]');
   var fim = function () {
     if (acabou) return; acabou = true;
+    if (pular) pular.hidden = true;
     r.classList.remove('abertura-tocando');
     if (tocando && !v.error) r.classList.add('abertura-fim'); else { try { v.pause(); } catch (e) {} v.removeAttribute('src'); }
   };
@@ -48,7 +50,14 @@
     tocando = true;
     var p = v.play();
     if (p && p.catch) p.catch(fim);
+    if (pular) pular.hidden = false;
   };
+  if (pular) pular.addEventListener('click', function () {
+    tocando = false; // sem "abertura-fim": tira o vídeo e fica a foto do último quadro com o título
+    fim();
+    var t = document.querySelector('.hero [data-titulo]');
+    if (t) { t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); }
+  });
   if (typeof v.play !== 'function') return fim();
   v.muted = true;
   v.poster = v.getAttribute(retrato ? 'data-poster-retrato' : 'data-poster-paisagem');

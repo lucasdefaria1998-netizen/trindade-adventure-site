@@ -243,9 +243,9 @@
      (defer) troca para "all". Sem JavaScript, o <noscript> carrega do jeito normal. Até a fonte
      carregar, o texto aparece na fonte do sistema, com métricas parecidas. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" media="print" data-async>
-<link rel="stylesheet" href="/estilo.min.css?v=20261124-pix" media="print" data-async>
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261124-pix"></noscript>
-<script src="/boot.js?v=20261124-t3" defer></script>
+<link rel="stylesheet" href="/estilo.min.css?v=20261125-pular" media="print" data-async>
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261125-pular"></noscript>
+<script src="/boot.js?v=20261125-pular" defer></script>
 <link rel="preload" as="image" href="/assets/otim/abertura-t3-fim-retrato-864.webp" media="(max-width: 640px)" fetchpriority="high">
 <link rel="preload" as="image" href="/assets/abertura-t3-fim-1920.webp" media="(min-width: 641px)" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="/assets/fontes/oswald-600-latin-pt.woff2" crossorigin>
@@ -470,6 +470,8 @@
     <video class="hero-video" data-abertura muted playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"
       data-src-paisagem="/assets/abertura-t3-1280.mp4" data-poster-paisagem="/assets/abertura-t3-inicio-1280.webp"
       data-src-retrato="/assets/abertura-t3-retrato-540.mp4" data-poster-retrato="/assets/abertura-t3-inicio-retrato-540.webp"></video>
+    <!-- 25/11/2026 (auditoria F06): o vídeo toca ~25 s; quem quiser para na hora e vê a foto com o título. -->
+    <button type="button" class="hero-pular" data-pular-abertura hidden>Pular vídeo</button>
     <div class="hero-texto">
       <h1 data-titulo class="hero-titulo"><span class="hero-pre">O Melhor da</span> <span class="hero-grande">Trindade</span> <span class="hero-grande">começa aqui</span></h1>
       <p class="hero-lede">Entre o mar e o extraordinário</p>
@@ -1924,7 +1926,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261125-a11y" defer></script>
+<script src="/app.min.js?v=20261125-pular" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>

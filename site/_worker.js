@@ -2429,7 +2429,13 @@ async function webhookAsaas(request, env) {
   // (cartão, ou redundância) chegam se o webhook do painel também escuta cobranças: a mesma
   // sessão de checkout vira uma cobrança com checkoutSession e externalReference.
   const achado = await cobrancaDoEventoAsaas(env, ev);
-  if (achado.valorDiverge) console.warn("[asaas] valor do pagamento não confere com a cobrança", ev.event);
+  if (achado.valorDiverge) {
+    console.warn("[asaas] valor do pagamento não confere com a cobrança", ev.event);
+    await avisarEquipe(env, "ATENÇÃO: pagamento com valor diferente da reserva", [
+      "O Asaas avisou um pagamento cujo valor não confere com a cobrança da reserva. Nada foi confirmado.",
+      "Confira no painel do Asaas. Evento: " + ev.event + (ev.payment && ev.payment.id ? " · pagamento " + String(ev.payment.id).slice(0, 40) : "")
+    ]);
+  }
   else if (!achado.cob && (ev.checkout || ev.event === "PAYMENT_RECEIVED" || ev.event === "PAYMENT_CONFIRMED"))
     console.warn("[asaas] evento sem cobrança conhecida", ev.event);
   else if (achado.cob && (ev.event === "CHECKOUT_EXPIRED" || ev.event === "CHECKOUT_CANCELED"))
@@ -2445,6 +2451,37 @@ async function webhookAsaas(request, env) {
 
 // pagamento_status de quem pagou e ficou sem vaga (antes e durante a devolução).
 const SITUACAO_SEM_VAGA = ["pago_sem_vaga", "devolucao_solicitada", "devolucao_manual"];
+
+/* Aviso por e-mail para a equipe (25/11/2026), pelo Worker "trindade-avisos" (ligação de serviço AVISOS).
+   Nunca derruba o fluxo: sem a ligação, ou se o e-mail falhar, só fica no registro do servidor. */
+async function avisarEquipe(env, assunto, linhas) {
+  if (!env || !env.AVISOS || typeof env.AVISOS.fetch !== "function") return false;
+  try {
+    const texto = linhas.filter(l => l != null).join("\n") +
+      "\n\n— Aviso automático do site trindadeadventury.com.br. Detalhes no painel: https://trindadeadventury.com.br/admin";
+    const r = await env.AVISOS.fetch("https://avisos/aviso", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ assunto, texto }), signal: AbortSignal.timeout(8000)
+    });
+    if (!r.ok) console.error("[avisos] o Worker de avisos respondeu", r.status);
+    return r.ok;
+  } catch (e) {
+    console.error("[avisos] falhou", mascarar(e && e.message ? e.message : String(e)));
+    return false;
+  }
+}
+const BRL_AVISO = centavos => "R$ " + (Number(centavos) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function linhasDaReserva(env, reservaId) {
+  const r = await env.DB.prepare("SELECT codigo, plano, data, hora, pax, nome, telefone, banana_boat FROM reservas WHERE id = ?1").bind(reservaId).first();
+  if (!r) return { r: null, linhas: ["Reserva " + reservaId] };
+  return { r, linhas: [
+    "Código: " + r.codigo,
+    "Passeio: " + (PLANOS[r.plano] ? PLANOS[r.plano].nome : r.plano),
+    "Data: " + String(r.data).split("-").reverse().join("/") + " · " + horaLabel(Number(r.hora)),
+    "Pessoas: " + r.pax + (Number(r.banana_boat) > 0 ? " (banana boat: " + r.banana_boat + ")" : ""),
+    "Cliente: " + r.nome + " · WhatsApp " + r.telefone
+  ] };
+}
 
 async function registrarPagamento(env, cob) {
   const agoraISO = new Date().toISOString();
@@ -2477,10 +2514,23 @@ async function registrarPagamento(env, cob) {
   const novo = cob.tipo === "integral" ? "quitado" : "sinal_pago";
   const cfg = await lerConfig(env);
   const conf = await env.DB.prepare(SQL_CONFIRMAR_PAGA).bind(r.id, novo, agoraISO, cfg.capacidade).run();
+  const forma = ehPagamentoDireto(cob.asaas_id) ? "Pix no site" : "página do Asaas (Pix ou cartão)";
   if (!conf.meta.changes) {
     await env.DB.prepare("UPDATE reservas SET pagamento_status = 'pago_sem_vaga', atualizado_em = ?1 WHERE id = ?2").bind(agoraISO, r.id).run();
     console.error("[asaas] pagamento recebido sem vaga — a equipe precisa resolver", r.id);
+    const d = await linhasDaReserva(env, r.id);
+    await avisarEquipe(env, "ATENÇÃO: pagamento recebido SEM VAGA — " + (d.r ? d.r.codigo : "reserva"), [
+      "Entrou um pagamento, mas o horário já estava cheio ou bloqueado. A reserva NÃO foi confirmada.",
+      "Fale com o cliente e, pelo painel, remarque para outro horário ou devolva o valor.", "",
+      ...d.linhas, "Valor pago: " + BRL_AVISO(cob.valor_centavos) + " (" + forma + ")"
+    ]);
+    return;
   }
+  const d = await linhasDaReserva(env, r.id);
+  await avisarEquipe(env, "Reserva paga: " + (d.r ? d.r.codigo + " · " + (PLANOS[d.r.plano] ? PLANOS[d.r.plano].nome : d.r.plano) : "nova reserva"), [
+    "Pagamento confirmado pelo Asaas. A reserva está CONFIRMADA.", "",
+    ...d.linhas, "Valor pago: " + BRL_AVISO(cob.valor_centavos) + " (" + forma + ")"
+  ]);
 }
 
 /* POST /api/admin/reservas/:id/saldo — link OPCIONAL do saldo, para quem quiser pagar o resto online.
@@ -2624,6 +2674,10 @@ async function adminDevolver(request, env, id) {
       falhas++;
       await env.DB.prepare("UPDATE cobrancas SET estorno = 'falhou' WHERE id = ?1").bind(c.id).run();
       console.error("[asaas] estorno falhou", mascarar(e && e.message ? e.message : String(e)));
+      await avisarEquipe(env, "ATENÇÃO: devolução não saiu — " + r.codigo, [
+        "A devolução pelo Asaas falhou (reserva sem vaga). É preciso devolver o valor à mão.",
+        "Código: " + r.codigo, "Valor: " + BRL_AVISO(c.valor_centavos)
+      ]);
     }
   }
   const status = falhas ? "devolucao_manual" : "devolucao_solicitada";
@@ -2743,6 +2797,10 @@ async function cancelarReserva(env, r) {
       falhas++;
       await env.DB.prepare("UPDATE cobrancas SET estorno = 'falhou' WHERE id = ?1 AND estorno = 'em_andamento'").bind(c.id).run();
       console.error("[asaas] estorno falhou", mascarar(e && e.message ? e.message : String(e)));
+      await avisarEquipe(env, "ATENÇÃO: estorno não saiu — " + r.codigo, [
+        "A reserva foi cancelada, mas o estorno pelo Asaas falhou. É preciso devolver o valor à mão.",
+        "Código: " + r.codigo, "Valor: " + BRL_AVISO(c.valor_centavos)
+      ]);
     }
   }
   const status = falhas ? "estorno_manual" : "estorno_solicitado";

@@ -68,6 +68,7 @@ const linha = (q, ...p) => db.prepare(q).get(...p);
 // ---------- Asaas e Turnstile simulados ----------
 let asaasPedidos = [], asaasFalha = false, seqCk = 0, estornoFalha = false, seqPix = 0;
 const clientesPix = new Map();
+let avisos = [];
 globalThis.fetch = async (url, opts = {}) => {
   url = String(url);
   if (url.startsWith("https://challenges.cloudflare.com/")) {
@@ -136,7 +137,8 @@ const ENV_ON = {
   } },
   TURNSTILE_SECRET: "1x0000000000000000000000000000000AA",
   PAGAMENTO_ONLINE: "1", ASAAS_API_KEY: "chave-asaas-de-teste", ASAAS_WEBHOOK_TOKEN: TOKEN, ASAAS_API_URL: "http://asaas.teste",
-  ADMIN_KEY: "admin-teste"
+  ADMIN_KEY: "admin-teste",
+  AVISOS: { fetch: async (url, opts) => { avisos.push(JSON.parse(opts.body)); return new Response(JSON.stringify({ ok: true }), { status: 200 }); } }
 };
 const ENV_OFF = { ...ENV_ON, PAGAMENTO_ONLINE: undefined };
 
@@ -406,6 +408,7 @@ let refSinal, idSinal;
   await pagar(checkoutPorRef(a.corpo.pagamento.ref));
   const ra = reservaPorRef(a.corpo.pagamento.ref);
   checar("V1  pagamento atrasado sem vaga: NÃO confirma (sem overbooking) e marca 'pago_sem_vaga' para a equipe", ra.status === "pendente" && ra.pagamento_status === "pago_sem_vaga", JSON.stringify(ra));
+  checar("V1  pago sem vaga: equipe recebe e-mail de ATENÇÃO com o código", avisos.some(a => /SEM VAGA/.test(a.assunto) && a.assunto.includes(ra.codigo)), JSON.stringify(avisos.map(a => a.assunto)));
   const st = await getJSON("/api/pagamento?ref=" + a.corpo.pagamento.ref);
   checar("V1  status mostra pago mas não confirmada, sem código", st.corpo.status === "pago" && st.corpo.confirmada === false && !st.corpo.codigo, JSON.stringify(st.corpo));
   // pagamento atrasado COM vaga: confirma
@@ -658,10 +661,14 @@ async function cancelarCliente(codigo, telefone) {
   checar("X3  mesmo CPF de novo: reaproveita o cliente do Asaas (não cria outro)", px2.status === 200 && asaasPedidos.filter(x => x.url === "http://asaas.teste/v3/customers" ).length === 0, JSON.stringify(asaasPedidos.map(x => x.url)));
 
   const pid = checkoutPorRef(pg.ref);
+  avisos = [];
   const outro = await webhook({ id: "evt_px_div", event: "PAYMENT_RECEIVED", payment: { id: pid, status: "RECEIVED", value: 1, billingType: "PIX", externalReference: r1.id } });
   checar("X4  webhook com valor diferente não confirma", outro.status === 200 && reservaPorRef(pg.ref).status === "pendente");
+  checar("X4  valor diferente: equipe recebe aviso de atenção", avisos.length === 1 && /valor diferente/.test(avisos[0].assunto), JSON.stringify(avisos));
+  avisos = [];
   const wh = await webhook({ id: "evt_px_ok", event: "PAYMENT_RECEIVED", payment: { id: pid, status: "RECEIVED", value: 80, billingType: "PIX", externalReference: r1.id } });
   const st1 = await getJSON("/api/pagamento?ref=" + pg.ref);
+  checar("X4  aviso por e-mail para a equipe: reserva paga, com código, passeio, cliente e valor", avisos.length === 1 && /^Reserva paga: TA-/.test(avisos[0].assunto) && avisos[0].texto.includes("CONFIRMADA") && avisos[0].texto.includes("R$ 80,00") && avisos[0].texto.includes("Teste Pagamento") && avisos[0].texto.includes("Pix no site"), JSON.stringify(avisos));
   checar("X4  Pix pago (PAYMENT_RECEIVED): reserva confirmada e a página recebe o código", wh.status === 200 && st1.corpo.status === "pago" && st1.corpo.situacao === "confirmada" && /^TA-/.test(st1.corpo.codigo) && reservaPorRef(pg.ref).status === "confirmada", JSON.stringify(st1.corpo));
 
   // Reenvio com a mesma chave devolve o mesmo Pix (QR buscado de novo no Asaas).
