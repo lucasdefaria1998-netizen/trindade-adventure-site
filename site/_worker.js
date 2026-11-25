@@ -72,12 +72,14 @@ const CSP_HASH_ESTILO = "'sha256-tvDJ+/gMbSbg450m++k9SlXg9wfOmsbRAp0Sxc3fNzU=' '
 const CSP_HASH_SCRIPT = "'sha256-1x1fjawVGBExpGwPFXai/Ollp9tT6YRBhDG1u54JORU='";
 const CSP_SITE = [
   "default-src 'self'",
-  "script-src 'self' https://challenges.cloudflare.com " + CSP_HASH_SCRIPT,
+  // Report-only. Pixel da Meta (connect.facebook.net) e Cloudflare Web Analytics (static.cloudflareinsights.com,
+  // violação já registrada em 25/11) entram na lista; o Pixel só carrega com metaPixelId preenchido.
+  "script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net https://static.cloudflareinsights.com " + CSP_HASH_SCRIPT,
   "style-src 'self' https://fonts.googleapis.com " + CSP_HASH_ESTILO,
   "style-src-attr 'none'",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: https://tile.openstreetmap.org",
-  "connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com",
+  "img-src 'self' data: https://tile.openstreetmap.org https://www.facebook.com",
+  "connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://www.facebook.com https://connect.facebook.net https://cloudflareinsights.com",
   "frame-src https://challenges.cloudflare.com",
   "frame-ancestors 'self'",
   "base-uri 'self'",

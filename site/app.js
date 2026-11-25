@@ -428,7 +428,50 @@ function evento(tipo, extra) {
   chamarAPI("/api/eventos", { method: "POST", body: JSON.stringify(Object.assign({
     tipo, origem: o.origem, origemDetalhe: o.detalhe, sessao: Origem.sessao()
   }, extra || {})) });
+  Pixel.doFunil(tipo);
 }
+
+/* Meta Pixel (auditoria 25/11, P1.2). DESLIGADO até existir o ID: o único lugar é "metaPixelId" no
+   site-config do index.html (vazio = nada carrega, nenhuma chamada à Meta). Não carrega com Do Not Track
+   ou Global Privacy Control. Eventos: PageView (ao abrir), InitiateCheckout (inicio_reserva), Lead
+   (envio_whatsapp) e Purchase (tela "reserva paga", depois que o servidor confirmou o pagamento —
+   nenhuma mudança no fluxo do Asaas). Sem inline script: a CSP continua só com hashes. */
+const Pixel = {
+  ligado: false,
+  iniciar() {
+    try {
+      const id = String((SITE && SITE.metaPixelId) || "").trim();
+      if (!/^\d{10,20}$/.test(id)) return;
+      if (navigator.doNotTrack === "1" || navigator.globalPrivacyControl === true) return;
+      const f = window.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
+      if (!window._fbq) window._fbq = f;
+      f.push = f; f.loaded = true; f.version = "2.0"; f.queue = [];
+      const s = document.createElement("script");
+      s.async = true; s.src = "https://connect.facebook.net/en_US/fbevents.js";
+      document.head.appendChild(s);
+      window.fbq("init", id);
+      window.fbq("track", "PageView");
+      this.ligado = true;
+      const aviso = document.querySelector("[data-meta-pixel]"); if (aviso) aviso.hidden = false;
+    } catch (e) { /* o Pixel nunca quebra a página */ }
+  },
+  track(nome, dados) {
+    if (!this.ligado || typeof window.fbq !== "function") return;
+    try { window.fbq("track", nome, dados || {}); } catch (e) {}
+  },
+  doFunil(tipo) {
+    if (tipo === "inicio_reserva") this.track("InitiateCheckout");
+    else if (tipo === "envio_whatsapp") this.track("Lead");
+  },
+  compra(codigo, valor) {
+    try {
+      const chave = "trindade.pixel.compra." + codigo;
+      if (sessionStorage.getItem(chave)) return; // uma vez por reserva, mesmo recarregando a tela
+      sessionStorage.setItem(chave, "1");
+    } catch (e) {}
+    this.track("Purchase", { currency: "BRL", value: Number(valor) > 0 ? Number(valor) : 0 });
+  }
+};
 
 /* ------------------------------ tema ------------------------------ */
 
@@ -1828,6 +1871,7 @@ const RetornoPagamento = {
     const falarWA = `<a class="btn btn-secundario btn-largo" href="${esc(linkWA("Olá! Fiz um pagamento pelo site e preciso de ajuda com a reserva."))}" target="_blank" rel="noopener">Falar com a equipe no WhatsApp</a>`;
     let html, fim = false;
     if (st && st.ok && st.status === "pago" && st.situacao === "confirmada" && CODIGO_PEDIDO.test(String(st.codigo))) {
+      Pixel.compra(st.codigo, st.valor || st.total);
       const extra = this.lerDados(ref);
       const wa = linkWA(this.mensagem(st, extra));
       html = `
@@ -2892,6 +2936,7 @@ function iniciar() {
   // Link antigo (#/passeios?plano=boat) vira o endereço novo antes de tudo.
   migrarEnderecoAntigo();
   Indicacao.capturar();
+  Pixel.iniciar();
   Parceiro.capturar().then(mostrarFaixaParceiro); // captura é assíncrona (confirma com o servidor antes de gravar — Bloco 8a)
   mostrarFaixaParceiro(); // mostra de imediato se já havia uma atribuição válida guardada de uma visita anterior
   ligarMenu();

@@ -816,8 +816,8 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     const estilos = [...doc.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)];
     checar(`E18 ${c}: o único <style> inline é o css-critico e o hash dele está na style-src`, estilos.length === 1 && /id="css-critico"/.test(estilos[0][0]) && hEstilo.split(" ").includes(hashTexto(estilos[0][1])), estilos.length);
   }
-  const esperada = ["default-src 'self'", "script-src 'self' https://challenges.cloudflare.com " + hScript, "style-src 'self' https://fonts.googleapis.com " + hEstilo, "style-src-attr 'none'",
-    "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: https://tile.openstreetmap.org", "connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com",
+  const esperada = ["default-src 'self'", "script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net https://static.cloudflareinsights.com " + hScript, "style-src 'self' https://fonts.googleapis.com " + hEstilo, "style-src-attr 'none'",
+    "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: https://tile.openstreetmap.org https://www.facebook.com", "connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://www.facebook.com https://connect.facebook.net https://cloudflareinsights.com",
     "frame-src https://challenges.cloudflare.com", "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'", "report-uri /api/csp-report", "report-to csp"].join("; ");
   for (const [c, status] of [["/", 200], ["/passeios/boat", 200], ["/nao-existe", 404], ["/reservar", 200], ["/pousadas", 200]]) {
     const r = await pegar(c); await r.arrayBuffer(); const h = r.headers;
@@ -829,7 +829,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const head = await fetch(BASE + "/passeios/boat", { method: "HEAD", redirect: "manual" });
   checar("E18 HEAD /passeios/boat também leva a CSP Report-Only", head.headers.get("content-security-policy-report-only") === esperada);
   checar("E18 a política tem tile.openstreetmap.org sem curinga e nenhum unsafe-* em lugar nenhum", esperada.includes("https://tile.openstreetmap.org") && !esperada.includes("*.tile") && !/unsafe-/.test(esperada));
-  checar("E18 script-src só com 'self', o Turnstile e o hash do boot-inline (sem inline/eval)", /script-src 'self' https:\/\/challenges\.cloudflare\.com 'sha256-[A-Za-z0-9+\/=]{44}'(;|$)/.test(esperada));
+  checar("E18 script-src só com 'self', o Turnstile, Pixel da Meta, Cloudflare Insights e o hash do boot-inline (sem inline/eval)", /script-src 'self' https:\/\/challenges\.cloudflare\.com https:\/\/connect\.facebook\.net https:\/\/static\.cloudflareinsights\.com 'sha256-[A-Za-z0-9+\/=]{44}'(;|$)/.test(esperada));
   for (const c of ["/app.js?v=20261020-s16", "/estilo.css?v=20261020-s16", "/assets/og-v2-800.webp", "/manifest.json", "/sitemap.xml", "/api/disponibilidade?data=2030-01-01", "/admin", "/passeios/"]) {
     const r = await pegar(c); await r.arrayBuffer();
     checar(`E18 ${c} (não é página do site) não leva a CSP do site`, !r.headers.has("content-security-policy-report-only") || r.headers.get("content-security-policy-report-only") === "" , r.headers.get("content-security-policy-report-only"));

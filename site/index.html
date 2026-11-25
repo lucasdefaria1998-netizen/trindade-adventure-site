@@ -58,6 +58,7 @@
 <script type="application/json" id="site-config">
 {
   "origem": "https://trindadeadventury.com.br",
+  "metaPixelId": "",
   "imagemPadrao": "/assets/og-capa-mirante.jpg",
   "imagensDim": {
     "/assets/og-capa-mirante.jpg": [
@@ -1732,6 +1733,7 @@
 
     <h2>O que fica no seu navegador</h2>
     <p>O site <b>não cria cookies</b>. Ele usa o armazenamento local do seu navegador para guardar: o código aleatório e a origem da primeira visita (usados nas estatísticas acima), a sua preferência de tema claro ou escuro e de animações, e a última leitura de tempo e mar, por 15 minutos. Durante um pagamento, guarda também o seu nome e WhatsApp, só para montar a mensagem de reserva paga; eles são apagados quando a reserva é confirmada ou em até 2 dias. Você pode apagar tudo isso limpando os dados do site no navegador. A verificação anti-robô da Cloudflare (abaixo) pode usar cookies próprios para funcionar.</p>
+    <p data-meta-pixel hidden>Quando estiver ativado, o site usa o <b>Pixel da Meta</b> (Facebook e Instagram) para medir visitas, início de reserva, pedidos e pagamentos vindos dos anúncios. A Meta pode criar cookies próprios para isso. O Pixel não carrega se o seu navegador pedir para não ser rastreado (Do Not Track ou Global Privacy Control).</p>
 
     <h2>Serviços de terceiros</h2>
     <p>Para funcionar, as páginas carregam a fonte do texto do Google Fonts, a previsão de tempo e mar da Open-Meteo (consultada com as coordenadas fixas de Trindade, nunca a sua localização) e o mapa do OpenStreetMap. Como em qualquer acesso à internet, esses serviços recebem o endereço IP do seu aparelho. O WhatsApp e o Instagram só entram em cena quando você clica num link para eles.</p>
@@ -1940,7 +1942,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261125-utm" defer></script>
+<script src="/app.min.js?v=20261125-pixel" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>
