@@ -1240,13 +1240,14 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   // originais intactos: cada família otimizada ainda tem os arquivos de origem em site/assets/, e nenhuma
   // variação nova é maior que o maior original da família
   const variacoes = readdirSync(dirOtim).filter(n => n.endsWith(".webp"));
-  const originais = readdirSync(dirAssets).filter(n => n.endsWith(".webp"));
-  const familias = [...new Set(variacoes.map(n => n.replace(/-\d{3,4}\.webp$/, "")))];
-  const semOriginal = familias.filter(f => !originais.some(n => new RegExp(`^${f}-\\d{3,4}\\.webp$`).test(n)));
+  // Originais em WebP ou, desde 25/11 (fotos JPG da home convertidas), em JPG.
+  const originais = readdirSync(dirAssets).filter(n => /\.(webp|jpe?g)$/.test(n));
+  const familias = [...new Set(variacoes.map(n => n.replace(/-\d{3,4}\.webp$/, "").replace(/\.webp$/, "")))];
+  const semOriginal = familias.filter(f => !originais.some(n => new RegExp(`^${f}(-\\d{3,4})?\\.(webp|jpe?g)$`).test(n)));
   checar("P1.4 os originais continuam em site/assets/ ao lado das variações", familias.length > 30 && semOriginal.length === 0, semOriginal.join(", "));
   const maiores = familias.flatMap(f => {
     const tam = n => statSync(new URL(n, dirAssets)).size;
-    const maiorOriginal = Math.max(...originais.filter(n => new RegExp(`^${f}-\\d{3,4}\\.webp$`).test(n)).map(tam));
+    const maiorOriginal = Math.max(...originais.filter(n => new RegExp(`^${f}(-\\d{3,4})?\\.(webp|jpe?g)$`).test(n)).map(tam));
     return variacoes.filter(n => n.startsWith(f + "-") && /^\d{3,4}\.webp$/.test(n.slice(f.length + 1)) && statSync(new URL(n, dirOtim)).size > maiorOriginal);
   });
   checar("P1.4 nenhuma variação é maior (em bytes) que o maior original da família", maiores.length === 0, maiores.join(", "));
