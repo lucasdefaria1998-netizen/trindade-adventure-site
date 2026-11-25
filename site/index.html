@@ -53,7 +53,7 @@
        existir o link do perfil no Google — vazio = fora do sameAs.
      parceiros (#24, 17/11/2026):
        pousadasAtivas: lista dos data-pousada="…" que podem aparecer em /pousadas. Só entra
-         pousada com autorização por escrito de que o voucher vale lá. Fora da lista, o
+         pousada com autorização por escrito (o voucher não vale em pousadas desde 25/11/2026). Fora da lista, o
          servidor tira o cartão do HTML; lista vazia = aviso "em breve". -->
 <script type="application/json" id="site-config">
 {
@@ -152,12 +152,12 @@
     "/pousadas": {
       "secao": "pousadas",
       "titulo": "Pousadas parceiras em Trindade | Trindade Adventure",
-      "descricao": "Pousadas parceiras em Trindade, Paraty, onde o voucher de R$ 60 por pessoa dos passeios Trindade Adventure e Trindade Boat também vale."
+      "descricao": "Pousadas parceiras em Trindade, Paraty, indicadas pela Trindade Adventure."
     },
     "/parceiros": {
       "secao": "pousadas",
       "titulo": "Parceiros em Trindade | Trindade Adventure",
-      "descricao": "Pousadas, restaurantes e estacionamentos parceiros em Trindade, Paraty, onde o voucher dos passeios da Trindade Adventure também vale."
+      "descricao": "Parceiros em Trindade, Paraty: pousadas, restaurantes e estacionamento. O voucher de R$ 60 dos passeios vale em restaurantes, banana boat, bancas e quiosque."
     },
     "/banana-sofa-stand-up": {
       "secao": "agua",
@@ -571,7 +571,7 @@
           <ul class="lista-check card-inclusos">
             <li>Mergulho de snorkel na piscina natural</li>
             <li>Cachoeira da Pedra que Engole</li>
-            <li>Voucher de R$ 60 no almoço</li>
+            <li>Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</li>
           </ul>
           <p class="card-adicional">Adicional: banana boat, R$ 50 por pessoa</p>
           <p class="card-garantia">Cancelamento gratuito até 12 h antes da saída</p>
@@ -615,7 +615,7 @@
           <ul class="lista-check card-inclusos">
             <li>Barco — 5 paradas na costa</li>
             <li>Mergulho de snorkel na piscina natural</li>
-            <li>Voucher de R$ 60 no almoço</li>
+            <li>Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</li>
           </ul>
           <p class="card-garantia">Cancelamento gratuito até 12 h antes da saída</p>
           <div class="card-acoes">
@@ -863,8 +863,7 @@
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Equipamento de snorkel</li>
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Trilha de 1,5 km</li>
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Tempo livre na piscina</li>
-              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Seguro do passeio</li>
-            </ul></div>
+                          </ul></div>
             <div><h3>Não incluso</h3><ul class="lista-check lista-nao">
               <li><svg class="ico" aria-hidden="true"><use href="#i-menos"/></svg>Almoço</li>
               <li><svg class="ico" aria-hidden="true"><use href="#i-menos"/></svg>Transporte até Trindade</li>
@@ -952,7 +951,7 @@
             <li><svg class="ico" aria-hidden="true"><use href="#i-almoco"/></svg><span><b>Restaurante</b>Almoço na praia</span></li>
             <li><svg class="ico" aria-hidden="true"><use href="#i-voucher"/></svg><span><b>Voucher</b>R$ 60 por pessoa</span></li>
           </ul>
-          <p class="nota nota-ouro"><b>Voucher de R$ 60 por pessoa</b>, já incluso no valor, para usar no restaurante, no banana boat, no passeio de barco, na banca de caipirinha, na banca de milho ou nas <a class="link-texto" href="/pousadas">pousadas parceiras</a> — e, comprando antes, até no estacionamento. Depois que o voucher é usado, o passeio não pode mais ser cancelado: só remarcado.</p>
+          <p class="nota nota-ouro"><b>Voucher de R$ 60 por pessoa</b>, já incluso no valor, para usar no restaurante, no banana boat, na banca de caipirinha, na banca de milho ou no quiosque — e, comprando antes, até no estacionamento. Depois que o voucher é usado, o passeio não pode mais ser cancelado: só remarcado.</p>
           <div class="incluso">
             <div><h3>Incluso</h3><ul class="lista-check">
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Guia credenciado</li>
@@ -960,9 +959,8 @@
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Roteiro de 4 paradas</li>
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Mergulho de snorkel na piscina natural</li>
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Cachoeira da Pedra que Engole</li>
-              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Voucher de R$ 60 no almoço</li>
-              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Seguro do passeio</li>
-            </ul></div>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</li>
+                          </ul></div>
             <div><h3>Não incluso</h3><ul class="lista-check lista-nao">
               <li><svg class="ico" aria-hidden="true"><use href="#i-menos"/></svg>Bebidas alcoólicas</li>
               <li><svg class="ico" aria-hidden="true"><use href="#i-menos"/></svg>Transporte até Trindade</li>
@@ -1035,15 +1033,15 @@
           <div class="roteiro-titulo"><h2 data-titulo-foco>Trindade Boat</h2><p class="tour-preco"><b>R$ 400</b><span>por pessoa</span></p></div>
           <p class="roteiro-meta">≈ 8h · encontro às 8h30 ou às 11h (saída 20 min depois)</p>
           <p>Trilha pela Trindade e passeio de barco por cinco paradas na costa da Trindade, com almoço na praia.</p>
-          <p class="nota nota-ouro"><b>Voucher de R$ 60 por pessoa</b> para usar no almoço, na praia, ou nas <a class="link-texto" href="/pousadas">pousadas parceiras</a> — já incluso no valor.</p>
+          <p class="nota nota-ouro"><b>Voucher de R$ 60 por pessoa</b>, já incluso no valor, para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</p>
           <div class="incluso">
             <div><h3>Incluso</h3><ul class="lista-check">
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Acompanhamento de guia local</li>
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Trilha pela Trindade</li>
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Barco — 5 paradas</li>
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Mergulho de snorkel na piscina natural</li>
-              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Voucher de R$ 60 no almoço</li>
-              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Colete salva-vidas e seguro</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Colete salva-vidas</li>
             </ul></div>
             <div><h3>Não incluso</h3><ul class="lista-check lista-nao">
               <li><svg class="ico" aria-hidden="true"><use href="#i-menos"/></svg>Bebidas a bordo</li>
@@ -1375,7 +1373,7 @@
       <div class="linha"><span>Pessoas</span><b class="num" id="rsPax">—</b></div>
       <div class="linha linha-sep"><span id="rsCalculo">—</span><b class="num" id="rsSubtotal">—</b></div>
       <div class="linha" id="rsBananaLinha" hidden><span id="rsBananaCalc">Banana boat</span><b class="num" id="rsBanana">—</b></div>
-      <div class="linha linha-ouro" id="rsVoucherLinha" hidden><span>Voucher almoço</span><b class="num" id="rsVoucher">—</b></div>
+      <div class="linha linha-ouro" id="rsVoucherLinha" hidden><span>Voucher parceiros</span><b class="num" id="rsVoucher">—</b></div>
       <div class="linha linha-total"><span>Total</span><b class="num" id="rsTotal">—</b></div>
       <div class="linha"><span>A pagar</span><b class="num" id="rsSinal">—</b></div>
       <ul class="selos-passeio" id="selosReserva" aria-label="O que esta reserva inclui"></ul>
@@ -1518,7 +1516,7 @@
      quem não está em pousadasAtivas não aparece. Só o HTML muda; nenhum ?v= precisa mudar.
      Cada pousada é um <article data-pousada="slug">. O servidor (_worker.js) remove do HTML
      as que não estão em site-config → parceiros.pousadasAtivas: só entra quem autorizou por
-     escrito e confirmou que aceita o voucher. Com a lista vazia, aparece o aviso [data-pousadas-vazio]. -->
+     escrito (desde 25/11/2026 o voucher NÃO vale em pousadas). Com a lista vazia, aparece o aviso [data-pousadas-vazio]. -->
 <section class="secao" id="agua" data-secao="agua" aria-labelledby="titulo-agua" hidden>
   <header class="pagina-cabeca pagina-cabeca-linha">
     <div>
@@ -1536,7 +1534,7 @@
   <header class="pagina-cabeca pagina-cabeca-linha">
     <div>
       <h1 data-titulo id="titulo-pousadas">Parceiros</h1>
-      <p>Pousadas, restaurantes e estacionamentos parceiros em Trindade. O voucher de R$ 60 por pessoa dos passeios Trindade Adventure e Trindade Boat também vale aqui.</p>
+      <p>Pousadas, restaurantes e estacionamentos parceiros em Trindade.</p>
     </div>
     <a class="link-seta" href="/passeios">Todos os passeios<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
   </header>
@@ -1545,8 +1543,8 @@
     <h2>Como funciona o voucher</h2>
     <ul class="lista-check">
       <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Vem com os passeios Trindade Adventure e Trindade Boat: R$ 60 por pessoa, já incluso no valor.</li>
-      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Vale no almoço na praia ou numa das pousadas parceiras desta página.</span></li>
-      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>As condições de cada pousada são confirmadas com a equipe pelo WhatsApp antes de usar.</li>
+      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</span></li>
+      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>O voucher não vale nas pousadas. As pousadas desta página são indicações para a sua estadia.</li>
     </ul>
   </div>
 
@@ -1557,12 +1555,12 @@
   </div>
 
   <div role="tabpanel" id="painelV-pousadas" aria-labelledby="abaV-pousadas">
-  <h2 class="sr">Pousadas onde o voucher vale</h2>
+  <h2 class="sr">Pousadas parceiras</h2>
   <div class="pousadas" data-vitrine="Pousada">
     <article class="parceira" data-pousada="casa-de-madeira">
       <div class="thumb media"><img src="/assets/otim/pousada-madeira-1-720.webp" srcset="/assets/otim/pousada-madeira-1-480.webp 480w, /assets/otim/pousada-madeira-1-640.webp 640w, /assets/otim/pousada-madeira-1-720.webp 720w" sizes="(max-width: 760px) 92vw, 420px" width="720" height="704" alt="Casa de Madeira Trindade, com varanda e quintal verde" loading="lazy" decoding="async"></div>
       <div class="parceira-corpo">
-        <div class="parceira-tags"><span class="pill">Voucher vale aqui</span></div>
+        <div class="parceira-tags"><span class="pill">Pousada parceira</span></div>
         <h3>Casa de Madeira Trindade</h3>
         <p class="parceira-local">Trindade · Paraty · RJ</p>
         <p>Casa de madeira com varanda, rede e um quintal verde onde o café da manhã é servido. Charme caiçara, perto das trilhas.</p>
@@ -1589,8 +1587,8 @@
   </div>
 
   <div class="caixa" data-pousadas-vazio>
-    <p>Estamos fechando as primeiras pousadas parceiras. Quer saber onde o voucher já vale? Fale com a equipe.</p>
-    <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Em quais pousadas parceiras o voucher do passeio vale? Datas: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Perguntar no WhatsApp</a>
+    <p>Estamos fechando as primeiras pousadas parceiras. Quer uma indicação de onde ficar? Fale com a equipe.</p>
+    <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Quero uma indicação de pousada em Trindade. Datas: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Perguntar no WhatsApp</a>
   </div>
 </section>
 
@@ -1772,7 +1770,7 @@
     <p data-pagamento="whatsapp">A vaga só fica garantida depois do pagamento do valor total via Pix e da confirmação da equipe pelo WhatsApp. Cada reserva tem até 15 pessoas. Se o horário escolhido lotar, a equipe avisa e sugere outra opção.</p><template data-pagamento="online"><p>A vaga fica garantida com o pagamento do valor total pelo site, por Pix ou cartão de crédito. O código da reserva sai logo depois do pagamento. Cada reserva tem até 15 pessoas. Se o pagamento for confirmado quando o horário já tiver lotado, a equipe entra em contato para você escolher entre reagendar ou receber o valor de volta.</p></template>
 
     <h2>3. Valores e pagamento</h2>
-    <p data-pagamento="whatsapp">Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no restaurante, no banana boat, no passeio de barco, na banca de caipirinha, na banca de milho ou nas <a href="/pousadas">pousadas parceiras</a> — e, comprando antes, até no estacionamento. Depois que o voucher é usado, o passeio não pode mais ser cancelado: só remarcado. Para confirmar a reserva, é pago o valor total via Pix, combinado pelo WhatsApp. Não há pagamento pelo site.</p><template data-pagamento="online"><p>Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no restaurante, no banana boat, no passeio de barco, na banca de caipirinha, na banca de milho ou nas <a href="/pousadas">pousadas parceiras</a> — e, comprando antes, até no estacionamento. Depois que o voucher é usado, o passeio não pode mais ser cancelado: só remarcado. O pagamento pelo site é por Pix ou cartão de crédito, do valor total de quem paga (voucher incluído).</p></template>
+    <p data-pagamento="whatsapp">Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no restaurante, no banana boat, na banca de caipirinha, na banca de milho ou no quiosque — e, comprando antes, até no estacionamento. Depois que o voucher é usado, o passeio não pode mais ser cancelado: só remarcado. Para confirmar a reserva, é pago o valor total via Pix, combinado pelo WhatsApp. Não há pagamento pelo site.</p><template data-pagamento="online"><p>Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no restaurante, no banana boat, na banca de caipirinha, na banca de milho ou no quiosque — e, comprando antes, até no estacionamento. Depois que o voucher é usado, o passeio não pode mais ser cancelado: só remarcado. O pagamento pelo site é por Pix ou cartão de crédito, do valor total de quem paga (voucher incluído).</p></template>
 
     <h2>4. Horário e ponto de encontro</h2>
     <p>A concentração é no horário reservado, na Praia do Meio, junto à placa das trilhas. A saída acontece 20 minutos depois — a reserva das 08:00 sai às 08:20. O Trindade Boat tem encontro às 8h30 ou às 11h (saída 20 min depois). Chegue 15 minutos antes.</p>
@@ -1942,7 +1940,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261125-qr" defer></script>
+<script src="/app.min.js?v=20261125-voucher" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>

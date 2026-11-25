@@ -338,7 +338,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     checar(`#25 ${c}: sem restaurante nem Hymbé`, !/data-restaurante|Restaurante Exemplo|hymb[eé]/i.test(d), (d.match(/.{0,50}(data-restaurante|Restaurante Exemplo|hymb[eé]).{0,50}/i) || [""])[0]);
   }
   const passeios = await (await pegar("/passeios")).text();
-  checar("#25 /passeios: voucher cita o almoço na praia e as pousadas parceiras", passeios.includes("no banana boat, no passeio de barco") /* 24/11/2026: onde o voucher vale */ && (passeios.match(/<a class="link-texto" href="\/pousadas">pousadas parceiras<\/a>/g) || []).length >= 2);
+  checar("#25 /passeios: voucher nos parceiros (texto de 25/11), sem pousadas e sem passeio de barco", passeios.includes("Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.") && !passeios.includes("no passeio de barco, na banca") && !/voucher[^.]{0,200}pousadas parceiras/i.test(passeios));
   const home = await (await pegar("/")).text();
   checar("#25 menu com Pescaria, Parceiros e Banana e stand-up (25/11) e rodapé com Pousadas parceiras", home.includes('<a href="/pescaria" data-rota="pescaria">Pescaria</a>') && home.includes('<a href="/parceiros" data-rota="pousadas">Parceiros</a>') && home.includes('<a href="/banana-sofa-stand-up" data-rota="agua">Banana e stand-up</a>') && home.includes('<li><a href="/pousadas">Pousadas parceiras</a></li>'));
 

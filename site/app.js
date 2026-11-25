@@ -637,7 +637,7 @@ const Vitrine = {
     return `<article class="parceira">
       ${foto ? `<div class="thumb media"><img src="${esc(foto)}" width="720" height="540" alt="Foto de ${esc(p.nome)}" loading="lazy" decoding="async"></div>` : ""}
       <div class="parceira-corpo">
-        <div class="parceira-tags"><span class="pill">${p.tipo === "Pousada" || p.tipo === "Restaurante" ? "Voucher vale aqui" : esc(p.tipo)}</span></div>
+        <div class="parceira-tags"><span class="pill">${p.tipo === "Pousada" ? "Pousada parceira" : p.tipo === "Restaurante" || p.tipo === "Estacionamento" || p.tipo === "Banana boat, sofá e stand-up" ? "Voucher vale aqui" : esc(p.tipo)}</span></div>
         <h3>${esc(p.nome)}</h3>
         <p class="parceira-local">Trindade · Paraty · RJ</p>
         ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
@@ -1173,7 +1173,7 @@ function desenharPlanos() {
       <span class="plano-nome">${p.nome}</span>
       <span class="plano-preco"><b>${BRL(p.preco)}</b> <span>${p.unidade || "por pessoa"}</span></span>
       <span class="plano-info">${infoHorario}${p.dur ? " · " + p.dur : ""}</span>
-      ${p.voucher ? `<span class="plano-info">Inclui voucher de ${BRL(p.voucher)} no almoço</span>` : ""}
+      ${p.voucher ? `<span class="plano-info">Inclui voucher de ${BRL(p.voucher)} nos parceiros</span>` : ""}
     </button>`;
   }).join("");
 }
@@ -1587,7 +1587,7 @@ function mensagemWhatsApp(dados) {
       : `Pessoas: ${g.pessoas}`
   );
   if (g.banana) linhas.push(`Adicional banana boat: ${g.banana} ${g.banana === 1 ? "pessoa" : "pessoas"} × ${BRL(BANANA_BOAT_PRECO)} = ${BRL(g.banana * BANANA_BOAT_PRECO)}`);
-  linhas.push(`Total: ${BRL(total)}` + (voucher ? ` (inclui ${BRL(voucher)} de voucher no almoço)` : ""));
+  linhas.push(`Total: ${BRL(total)}` + (voucher ? ` (inclui ${BRL(voucher)} de voucher nos parceiros)` : ""));
   if (p.horarioCombinado) {
     linhas.push(p.sinalFixo != null
       ? `Sinal para agendar: ${BRL(p.sinalFixo)} ${p.unidade || "por pessoa"}`
@@ -2025,7 +2025,7 @@ function mostrarConfirmacao(dados) {
         <div class="linha"><span>Pessoas</span><b class="num">${g.criancas ? esc(g.pagantes + " pagam + " + g.criancas + (g.criancas === 1 ? " criança" : " crianças")) : inteiroSeguro(g.pessoas)}</b></div>
         ${g.banana ? `<div class="linha"><span>Banana boat</span><b class="num">${inteiroSeguro(g.banana)} × ${esc(BRL(BANANA_BOAT_PRECO))}</b></div>` : ""}
         <div class="linha"><span>Total</span><b class="num">${esc(BRL(total))}</b></div>
-        ${voucher ? `<div class="linha linha-ouro"><span>Voucher almoço</span><b class="num">incluso · ${esc(BRL(voucher))}</b></div>` : ""}
+        ${voucher ? `<div class="linha linha-ouro"><span>Voucher parceiros</span><b class="num">incluso · ${esc(BRL(voucher))}</b></div>` : ""}
       </div>
       <p class="nota">${p.horarioCombinado
         ? `Data, horário e ponto de encontro são combinados pela equipe pelo WhatsApp.`

@@ -2872,7 +2872,7 @@ function montarMensagem(d) {
       : ""),
     ...(Number(d.banana) > 0 ? ["Adicional banana boat: " + d.banana + (Number(d.banana) === 1 ? " pessoa" : " pessoas") +
       " × R$ " + BANANA_BOAT_PRECO + " = R$ " + d.banana * BANANA_BOAT_PRECO] : []),
-    "Total: R$ " + d.total + (d.voucher ? " (inclui R$ " + d.voucher + " de voucher no almoço)" : ""),
+    "Total: R$ " + d.total + (d.voucher ? " (inclui R$ " + d.voucher + " de voucher nos parceiros)" : ""),
     "Pagamento para confirmar (100%): R$ " + d.total + " via Pix",
     "",
     "Nome: " + d.nome,
