@@ -148,7 +148,9 @@ for (const [nomeFlag, flag] of FLAGS) {
     const rr = await chamar(ref, envRef, "/api/reservas", { metodo: "POST", corpo, cab });
     let tn = sortear(rn.texto), tr = sortear(rr.texto);
     const essencial = p.plano === "essencial";
-    const trAjustado = pagamentoIntegral(saldoNoDia(essencial ? precoEssencial(tr, p.pax) : tr));
+    // 25/11/2026 (auditoria, P0.2): texto do voucher na mensagem passou de "no almoço" para "nos parceiros".
+    const voucherNovo = t => t.split("voucher%20no%20almo%C3%A7o").join("voucher%20nos%20parceiros").split("voucher no almoço").join("voucher nos parceiros");
+    const trAjustado = voucherNovo(pagamentoIntegral(saldoNoDia(essencial ? precoEssencial(tr, p.pax) : tr)));
     if (essencial && tr !== tn && trAjustado === tn) difs.push(`${nome}: só o preço do Essencial (R$ ${70 * p.pax} → R$ ${80 * p.pax})`);
     checar(`[${nomeFlag}] POST ${nome}: mesmo status (${rr.status}) e mesmo corpo do ${REF}${essencial ? " (fora o preço do Essencial)" : ""}`, rn.status === rr.status && tn === trAjustado, (() => { let i = 0; while (i < tn.length && tn[i] === trAjustado[i]) i++; return `status ${rn.status}/${rr.status}; 1ª diferença no caractere ${i}:\n   novo: …${tn.slice(Math.max(0, i - 80), i + 120)}\n   ${REF}: …${trAjustado.slice(Math.max(0, i - 80), i + 120)}`; })());
     if (nomeFlag === "ausente" && !exemplo[nome]) exemplo[nome] = { novo: rn, ref: rr };
