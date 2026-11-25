@@ -809,6 +809,9 @@ html[data-motion="running"] .rec{animation:pisca 1.8s infinite}
 .acoes-404{display:flex;flex-wrap:wrap;gap:10px;max-width:780px}
 @media(max-width:520px){.acoes-404 .btn{flex:1 1 100%}}
 .rodape-legal{flex-basis:100%;order:3}
+/* Aviso do atendimento por IA no WhatsApp (auditoria 25/11, P1.7) */
+.rodape-aviso-ia{flex-basis:100%;order:3;font-size:.85rem;margin:0}
+.aviso-ia{font-size:.9rem;color:var(--apagado);margin-top:.5rem}
 
 /* ---------- rodapé ---------- */
 .rodape{margin-top:clamp(88px,10vw,136px);background:var(--surface);border-top:1px solid var(--line)}
