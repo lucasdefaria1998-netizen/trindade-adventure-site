@@ -1273,3 +1273,14 @@ html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-coluna
 .consulta-info{margin:0;padding-left:1.1em;color:var(--ink-2)}
 .consulta-detalhes .lista-check{margin:0}
 .consulta-pagamento{margin:12px 0 0;color:var(--ink-2)}
+
+/* Adicional Banana Boat nas páginas do Essencial e do Adventure (25/11/2026). A mídia fica escondida até o vídeo chegar. */
+.adicional-banana{display:grid;gap:18px;align-items:center;margin:28px 0;padding:20px;border:1px solid var(--line-2);border-radius:var(--r)}
+.adicional-banana:has(.adicional-midia:not([hidden])){grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){.adicional-banana:has(.adicional-midia:not([hidden])){grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.adicional-midia{border-radius:var(--r-sm);overflow:hidden;aspect-ratio:9/16;max-height:520px;background:rgb(0 0 0 / .2)}
+.adicional-midia video{width:100%;height:100%;object-fit:cover;display:block}
+.adicional-rotulo{font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.adicional-texto h3{margin:2px 0 8px}
+.adicional-texto p{color:var(--ink-2)}
+.adicional-texto .btn{margin-top:14px}

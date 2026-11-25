@@ -27,8 +27,8 @@
         dados = j;
         var p = j.parceiro;
         $("pTitulo").textContent = p.nome;
-        var vend = p.tipo === "Vendedor";
-        $("pSub").textContent = (vend ? "Vendedor" : p.tipo + " · parceiro") + " Trindade Adventure" + (p.status === "ativo" ? " · aprovado" : p.status === "recusado" ? " · desativado" : "");
+        var vend = p.tipo === "Vendedor" || p.tipo === "Barqueiro";
+        $("pSub").textContent = (vend ? p.tipo : p.tipo + " · parceiro") + " Trindade Adventure" + (p.status === "ativo" ? " · aprovado" : p.status === "recusado" ? " · desativado" : "");
         $("pPendente").hidden = p.status !== "pendente";
         var rep = $("pRepasse");
         rep.textContent = (vend ? "Você ganha R$ 10 por pessoa de cada passeio fechado por quem leu o seu QR. A comissão conta quando o passeio é pago e vai por Pix" + (p.pix ? " na chave " + p.pix : "") + "."

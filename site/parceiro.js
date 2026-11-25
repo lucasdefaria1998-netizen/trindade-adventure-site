@@ -10,7 +10,9 @@
   var LIMITE = 330000;
   var fotos = { foto1: "", foto2: "" };
   var termoVersao = "";
-  var modo = "negocio"; // "negocio" (pousada, restaurante…) ou "vendedor" (pessoa física que indica os passeios)
+  var modo = "negocio"; // "negocio" (restaurante, pousada, estacionamento), "vendedor" ou "barqueiro" (pessoas físicas que indicam os passeios)
+  var ABAS = ["negocio", "vendedor", "barqueiro"];
+  var PESSOA = { vendedor: "Vendedor", barqueiro: "Barqueiro" }; // tipo gravado para cada aba de pessoa física
 
   // Abas do cadastro (24/11/2026). Vendedor: só uma foto (de rosto), sem tipo de negócio nem responsável
   // (é a própria pessoa), e no fim só o QR de indicação — o QR do voucher é do balcão de um negócio.
@@ -24,11 +26,16 @@
       intro: "Venda os passeios da Trindade Adventure. Preencha seus dados e envie uma foto sua. Ao terminar, você recebe o seu QR code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure aprovar.",
       nome: "Seu nome completo", descricao: "Onde você costuma vender? (cidade, praia, hotel…)", pix: "Chave Pix para receber pelas suas vendas",
       fotos: "Uma foto sua (de rosto)", foto1: "Sua foto"
+    },
+    barqueiro: {
+      intro: "Barqueiro: indique os passeios da Trindade Adventure. Preencha seus dados e envie uma foto sua. Ao terminar, você recebe o seu QR code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure aprovar.",
+      nome: "Seu nome completo", descricao: "Qual o seu barco e onde você trabalha? (praia, ponto de saída…)", pix: "Chave Pix para receber pelas suas indicações",
+      fotos: "Uma foto sua (de rosto)", foto1: "Sua foto"
     }
   };
   function trocarAba(novo) {
-    modo = novo === "vendedor" ? "vendedor" : "negocio";
-    var t = TEXTOS[modo], vend = modo === "vendedor";
+    modo = ABAS.indexOf(novo) >= 0 ? novo : "negocio";
+    var t = TEXTOS[modo], vend = !!PESSOA[modo];
     document.querySelectorAll("[data-aba]").forEach(function (b) {
       var sel = b.dataset.aba === modo;
       b.setAttribute("aria-selected", sel ? "true" : "false"); b.tabIndex = sel ? 0 : -1;
@@ -45,11 +52,13 @@
     b.addEventListener("click", function () { trocarAba(b.dataset.aba); });
     b.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      var outro = document.querySelector('[data-aba="' + (b.dataset.aba === "vendedor" ? "negocio" : "vendedor") + '"]');
+      var i = ABAS.indexOf(b.dataset.aba) + (e.key === "ArrowRight" ? 1 : -1);
+      var outro = document.querySelector('[data-aba="' + ABAS[(i + ABAS.length) % ABAS.length] + '"]');
       trocarAba(outro.dataset.aba); outro.focus();
     });
   });
-  if (/^#?vendedor$/i.test(location.hash) || new URLSearchParams(location.search).get("tipo") === "vendedor") trocarAba("vendedor");
+  var abaInicial = (location.hash.replace(/^#/, "") || new URLSearchParams(location.search).get("tipo") || "").toLowerCase();
+  if (PESSOA[abaInicial]) trocarAba(abaInicial);
 
   // Termo de compromisso: o texto vem do servidor (fonte única); a caixa de aceite só libera depois de carregar.
   fetch("/api/parceiros/termo").then(function (r) { return r.json(); }).then(function (j) {
@@ -108,7 +117,7 @@
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var f = form.elements;
-    var vend = modo === "vendedor";
+    var vend = !!PESSOA[modo];
     if (vend ? !fotos.foto1 : (!fotos.foto1 || !fotos.foto2)) return mostrar(vend ? "Envie uma foto sua." : "Envie as duas fotos do seu negócio.", true);
     if (!f.pix.value.trim()) return mostrar("Informe a chave Pix para o repasse dos vouchers.", true);
     if (!f.aceiteTermo.checked || !termoVersao) return mostrar("Leia e aceite o Termo de Compromisso do Parceiro.", true);
@@ -117,7 +126,7 @@
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        convite: convite, nome: f.nome.value, tipo: vend ? "Vendedor" : f.tipo.value, responsavel: vend ? f.nome.value : f.responsavel.value,
+        convite: convite, nome: f.nome.value, tipo: vend ? PESSOA[modo] : f.tipo.value, responsavel: vend ? f.nome.value : f.responsavel.value,
         whatsapp: f.whatsapp.value, instagram: f.instagram.value, descricao: f.descricao.value,
         foto1: fotos.foto1, foto2: vend ? "" : fotos.foto2,
         pix: f.pix.value, aceiteTermo: f.aceiteTermo.checked === true, termoVersao: termoVersao
@@ -136,7 +145,7 @@
     if (!j.codigo || !j.token || typeof qrcode !== "function") return;
     var qr = function (texto) { var q = qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag(4, 2); };
     document.querySelector(".parceiro-abas").hidden = true;
-    if (modo === "vendedor") {
+    if (PESSOA[modo]) {
       document.getElementById("okCaixaVoucher").hidden = true;
       document.getElementById("okTexto").textContent = "Seu QR code de indicação já está pronto. Ele passa a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).";
     }
@@ -145,7 +154,7 @@
     var link = location.origin + "/painel-parceiro#t=" + j.token;
     document.getElementById("okLink").value = link;
     document.getElementById("okAbrir").href = link;
-    document.getElementById("okWa").href = "https://wa.me/?text=" + encodeURIComponent((modo === "vendedor" ? "Meu painel de vendedor" : "Meu painel de parceiro") + " Trindade Adventure (não compartilhe): " + link);
+    document.getElementById("okWa").href = "https://wa.me/?text=" + encodeURIComponent((PESSOA[modo] ? "Meu painel de " + PESSOA[modo].toLowerCase() : "Meu painel de parceiro") + " Trindade Adventure (não compartilhe): " + link);
     document.getElementById("okCopiar").addEventListener("click", function () {
       var campo = document.getElementById("okLink"); campo.select();
       (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).catch(function () { document.execCommand && document.execCommand("copy"); }).then(function () { document.getElementById("okCopiar").textContent = "Copiado!"; });

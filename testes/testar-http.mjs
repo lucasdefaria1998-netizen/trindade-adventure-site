@@ -329,7 +329,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("#25 /pousadas: Casa de Madeira Trindade está ativa", ativas.includes("casa-de-madeira") && cartoes.includes("casa-de-madeira") && doc.includes("Casa de Madeira Trindade"));
   checar("#25 /pousadas: aviso \"em breve\" só com a lista vazia", /<div[^>]*data-pousadas-vazio/.test(doc) === (cartoes.length === 0));
   const xml = await (await pegar("/sitemap.xml")).text();
-  checar("#25 sitemap tem 17 URLs, com /pousadas e /pescaria, sem /parceiro", (xml.match(/<loc>/g) || []).length === 17 && xml.includes("/pousadas</loc>") && xml.includes("/pescaria</loc>") && !xml.includes("/parceiro<"), (xml.match(/<loc>/g) || []).length);
+  checar("#25 sitemap tem 16 URLs (Juatinga saiu em 25/11), com /pousadas e /pescaria, sem /parceiro", (xml.match(/<loc>/g) || []).length === 16 && xml.includes("/pousadas</loc>") && xml.includes("/pescaria</loc>") && !xml.includes("/parceiro<"), (xml.match(/<loc>/g) || []).length);
   checar("#25 site-config com /pescaria e /pousadas, sem /passeios/fishing", "/pescaria" in SITE.paginas && "/pousadas" in SITE.paginas && !("/passeios/fishing" in SITE.paginas));
 
   // O restaurante do almoço (e o Hymbé) saiu do site: nenhuma página fala dele.
@@ -364,7 +364,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const h = Object.fromEntries(tabela.map(([c, , t]) => [c, t]));
   checar("E12 /passeios/boat tem o h1 do Boat (não \"Roteiros e preços\")", h["/passeios/boat"] === "Trindade Boat", h["/passeios/boat"]);
   checar("E12 /passeios/essencial e /adventure idem", h["/passeios/essencial"] === "Trindade Essencial" && h["/passeios/adventure"] === "Trindade Adventure");
-  checar("E12 /passeios/mamangua, /saco-bravo e /juatinga com o nome do passeio", h["/passeios/mamangua"] === "Mamanguá Adventure" && h["/passeios/saco-bravo"] === "Saco Bravo Adventure" && h["/passeios/juatinga"] === "Costa da Juatinga", JSON.stringify([h["/passeios/mamangua"], h["/passeios/saco-bravo"], h["/passeios/juatinga"]]));
+  checar("E12 /passeios/mamangua e /saco-bravo com o nome do passeio (Juatinga saiu em 25/11)", h["/passeios/mamangua"] === "Mamanguá Adventure" && h["/passeios/saco-bravo"] === "Saco Bravo Adventure", JSON.stringify([h["/passeios/mamangua"], h["/passeios/saco-bravo"], h["/passeios/juatinga"]]));
   checar("E12 /passeios continua \"Roteiros e preços\" e / traz o h1 do hero", h["/passeios"] === "Roteiros e preços" && /^Passeios/.test(h["/"]) && !/parapente/i.test(h["/"]) && /Trindade/.test(h["/"]), `${h["/passeios"]} | ${h["/"]}`);
   const nf = await pegar("/nao-existe"); const dnf = await nf.text();
   checar("E12 /nao-existe → 404 com único h1 \"Página não encontrada\"", nf.status === 404 && (dnf.match(/<h1/g) || []).length === 1 && />Página não encontrada<\/h1>/.test(dnf), nf.status);
@@ -387,11 +387,11 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     checar(`P2.4 /passeios/${plano}: os outros roteiros ficam h2 → h3 → h4, sem marca`, no[0] === 2 && no.includes(4) && !/data-nivel-foco/.test(outro), JSON.stringify(no));
     const antes = doc.slice(doc.indexOf('id="passeios"'), doc.indexOf('class="painel-roteiro"'));
     checar(`P2.4 /passeios/${plano}: nada de título entre o início da seção e os roteiros`, antes.length > 0 && niveis(antes).length === 0, JSON.stringify(niveis(antes)));
-    checar(`P2.4 /passeios/${plano}: cartões sob consulta seguem h3`, topos(doc).every(([, h]) => h === "h3") && topos(doc).length >= 3, JSON.stringify(topos(doc)));
+    checar(`P2.4 /passeios/${plano}: cartões sob consulta seguem h3`, topos(doc).every(([, h]) => h === "h3") && topos(doc).length >= 2, JSON.stringify(topos(doc)));
   }
-  for (const passeio of ["mamangua", "saco-bravo", "juatinga"]) {
+  for (const passeio of ["mamangua", "saco-bravo"]) { // juatinga saiu em 25/11/2026
     const doc = await (await pegar("/passeios/" + passeio)).text(), t = topos(doc);
-    checar(`P2.4 /passeios/${passeio}: o passeio é h1 e os outros cartões h2 (sem h1 → h3)`, t.length >= 3 && t.every(([id, h]) => h === (id === "consulta-" + passeio ? "h1" : "h2")), JSON.stringify(t));
+    checar(`P2.4 /passeios/${passeio}: o passeio é h1 e os outros cartões h2 (sem h1 → h3)`, t.length >= 2 && t.every(([id, h]) => h === (id === "consulta-" + passeio ? "h1" : "h2")), JSON.stringify(t));
     checar(`P2.4 /passeios/${passeio}: "Roteiros e preços" sai como <div> e nenhum roteiro marcado`, /<div data-titulo>Roteiros e preços<\/div>/.test(doc) && !/data-nivel-foco/.test(doc), "");
   }
   const lista = await (await pegar("/passeios")).text();
@@ -634,7 +634,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const OFICIAL = "https://trindadeadventury.com.br";
   const ANTIGO = "trindade-adventure" + ".pages.dev"; // montado por concatenação para este arquivo não aparecer no rg do domínio antigo
   const locs = [...(await (await pegar("/sitemap.xml")).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
-  checar("E22 sitemap: 17 <loc>, todos começam com o domínio oficial", locs.length === 17 && locs.every(l => l.startsWith(OFICIAL + "/") || l === OFICIAL + "/"), locs.filter(l => !l.startsWith(OFICIAL)).join(","));
+  checar("E22 sitemap: 16 <loc>, todos começam com o domínio oficial", locs.length === 16 && locs.every(l => l.startsWith(OFICIAL + "/") || l === OFICIAL + "/"), locs.filter(l => !l.startsWith(OFICIAL)).join(","));
   const robots = await (await pegar("/robots.txt")).text();
   checar("E22 robots.txt: Sitemap oficial e Disallow /admin e /api/", robots.includes(`Sitemap: ${OFICIAL}/sitemap.xml`) && /Disallow: \/admin/.test(robots) && /Disallow: \/api\//.test(robots) && !robots.includes(ANTIGO));
   const dimJpg = rel => { const b = readFileSync(new URL("../site" + rel, import.meta.url)); let i = 2; while (i < b.length) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return null; };
@@ -662,7 +662,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
         const PRECOS = { "/passeios/essencial": ["80", " por pessoa"], "/passeios/adventure": ["150", " por pessoa"], "/passeios/boat": ["400", " por pessoa"], "/city-tour-paraty": ["200", ""] };
         const [preco, unidade] = PRECOS[caminho] || [undefined, ""];
         // 24/11/2026: os três passeios sob consulta têm valor por pessoa conforme o grupo (2 pessoas R$ 750 … 8+ R$ 460).
-        if (["/passeios/mamangua", "/passeios/saco-bravo", "/passeios/juatinga"].includes(caminho)) {
+        if (["/passeios/mamangua", "/passeios/saco-bravo"].includes(caminho)) {
           checar(`E22 ${caminho}: TouristTrip com AggregateOffer (R$ 460 a R$ 750 por pessoa, BRL) igual ao da página`, j.offers && j.offers["@type"] === "AggregateOffer" && j.offers.lowPrice === "460" && j.offers.highPrice === "750" && j.offers.priceCurrency === "BRL" && j.offers.url === OFICIAL + caminho && doc.includes("A partir de R$ 460") && doc.includes("R$ 750"), JSON.stringify(j.offers));
           continue;
         }
@@ -766,7 +766,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const todas = ["/", ...[...(await (await pegar("/sitemap.xml")).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => new URL(m[1]).pathname)].filter((u, i, a) => a.indexOf(u) === i);
   let sujas = [];
   for (const u of todas) { const d = await (await pegar(u)).text(); if (/\bTODO\b|PREENCHER/.test(d)) sujas.push(u); }
-  checar(`E19 as ${todas.length} URLs do sitemap sem marcador TODO/PREENCHER`, todas.length === 17 && !sujas.length, sujas.join(","));
+  checar(`E19 as ${todas.length} URLs do sitemap sem marcador TODO/PREENCHER`, todas.length === 16 && !sujas.length, sujas.join(","));
 }
 
 
@@ -962,7 +962,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   // Sob consulta: 3 links para as páginas próprias (a pescaria saiu em 17/11, #24).
   const fimConsulta = doc.indexOf("</section>", pontos.consulta);
   const blocoConsulta = doc.slice(pontos.consulta, fimConsulta);
-  checar("E26 sob consulta: links para Mamanguá, Saco Bravo e Juatinga, sem Pescaria", ["/passeios/mamangua", "/passeios/saco-bravo", "/passeios/juatinga"].every(h => blocoConsulta.includes(`href="${h}"`)) && !blocoConsulta.includes('href="/pescaria"'));
+  checar("E26 sob consulta: links para Mamanguá e Saco Bravo, sem Juatinga (saiu em 25/11) nem Pescaria", ["/passeios/mamangua", "/passeios/saco-bravo"].every(h => blocoConsulta.includes(`href="${h}"`)) && !blocoConsulta.includes('href="/passeios/juatinga"') && !blocoConsulta.includes('href="/pescaria"'));
 
   // Nenhuma foto repetida entre as seções da home (hero e cartões). Só o src= conta —
   // o srcset do mesmo <img> cita de novo o arquivo do próprio src= (outro tamanho), não é repetição.
@@ -1003,7 +1003,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const historiaDoc = await (await pegar("/historia")).text();
   checar("E26 \"Cinco praias e três cachoeiras\" mudou para /historia (não foi apagado)", historiaDoc.includes("Cinco praias e três cachoeiras") && historiaDoc.includes("Praia do Cepilho") && historiaDoc.includes('id="titulo-lugares"'));
 
-  checar("E26 site-config: paginas com 18 entradas (com pescaria e pousadas, sem voo-de-parapente, city-tour-paraty e creditos-das-fotos)", Object.keys(SITE.paginas).length === 18, Object.keys(SITE.paginas).length);
+  checar("E26 site-config: paginas com 17 entradas (com pescaria e pousadas, sem voo-de-parapente, city-tour-paraty, creditos-das-fotos e juatinga)", Object.keys(SITE.paginas).length === 17, Object.keys(SITE.paginas).length);
 
   checar("E26 sem style= inline na home nova", !docHome.includes("style="));
   checar("E26 sem marcador de pendência na home nova", !/PREENCHER|TODO|\[[A-ZÇÃÕÉ ]{3,}\]/.test(docHome));
@@ -1050,7 +1050,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     ["/passeios", 'id="roteiro-essencial"', "hero-piscina-natural-640"],
     ["/passeios/essencial", 'id="roteiro-essencial"', "hero-piscina-natural-640"],
     ["/passeios/adventure", 'id="roteiro-adventure"', "adv-praia-do-meio-960"],
-    ["/passeios/boat", 'id="roteiro-boat"', "drive-barco-chegando-praia-480"], // 24/11/2026: capa nova (Galhetas saiu, baixa qualidade)
+    ["/passeios/boat", 'id="roteiro-boat"', "boat-enseada-morro-480"], // 25/11/2026: fotos novas do Boat (Galheta, Sono, enseada)
     ["/city-tour-paraty", 'data-secao="city-tour-paraty"', "paraty-centro-historico-praca-960"]
   ];
   for (const [rota, bloco, foto] of capas) {

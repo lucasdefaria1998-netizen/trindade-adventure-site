@@ -464,6 +464,7 @@ const normalizarCaminho = c => (c.length > 1 ? c.replace(/\/+$/, "") : c) || "/"
 const REDIRECIONAMENTOS = {
   "/passeios/fishing": "/passeios",
   "/voo-de-parapente": "/passeios",
+  "/passeios/juatinga": "/passeios", // Costa da Juatinga saiu do site em 25/11/2026
 };
 const ehPaginaDoSite = c => {
   const n = normalizarCaminho(c);

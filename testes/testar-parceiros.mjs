@@ -19,6 +19,16 @@ checar("PT cadastro sem aceitar o termo → 422", (await post("/api/parceiros/ca
 checar("PT cadastro com versão antiga do termo → 422", (await post("/api/parceiros/cadastro", { ...corpo, nome: nome + "t2", termoVersao: "parceiro-v0" })).status === 422);
 checar("PT cadastro sem chave Pix → 422", (await post("/api/parceiros/cadastro", { ...corpo, nome: nome + "t3", pix: "" })).status === 422);
 checar("PT chave Pix inválida → 422", (await post("/api/parceiros/cadastro", { ...corpo, nome: nome + "t4", pix: "abc" })).status === 422);
+// 25/11/2026: Barqueiro — mesmo formato do Vendedor (uma foto, sem responsável, só QR de indicação).
+{
+  const rb = await post("/api/parceiros/cadastro", { ...corpo, nome: nome + " barqueiro", tipo: "Barqueiro", responsavel: "", foto2: "" });
+  const jb = await rb.json();
+  checar("PB cadastro de Barqueiro com uma foto só → 201 e código", rb.status === 201 && /^[a-z2-7]{8}$/.test(jb.codigo || ""), rb.status + " " + JSON.stringify(jb));
+  const pubB = await fetch(BASE + "/api/parceiros/publico?c=" + (jb.codigo || ""));
+  checar("PB Barqueiro não tem página de voucher de balcão (público → 404)", pubB.status === 404, pubB.status);
+  const rn = await post("/api/parceiros/cadastro", { ...corpo, nome: nome + " sem foto2", foto2: "" });
+  checar("PB negócio (Pousada) continua exigindo as duas fotos → 422", rn.status === 422, rn.status);
+}
 const r1 = await post("/api/parceiros/cadastro", corpo);
 const j1 = await r1.json();
 checar("PQ cadastro válido → 201", r1.status === 201, r1.status);

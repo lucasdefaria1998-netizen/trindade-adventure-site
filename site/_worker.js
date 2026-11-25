@@ -398,6 +398,7 @@ async function verificarTurnstile(token, ip, env, buscar = fetch) {
 const REDIRECIONAMENTOS = Object.assign(Object.create(null), {
   "/passeios/fishing": "/passeios",
   "/voo-de-parapente": "/passeios",
+  "/passeios/juatinga": "/passeios", // Costa da Juatinga saiu do site em 25/11/2026
 });
 
 const EXTENSAO = /\.[a-z0-9]{1,8}$/i;
@@ -1273,7 +1274,6 @@ const OFERTAS_SO_WHATSAPP = {
   // 24/11/2026: passeios sob consulta com valor por pessoa conforme o grupo (2 pessoas R$ 750 … 8+ R$ 460).
   "/passeios/mamangua": { nome: "Mamanguá Adventure", precoMin: 460, precoMax: 750 },
   "/passeios/saco-bravo": { nome: "Saco Bravo Adventure", precoMin: 460, precoMax: 750 },
-  "/passeios/juatinga": { nome: "Costa da Juatinga", precoMin: 460, precoMax: 750 }
 };
 
 const doisDig = n => String(n).padStart(2, "0");
@@ -2915,10 +2915,15 @@ async function registrarEvento(b, env) {
    - Fotos: JPEG ou WebP em data URL, até 330 mil caracteres cada (o navegador reduz a foto antes de enviar).
      Ficam no D1 e só saem pelo painel (/api/admin/parceiros/<id>/foto/<1|2>); nada é público antes de você aprovar.
    - A tabela se cria sozinha; o mesmo SQL está em migracoes/0006_parceiros_indicadores.sql. */
-const PARCEIRO_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Comércio", "Guia / agência", "Outro", "Vendedor"];
+// 25/11/2026: o cadastro oferece só Restaurante, Pousada e Estacionamento (mais Vendedor e Barqueiro, em abas próprias).
+// Os tipos antigos continuam aceitos aqui para não quebrar cadastro já feito com eles; no painel caem em "Outros".
+const PARCEIRO_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Comércio", "Guia / agência", "Outro", "Vendedor", "Barqueiro"];
 // "Vendedor" (24/11/2026, aba própria no /parceiro): pessoa física que vende os passeios. Uma foto só (foto2 fica
 // vazia), responsável = o próprio nome, só QR de indicação (não aceita voucher: o voucher é do balcão de um negócio).
 const PARCEIRO_VENDEDOR = "Vendedor";
+// Barqueiro (25/11/2026): mesmo formato do Vendedor — pessoa física, uma foto, só QR de indicação e comissão por pessoa.
+const PARCEIRO_PESSOAS = ["Vendedor", "Barqueiro"];
+const ehPessoa = tipo => PARCEIRO_PESSOAS.includes(tipo);
 // Comissão do vendedor (24/11/2026): R$ 10 por pessoa da reserva que chegou pelo QR/link dele (/p/<código>).
 // Vale para vendedor APROVADO; o valor fica gravado na reserva (comissao_valor) no momento do pedido e passa a
 // contar quando a reserva fica confirmada (com o pagamento online, logo que o Asaas avisa que o Pix entrou).
@@ -2992,7 +2997,7 @@ function validarCadastroParceiro(b) {
   const tipo = PARCEIRO_TIPOS.includes(b.tipo) ? b.tipo : "";
   const whatsapp = normalizarTelefone(typeof b.whatsapp === "string" ? b.whatsapp : "");
   const insta = typeof b.instagram === "string" ? b.instagram.trim().replace(/^@/, "") : "";
-  const vendedor = tipo === PARCEIRO_VENDEDOR;
+  const vendedor = ehPessoa(tipo);
   if (nome.length < 2) return { erro: vendedor ? "Informe o seu nome completo." : "Informe o nome do seu negócio." };
   if (!vendedor && responsavel.length < 2) return { erro: "Informe o nome do responsável." };
   if (!tipo) return { erro: "Escolha o tipo de negócio." };
@@ -3064,7 +3069,7 @@ async function registrarIndicacao(env, reservaId, codigo, pessoas) {
     await garantirEsquemaParceiros(env);
     const p = await env.DB.prepare("SELECT tipo, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
     if (!p || p.status === "recusado") return;
-    const valor = p.tipo === PARCEIRO_VENDEDOR && p.status === "ativo" ? COMISSAO_VENDEDOR_POR_PESSOA * Number(pessoas || 0) : 0;
+    const valor = ehPessoa(p.tipo) && p.status === "ativo" ? COMISSAO_VENDEDOR_POR_PESSOA * Number(pessoas || 0) : 0;
     await env.DB.prepare("UPDATE reservas SET indicado_por = ?1, comissao_valor = ?2 WHERE id = ?3").bind(codigo, valor, reservaId).run();
   } catch (e) {
     console.error("[indicacao]", mascarar(e && e.message ? e.message : String(e)));
@@ -3099,7 +3104,7 @@ async function adminPagarComissoes(env, id) {
   await garantirEsquemaParceiros(env);
   await garantirEsquemaReservas(env);
   const p = await env.DB.prepare("SELECT id, codigo, tipo FROM parceiros_indicadores WHERE id = ?1").bind(Number(id)).first();
-  if (!p || p.tipo !== PARCEIRO_VENDEDOR) return erro("Vendedor não encontrado.", 404);
+  if (!p || !ehPessoa(p.tipo)) return erro("Vendedor não encontrado.", 404);
   const r = await env.DB.prepare(
     "INSERT INTO comissoes_pagas (reserva_id, parceiro_id, valor, pago_em) " +
     "SELECT r.id, ?2, r.comissao_valor, ?3 FROM reservas r WHERE r.indicado_por = ?1 AND r.comissao_valor > 0 " +
@@ -3213,7 +3218,7 @@ async function parceiroPublico(env, url) {
   if (!CODIGO_PARCEIRO.test(codigo)) return erro("Parceiro não encontrado.", 404);
   await garantirEsquemaParceiros(env);
   const p = await env.DB.prepare("SELECT nome, tipo, instagram, descricao, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
-  if (!p || p.status === "recusado" || p.tipo === PARCEIRO_VENDEDOR) return erro("Parceiro não encontrado.", 404);
+  if (!p || p.status === "recusado" || ehPessoa(p.tipo)) return erro("Parceiro não encontrado.", 404);
   return ok({ ok: true, nome: p.nome, tipo: p.tipo, instagram: p.instagram, descricao: p.descricao, ativo: p.status === "ativo" });
 }
 
@@ -3236,7 +3241,7 @@ async function usarVoucher(b, env) {
   if (!codReserva) return erro("Digite o código da reserva como está no WhatsApp (ex.: TA-ABCD-EFGH).", 422);
   await garantirEsquemaParceiros(env);
   const p = await env.DB.prepare("SELECT id, nome, tipo, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigoParceiro).first();
-  if (!p || p.status === "recusado" || p.tipo === PARCEIRO_VENDEDOR) return erro("Parceiro não encontrado.", 404);
+  if (!p || p.status === "recusado" || ehPessoa(p.tipo)) return erro("Parceiro não encontrado.", 404);
   if (p.status !== "ativo") return erro("Este parceiro ainda está em aprovação pela Trindade Adventure. Fale com a equipe no WhatsApp.", 409);
   const r = await env.DB.prepare("SELECT id, codigo, plano, data, status, pax, adultos, voucher FROM reservas WHERE codigo = ?1").bind(codReserva).first();
   if (!r) return erro("Não encontramos essa reserva. Confira o código no WhatsApp da Trindade Adventure.", 404);
@@ -3279,7 +3284,7 @@ async function painelDoParceiro(request, env) {
     "SELECT numero, reserva_codigo, data_passeio, plano, pessoas, valor, criado_em FROM vouchers_parceiro WHERE parceiro_id = ?1 ORDER BY id DESC LIMIT 500"
   ).bind(p.id).all();
   const vouchers = results || [];
-  const comissoes = p.tipo === PARCEIRO_VENDEDOR ? await comissoesDoVendedor(env, p.codigo) : null;
+  const comissoes = ehPessoa(p.tipo) ? await comissoesDoVendedor(env, p.codigo) : null;
   return ok({ ok: true, comissoes, parceiro: { codigo: p.codigo, nome: p.nome, tipo: p.tipo, status: p.status, escaneamentos: p.escaneamentos, criadoEm: p.criado_em,
       pix: p.pix_chave || "", termoVersao: p.termo_versao || "", termoAceitoEm: p.termo_aceito_em || "" },
     vouchers, totais: { quantidade: vouchers.length, pessoas: vouchers.reduce((a, v) => a + Number(v.pessoas), 0), valor: vouchers.reduce((a, v) => a + Number(v.valor), 0) } });

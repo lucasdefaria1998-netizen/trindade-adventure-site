@@ -7,7 +7,7 @@
 <meta name="description" content="Cadastro de empresas parceiras da Trindade Adventure.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/estilo.min.css?v=20261125-pular">
+<link rel="stylesheet" href="/estilo.min.css?v=20261125-fotos">
 <link rel="stylesheet" href="/parceiro.css?v=20261124-vend">
 </head>
 <body class="parceiro-body">
@@ -21,21 +21,19 @@
   <div class="parceiro-abas" role="tablist" aria-label="Tipo de cadastro">
     <button type="button" role="tab" id="abaNegocio" aria-selected="true" aria-controls="formParceiro" data-aba="negocio">Negócio parceiro</button>
     <button type="button" role="tab" id="abaVendedor" aria-selected="false" aria-controls="formParceiro" data-aba="vendedor" tabindex="-1">Vendedor</button>
+    <button type="button" role="tab" id="abaBarqueiro" aria-selected="false" aria-controls="formParceiro" data-aba="barqueiro" tabindex="-1">Barqueiro</button>
   </div>
 
   <form class="parceiro-form" id="formParceiro" novalidate>
     <label><span data-rotulo-nome>Nome do negócio</span>
       <input name="nome" type="text" maxlength="80" autocomplete="organization" required>
     </label>
-    <label data-so-negocio>Tipo de negócio
+    <label data-so-negocio>Categoria
       <select name="tipo" required>
         <option value="">Escolha…</option>
-        <option>Pousada</option>
         <option>Restaurante</option>
+        <option>Pousada</option>
         <option>Estacionamento</option>
-        <option>Comércio</option>
-        <option>Guia / agência</option>
-        <option>Outro</option>
       </select>
     </label>
     <label data-so-negocio>Nome do responsável
@@ -94,6 +92,6 @@
   </section>
 </main>
 <script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
-<script src="/parceiro.js?v=20261124-vend" defer></script>
+<script src="/parceiro.js?v=20261125-barq" defer></script>
 </body>
 </html>

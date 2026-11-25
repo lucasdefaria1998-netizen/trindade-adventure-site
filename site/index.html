@@ -139,14 +139,6 @@
       "titulo": "Saco Bravo Adventure saindo de Trindade | Trindade Adventure",
       "descricao": "Barco pela Praia do Sono até Ponta Negra e trilha até a Cachoeira do Saco Bravo. A partir de R$ 460 por pessoa, com snorkel e guia."
     },
-    "/passeios/juatinga": {
-      "secao": "passeios",
-      "foco": {
-        "passeio": "juatinga"
-      },
-      "titulo": "Passeio Costa da Juatinga | Trindade Adventure",
-      "descricao": "Praia Brava, Galheta, mergulho na piscina natural, Praia dos Antigos e almoço na Praia do Sono. A partir de R$ 460 por pessoa."
-    },
     "/reservar": {
       "secao": "reservar",
       "titulo": "Reservar passeio em Trindade | Trindade Adventure",
@@ -243,8 +235,8 @@
      (defer) troca para "all". Sem JavaScript, o <noscript> carrega do jeito normal. Até a fonte
      carregar, o texto aparece na fonte do sistema, com métricas parecidas. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" media="print" data-async>
-<link rel="stylesheet" href="/estilo.min.css?v=20261125-pular" media="print" data-async>
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261125-pular"></noscript>
+<link rel="stylesheet" href="/estilo.min.css?v=20261125-fotos" media="print" data-async>
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261125-fotos"></noscript>
 <script src="/boot.js?v=20261125-pular" defer></script>
 <link rel="preload" as="image" href="/assets/otim/abertura-t3-fim-retrato-864.webp" media="(max-width: 640px)" fetchpriority="high">
 <link rel="preload" as="image" href="/assets/abertura-t3-fim-1920.webp" media="(min-width: 641px)" fetchpriority="high">
@@ -500,24 +492,27 @@
       <article class="card-passeio" id="card-essencial" data-href="/passeios/essencial">
         <div class="galeria" data-galeria>
           <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do Trindade Essencial">
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 3">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 4">
               <img src="/assets/otim/hero-piscina-natural-640.webp" srcset="/assets/otim/hero-piscina-natural-480.webp 480w, /assets/otim/hero-piscina-natural-640.webp 640w, /assets/otim/hero-piscina-natural-960.webp 960w, /assets/otim/hero-piscina-natural-1280.webp 1280w, /assets/otim/hero-piscina-natural-1600.webp 1600w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1600" height="1064" alt="Piscina natural de água verde e calma entre grandes pedras, com mata na margem e céu claro" loading="lazy" decoding="async">
             </figure>
             <!-- FOTO PROVISÓRIA (teste) -->
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 3">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 4">
               <img src="/assets/otim/drive-piscina-natural-pedras-480.webp" srcset="/assets/otim/drive-piscina-natural-pedras-480.webp 480w, /assets/otim/drive-piscina-natural-pedras-640.webp 640w, /assets/otim/drive-piscina-natural-pedras-871.webp 871w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="871" height="456" alt="Piscina natural de água transparente entre grandes pedras arredondadas, com mata no canto e céu azul" loading="lazy" decoding="async">
             </figure>
             <!-- Foto de drone de Trindade (Drive, 19/11/2026) -->
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 3">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 4">
               <img src="/assets/drone-meio-0912-960.jpg" srcset="/assets/drone-meio-0912-480.jpg 480w, /assets/drone-meio-0912-960.jpg 960w, /assets/drone-meio-0912-1280.jpg 1280w, /assets/drone-meio-0912-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1280" height="720" alt="Praia do Meio, em Trindade, vista de drone: a ponta de pedras no meio da areia" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 4">
+              <img src="/assets/otim/piscina-peixes-submerso-480.webp" srcset="/assets/otim/piscina-peixes-submerso-480.webp 480w, /assets/otim/piscina-peixes-submerso-640.webp 640w, /assets/otim/piscina-peixes-submerso-660.webp 660w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="660" height="495" alt="Foto debaixo d'água: cardume de sargentinhos amarelos e listrados na piscina natural de água azul-turquesa" loading="lazy" decoding="async">
             </figure>
           </div>
           <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
           <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
         </div>
         <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 3</span>
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 4</span>
         </div>
         <div class="card-corpo">
           <a class="sr" href="/passeios/essencial">Ver detalhes do passeio Trindade Essencial</a>
@@ -540,23 +535,26 @@
       <article class="card-passeio card-destaque" id="card-adventure" data-href="/passeios/adventure">
         <div class="galeria" data-galeria>
           <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do Trindade Adventure">
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 3">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 4">
               <img src="/assets/drone-meio-0913-960.jpg" srcset="/assets/drone-meio-0913-480.jpg 480w, /assets/drone-meio-0913-960.jpg 960w, /assets/drone-meio-0913-1280.jpg 1280w, /assets/drone-meio-0913-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, 338px" width="1280" height="720" alt="Praia do Meio, em Trindade, vista de drone: a ponta de pedras e o mar verde" loading="lazy" decoding="async">
             </figure>
             <!-- Foto de drone de Trindade (Drive, 19/11/2026) -->
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 3">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 4">
               <img src="/assets/drone-ranchos-0956-960.jpg" srcset="/assets/drone-ranchos-0956-480.jpg 480w, /assets/drone-ranchos-0956-960.jpg 960w, /assets/drone-ranchos-0956-1280.jpg 1280w, /assets/drone-ranchos-0956-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1280" height="720" alt="Praia dos Ranchos, em Trindade, vista de drone: mar azul, mata e as barracas na areia" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 3">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 4">
               <img src="/assets/video-praia-enseada-960.jpg" srcset="/assets/video-praia-enseada-480.jpg 480w, /assets/video-praia-enseada-960.jpg 960w, /assets/video-praia-enseada-1280.jpg 1280w, /assets/video-praia-enseada-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, 338px" width="1280" height="720" alt="Enseada de Trindade vista de drone: mar verde com banhistas, areia clara e árvores na beira da praia" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 4">
+              <img src="/assets/otim/piscina-peixes-areia-480.webp" srcset="/assets/otim/piscina-peixes-areia-480.webp 480w, /assets/otim/piscina-peixes-areia-495.webp 495w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, 338px" width="495" height="619" alt="Cardume de peixes listrados nadando na água rasa e transparente da piscina natural, sobre a areia" loading="lazy" decoding="async">
             </figure>
           </div>
           <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
           <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
         </div>
         <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 3</span>
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 4</span>
         </div>
         <div class="card-corpo">
           <a class="sr" href="/passeios/adventure">Ver detalhes do passeio Trindade Adventure</a>
@@ -580,22 +578,28 @@
       <article class="card-passeio" id="card-boat" data-href="/passeios/boat">
         <div class="galeria" data-galeria>
           <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do Trindade Boat">
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 3">
-              <img src="/assets/otim/drive-barco-chegando-praia-480.webp" srcset="/assets/otim/drive-barco-chegando-praia-480.webp 480w, /assets/otim/drive-barco-chegando-praia-640.webp 640w, /assets/otim/drive-barco-chegando-praia-1011.webp 1011w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1011" height="683" alt="Proa de barco chegando a uma praia de água verde-azulada cercada de mata" loading="lazy" decoding="async">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 5">
+              <img src="/assets/otim/boat-enseada-morro-480.webp" srcset="/assets/otim/boat-enseada-morro-480.webp 480w, /assets/otim/boat-enseada-morro-640.webp 640w, /assets/otim/boat-enseada-morro-960.webp 960w, /assets/otim/boat-enseada-morro-1080.webp 1080w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1080" height="720" alt="Enseada de água verde-azulada com ondas pequenas e um morro coberto de mata ao fundo. Foto: FotosIncriveis.com.br (uso autorizado)" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 3">
-              <img src="/assets/drone-ranchos-0967-960.jpg" srcset="/assets/drone-ranchos-0967-480.jpg 480w, /assets/drone-ranchos-0967-960.jpg 960w, /assets/drone-ranchos-0967-1280.jpg 1280w, /assets/drone-ranchos-0967-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1280" height="720" alt="Praia dos Ranchos, em Trindade, de onde saem os barcos, vista de drone: a faixa de areia com as barracas" loading="lazy" decoding="async">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 5">
+              <img src="/assets/otim/boat-praia-sono-mar-480.webp" srcset="/assets/otim/boat-praia-sono-mar-480.webp 480w, /assets/otim/boat-praia-sono-mar-640.webp 640w, /assets/otim/boat-praia-sono-mar-960.webp 960w, /assets/otim/boat-praia-sono-mar-1080.webp 1080w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1080" height="720" alt="Praia do Sono vista do mar: faixa de areia com árvores e casas ao pé da montanha de mata. Foto: FotosIncriveis.com.br (uso autorizado)" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 3">
-              <img src="/assets/drone-ranchos-0956-960.jpg" srcset="/assets/drone-ranchos-0956-480.jpg 480w, /assets/drone-ranchos-0956-960.jpg 960w, /assets/drone-ranchos-0956-1280.jpg 1280w, /assets/drone-ranchos-0956-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1280" height="720" alt="Praia dos Ranchos, em Trindade, vista de drone: mar azul, mata e as barracas na areia" loading="lazy" decoding="async">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 5">
+              <img src="/assets/otim/boat-praia-sono-mirante-480.webp" srcset="/assets/otim/boat-praia-sono-mirante-480.webp 480w, /assets/otim/boat-praia-sono-mirante-640.webp 640w, /assets/otim/boat-praia-sono-mirante-960.webp 960w, /assets/otim/boat-praia-sono-mirante-1080.webp 1080w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1080" height="720" alt="Praia do Sono vista do alto da trilha: a curva longa de areia e o mar azul entre morros de mata. Foto: FotosIncriveis.com.br (uso autorizado)" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 5">
+              <img src="/assets/otim/boat-praia-barco-480.webp" srcset="/assets/otim/boat-praia-barco-480.webp 480w, /assets/otim/boat-praia-barco-640.webp 640w, /assets/otim/boat-praia-barco-960.webp 960w, /assets/otim/boat-praia-barco-1080.webp 1080w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1080" height="618" alt="Praia de areia dourada com pedras e mata, e um barco de pesca ancorado na água azul. Foto: FotosIncriveis.com.br (uso autorizado)" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="5 de 5">
+              <img src="/assets/otim/boat-galheta-balanco-480.webp" srcset="/assets/otim/boat-galheta-balanco-480.webp 480w, /assets/otim/boat-galheta-balanco-495.webp 495w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="495" height="619" alt="Praia da Galheta: balanço pendurado numa árvore sobre a água verde e clara, entre pedras grandes" loading="lazy" decoding="async">
             </figure>
           </div>
           <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
           <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
         </div>
         <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 3</span>
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 5</span>
         </div>
         <div class="card-corpo">
           <a class="sr" href="/passeios/boat">Ver detalhes do passeio Trindade Boat</a>
@@ -617,25 +621,28 @@
       <article class="card-passeio card-consulta" id="card-mamangua" data-href="/passeios/mamangua">
         <div class="galeria" data-galeria>
           <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do Mamanguá Adventure">
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 4">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 5">
               <img src="/assets/otim/mamangua-igreja-paraty-mirim-recorte-496.webp" srcset="/assets/otim/mamangua-igreja-paraty-mirim-recorte-496.webp 496w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="496" height="744" alt="Igreja Nossa Senhora da Conceição, na Praia de Paraty-Mirim, vista da água" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 4">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 5">
               <img src="/assets/otim/drive-mamangua-pico-pao-de-acucar-480.webp" srcset="/assets/otim/drive-mamangua-pico-pao-de-acucar-480.webp 480w, /assets/otim/drive-mamangua-pico-pao-de-acucar-640.webp 640w, /assets/otim/drive-mamangua-pico-pao-de-acucar-800.webp 800w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="800" height="533" alt="Vista do alto do Pico do Pão de Açúcar sobre o Saco do Mamanguá: pessoas na pedra, mar verde-azulado e barcos ancorados" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 4">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 5">
               <img src="/assets/otim/provisoria-lucas-16-480.webp" srcset="/assets/otim/provisoria-lucas-16-480.webp 480w, /assets/otim/provisoria-lucas-16-640.webp 640w, /assets/otim/provisoria-lucas-16-960.webp 960w, /assets/otim/provisoria-lucas-16-1176.webp 1176w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1176" height="660" alt="Enseada de água verde-azulada cercada de mata, com barcos ancorados" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 4">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 5">
               <img src="/assets/otim/provisoria-lucas-18-480.webp" srcset="/assets/otim/provisoria-lucas-18-480.webp 480w, /assets/otim/provisoria-lucas-18-640.webp 640w, /assets/otim/provisoria-lucas-18-720.webp 720w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="720" height="875" alt="Lancha com passageiros no mar, com um morro pontudo ao fundo" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="5 de 5">
+              <img src="/assets/otim/mamangua-praia-cruzeiro-416.webp" srcset="/assets/otim/mamangua-praia-cruzeiro-416.webp 416w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="416" height="738" alt="Praia do Cruzeiro, no Mamanguá, com barcos na água verde e o Pico do Pão de Açúcar ao fundo" loading="lazy" decoding="async">
             </figure>
           </div>
           <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
           <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
         </div>
         <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 4</span>
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 5</span>
         </div>
         <div class="card-corpo">
           <a class="sr" href="/passeios/mamangua">Ver detalhes do passeio Mamanguá Adventure</a>
@@ -695,40 +702,6 @@
         </div>
       </article>
 
-      <article class="card-passeio card-consulta" id="card-juatinga" data-href="/passeios/juatinga">
-        <div class="galeria" data-galeria>
-          <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos da Costa da Juatinga">
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 2">
-              <img src="/assets/otim/lugar-antigos-aerea-recorte-480.webp" srcset="/assets/otim/lugar-antigos-aerea-recorte-480.webp 480w, /assets/otim/lugar-antigos-aerea-recorte-640.webp 640w, /assets/otim/lugar-antigos-aerea-recorte-960.webp 960w, /assets/otim/lugar-antigos-aerea-recorte-1200.webp 1200w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1200" height="620" alt="Vista aérea da Praia dos Antigos: faixa de areia, mata e mar verde-azulado" loading="lazy" decoding="async">
-            </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 2">
-              <img src="/assets/otim/provisoria-lucas-11-480.webp" srcset="/assets/otim/provisoria-lucas-11-480.webp 480w, /assets/otim/provisoria-lucas-11-640.webp 640w, /assets/otim/provisoria-lucas-11-960.webp 960w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="960" height="638" alt="Praia com pedras arredondadas na areia, mar e montanhas ao fundo" loading="lazy" decoding="async">
-            </figure>
-          </div>
-          <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
-          <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
-        </div>
-        <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 2</span>
-        </div>
-        <div class="card-corpo">
-          <a class="sr" href="/passeios/juatinga">Ver detalhes do passeio Costa da Juatinga</a>
-          <h3>Costa da Juatinga</h3>
-          <p class="card-preco"><b>A partir de R$ 460</b><span>por pessoa · 2 pessoas: R$ 750</span></p>
-          <ul class="lista-check card-inclusos">
-            <li>Praia Brava e Galheta</li>
-            <li>Mergulho na piscina natural</li>
-            <li>Praia dos Antigos e Praia do Sono</li>
-            <li>Snorkel e guia turístico</li>
-          </ul>
-          <p class="card-garantia">Quanto maior o grupo, menor o valor por pessoa · data combinada pelo WhatsApp</p>
-          <div class="card-acoes">
-            <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Costa da Juatinga. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Consultar</a>
-            <a class="btn btn-wa" href="/passeios/juatinga">Ver detalhes</a>
-          </div>
-        </div>
-      </article>
     </div>
     <div class="fileira-controles">
       <button type="button" class="fileira-seta fileira-ant" data-fileira-ant aria-label="Passeios anteriores" hidden><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
@@ -847,28 +820,31 @@
       <div class="roteiro-resumo">
         <div class="galeria" data-galeria>
           <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do Trindade Essencial">
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 4">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 5">
               <img data-hero src="/assets/otim/hero-piscina-natural-640.webp" srcset="/assets/otim/hero-piscina-natural-480.webp 480w, /assets/otim/hero-piscina-natural-640.webp 640w, /assets/otim/hero-piscina-natural-960.webp 960w, /assets/otim/hero-piscina-natural-1280.webp 1280w, /assets/otim/hero-piscina-natural-1600.webp 1600w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1600" height="1064" alt="Piscina natural de água verde e calma entre grandes pedras, com mata na margem e céu claro" loading="lazy" decoding="async">
             </figure>
             <!-- Quadro do vídeo de drone do Patrick (Drive, 24/11/2026) — confirmar o nome do lugar -->
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 4">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 5">
               <img src="/assets/video-praia-lagoa-960.jpg" srcset="/assets/video-praia-lagoa-480.jpg 480w, /assets/video-praia-lagoa-960.jpg 960w, /assets/video-praia-lagoa-1280.jpg 1280w, /assets/video-praia-lagoa-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, 338px" width="1280" height="720" alt="Praia de Trindade vista de drone: faixa de areia com banhistas, o rio encontrando o mar e a mata em volta" loading="lazy" decoding="async">
             </figure>
             <!-- Foto de drone de Trindade (Drive, 19/11/2026) -->
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 4">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 5">
               <img src="/assets/drone-meio-0914-960.jpg" srcset="/assets/drone-meio-0914-480.jpg 480w, /assets/drone-meio-0914-960.jpg 960w, /assets/drone-meio-0914-1280.jpg 1280w, /assets/drone-meio-0914-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1280" height="720" alt="Ponta de pedras da Praia do Meio, em Trindade, vista de drone ao amanhecer" loading="lazy" decoding="async">
             </figure>
             <!-- Quadro do vídeo de drone do Patrick (Drive, 24/11/2026) — confirmar o nome do lugar -->
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 4">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 5">
               <img src="/assets/video-pedra-mar-960.jpg" srcset="/assets/video-pedra-mar-480.jpg 480w, /assets/video-pedra-mar-960.jpg 960w, /assets/video-pedra-mar-1280.jpg 1280w, /assets/video-pedra-mar-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, 338px" width="1280" height="720" alt="Pessoas no alto de uma grande pedra à beira-mar em Trindade, com ondas e um morro de mata ao fundo" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="5 de 5">
+              <img src="/assets/otim/piscina-peixes-submerso-480.webp" srcset="/assets/otim/piscina-peixes-submerso-480.webp 480w, /assets/otim/piscina-peixes-submerso-640.webp 640w, /assets/otim/piscina-peixes-submerso-660.webp 660w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="660" height="495" alt="Foto debaixo d'água: cardume de sargentinhos amarelos e listrados na piscina natural de água azul-turquesa" loading="lazy" decoding="async">
             </figure>
           </div>
           <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
           <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
         </div>
         <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 4</span>
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 5</span>
         </div>
         <div class="roteiro-info">
           <div class="roteiro-titulo"><h2 data-titulo-foco>Trindade Essencial</h2><p class="tour-preco"><b>R$ 80</b><span>por pessoa</span></p></div>
@@ -897,6 +873,17 @@
           <div data-avaliacoes></div>
         </div>
       </div>
+      <!-- 25/11/2026: adicional Banana Boat. O vídeo ainda não chegou: quando chegar, gerar as versões em
+           /assets/banana-boat-*.mp4 e o pôster, pôr o <video> dentro de .adicional-midia e tirar o "hidden". -->
+      <section class="adicional-banana" aria-labelledby="titulo-banana-essencial">
+        <div class="adicional-midia" data-video-banana hidden></div>
+        <div class="adicional-texto">
+          <p class="adicional-rotulo">Adicional do passeio</p>
+          <h3 id="titulo-banana-essencial">Banana Boat</h3>
+          <p>Uma volta de banana boat puxado pelo barco, para quem quiser mais emoção no Trindade Essencial. <b>R$ 50 por pessoa</b>: na reserva, escolha quantas pessoas do grupo vão no banana boat.</p>
+          <a class="btn btn-secundario" href="/reservar?plano=essencial">Reservar com banana boat</a>
+        </div>
+      </section>
       <div class="roteiro-dia">
         <h3>Roteiro do dia · 6 paradas</h3>
         <ol class="rota">
@@ -917,33 +904,36 @@
       <div class="roteiro-resumo">
         <div class="galeria" data-galeria>
           <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do Trindade Adventure">
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 6">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 7">
               <img data-hero src="/assets/adv-praia-do-meio-960.jpg" srcset="/assets/adv-praia-do-meio-480.jpg 480w, /assets/adv-praia-do-meio-960.jpg 960w, /assets/adv-praia-do-meio-1280.jpg 1280w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1280" height="720" alt="Vista aérea da Praia do Meio, em Trindade: pedras no mar verde, areia e a mata ao fundo" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 6">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 7">
               <img src="/assets/adv-cachadaco-praia-588.jpg" srcset="/assets/adv-cachadaco-praia-480.jpg 480w, /assets/adv-cachadaco-praia-588.jpg 588w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="588" height="390" alt="Praia do Cachadaço: areia clara, mar verde e o morro coberto de mata" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 6">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 7">
               <img src="/assets/adv-cachadaco-aerea-900.jpg" srcset="/assets/adv-cachadaco-aerea-480.jpg 480w, /assets/adv-cachadaco-aerea-900.jpg 900w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="900" height="369" alt="Vista aérea da costa do Cachadaço, com o costão de pedras e a mata até o mar" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 6">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 7">
               <img src="/assets/otim/drive-piscina-natural-pedras-480.webp" srcset="/assets/otim/drive-piscina-natural-pedras-480.webp 480w, /assets/otim/drive-piscina-natural-pedras-871.webp 871w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="871" height="456" alt="Piscina natural de água transparente entre grandes pedras arredondadas, com mata no canto e céu azul" loading="lazy" decoding="async">
             </figure>
             <!-- Quadro do vídeo de drone do Patrick (Drive, 24/11/2026) — confirmar o nome do lugar -->
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="5 de 6">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="5 de 7">
               <img src="/assets/video-praia-enseada-960.jpg" srcset="/assets/video-praia-enseada-480.jpg 480w, /assets/video-praia-enseada-960.jpg 960w, /assets/video-praia-enseada-1280.jpg 1280w, /assets/video-praia-enseada-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, 338px" width="1280" height="720" alt="Enseada de Trindade vista de drone: mar verde com banhistas, areia clara e árvores na beira da praia" loading="lazy" decoding="async">
             </figure>
             <!-- Quadro do vídeo de drone do Patrick (Drive, 24/11/2026) — confirmar o nome do lugar -->
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="6 de 6">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="6 de 7">
               <img src="/assets/video-praia-morro-960.jpg" srcset="/assets/video-praia-morro-480.jpg 480w, /assets/video-praia-morro-960.jpg 960w, /assets/video-praia-morro-1280.jpg 1280w, /assets/video-praia-morro-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, 338px" width="1280" height="720" alt="Praia de Trindade com banhistas na areia, ondas e um morro coberto de mata ao fundo" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="7 de 7">
+              <img src="/assets/otim/piscina-peixes-areia-480.webp" srcset="/assets/otim/piscina-peixes-areia-480.webp 480w, /assets/otim/piscina-peixes-areia-495.webp 495w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="495" height="619" alt="Cardume de peixes listrados nadando na água rasa e transparente da piscina natural, sobre a areia" loading="lazy" decoding="async">
             </figure>
           </div>
           <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
           <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
         </div>
         <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 6</span>
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 7</span>
         </div>
         <div class="roteiro-info">
           <div class="roteiro-titulo"><h2 data-titulo-foco>Trindade Adventure</h2><p class="tour-preco"><b>R$ 150</b><span>por pessoa</span></p></div>
@@ -981,6 +971,17 @@
           <div data-avaliacoes></div>
         </div>
       </div>
+      <!-- 25/11/2026: adicional Banana Boat. O vídeo ainda não chegou: quando chegar, gerar as versões em
+           /assets/banana-boat-*.mp4 e o pôster, pôr o <video> dentro de .adicional-midia e tirar o "hidden". -->
+      <section class="adicional-banana" aria-labelledby="titulo-banana-adventure">
+        <div class="adicional-midia" data-video-banana hidden></div>
+        <div class="adicional-texto">
+          <p class="adicional-rotulo">Adicional do passeio</p>
+          <h3 id="titulo-banana-adventure">Banana Boat</h3>
+          <p>Uma volta de banana boat puxado pelo barco, para quem quiser mais emoção no Trindade Adventure. <b>R$ 50 por pessoa</b>: na reserva, escolha quantas pessoas do grupo vão no banana boat.</p>
+          <a class="btn btn-secundario" href="/reservar?plano=adventure">Reservar com banana boat</a>
+        </div>
+      </section>
       <div class="roteiro-dia">
         <h3>Roteiro do dia · 5 paradas</h3>
         <ol class="rota">
@@ -1000,22 +1001,28 @@
       <div class="roteiro-resumo">
         <div class="galeria" data-galeria>
           <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do Trindade Boat">
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 3">
-              <img data-hero src="/assets/otim/drive-barco-chegando-praia-480.webp" srcset="/assets/otim/drive-barco-chegando-praia-480.webp 480w, /assets/otim/drive-barco-chegando-praia-640.webp 640w, /assets/otim/drive-barco-chegando-praia-1011.webp 1011w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1011" height="683" alt="Proa de barco chegando a uma praia de água verde-azulada cercada de mata" fetchpriority="high" decoding="async">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 5">
+              <img data-hero src="/assets/otim/boat-enseada-morro-480.webp" srcset="/assets/otim/boat-enseada-morro-480.webp 480w, /assets/otim/boat-enseada-morro-640.webp 640w, /assets/otim/boat-enseada-morro-960.webp 960w, /assets/otim/boat-enseada-morro-1080.webp 1080w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1080" height="720" alt="Enseada de água verde-azulada com ondas pequenas e um morro coberto de mata ao fundo. Foto: FotosIncriveis.com.br (uso autorizado)" fetchpriority="high" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 3">
-              <img src="/assets/drone-ranchos-0967-960.jpg" srcset="/assets/drone-ranchos-0967-480.jpg 480w, /assets/drone-ranchos-0967-960.jpg 960w, /assets/drone-ranchos-0967-1280.jpg 1280w, /assets/drone-ranchos-0967-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1280" height="720" alt="Praia dos Ranchos, em Trindade, de onde saem os barcos, vista de drone: a faixa de areia com as barracas" loading="lazy" decoding="async">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 5">
+              <img src="/assets/otim/boat-praia-sono-mar-480.webp" srcset="/assets/otim/boat-praia-sono-mar-480.webp 480w, /assets/otim/boat-praia-sono-mar-640.webp 640w, /assets/otim/boat-praia-sono-mar-960.webp 960w, /assets/otim/boat-praia-sono-mar-1080.webp 1080w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1080" height="720" alt="Praia do Sono vista do mar: faixa de areia com árvores e casas ao pé da montanha de mata. Foto: FotosIncriveis.com.br (uso autorizado)" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 3">
-              <img src="/assets/drone-ranchos-0956-960.jpg" srcset="/assets/drone-ranchos-0956-480.jpg 480w, /assets/drone-ranchos-0956-960.jpg 960w, /assets/drone-ranchos-0956-1280.jpg 1280w, /assets/drone-ranchos-0956-1920.jpg 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1280" height="720" alt="Praia dos Ranchos, em Trindade, vista de drone: mar azul, mata e as barracas na areia" loading="lazy" decoding="async">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 5">
+              <img src="/assets/otim/boat-praia-sono-mirante-480.webp" srcset="/assets/otim/boat-praia-sono-mirante-480.webp 480w, /assets/otim/boat-praia-sono-mirante-640.webp 640w, /assets/otim/boat-praia-sono-mirante-960.webp 960w, /assets/otim/boat-praia-sono-mirante-1080.webp 1080w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1080" height="720" alt="Praia do Sono vista do alto da trilha: a curva longa de areia e o mar azul entre morros de mata. Foto: FotosIncriveis.com.br (uso autorizado)" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 5">
+              <img src="/assets/otim/boat-praia-barco-480.webp" srcset="/assets/otim/boat-praia-barco-480.webp 480w, /assets/otim/boat-praia-barco-640.webp 640w, /assets/otim/boat-praia-barco-960.webp 960w, /assets/otim/boat-praia-barco-1080.webp 1080w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1080" height="618" alt="Praia de areia dourada com pedras e mata, e um barco de pesca ancorado na água azul. Foto: FotosIncriveis.com.br (uso autorizado)" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="5 de 5">
+              <img src="/assets/otim/boat-galheta-balanco-480.webp" srcset="/assets/otim/boat-galheta-balanco-480.webp 480w, /assets/otim/boat-galheta-balanco-495.webp 495w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="495" height="619" alt="Praia da Galheta: balanço pendurado numa árvore sobre a água verde e clara, entre pedras grandes" loading="lazy" decoding="async">
             </figure>
           </div>
           <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
           <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
         </div>
         <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 3</span>
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 5</span>
         </div>
         <div class="roteiro-info">
           <div class="roteiro-titulo"><h2 data-titulo-foco>Trindade Boat</h2><p class="tour-preco"><b>R$ 400</b><span>por pessoa</span></p></div>
@@ -1071,28 +1078,45 @@
       <div class="city-tour-galeria-col">
         <div class="galeria" data-galeria>
           <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do City tour Paraty">
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 5">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 10">
               <img src="/assets/otim/paraty-centro-historico-praca-960.webp" srcset="/assets/otim/paraty-centro-historico-praca-480.webp 480w, /assets/otim/paraty-centro-historico-praca-640.webp 640w, /assets/otim/paraty-centro-historico-praca-960.webp 960w, /assets/otim/paraty-centro-historico-praca-1280.webp 1280w" sizes="(max-width: 360px) 328px, (max-width: 412px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 54vw, 662px" width="1280" height="481" alt="Panorama do centro histórico de Paraty, com praça e casario colonial" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 5">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 10">
               <img src="/assets/otim/paraty-igreja-santa-rita-960.webp" srcset="/assets/otim/paraty-igreja-santa-rita-480.webp 480w, /assets/otim/paraty-igreja-santa-rita-640.webp 640w, /assets/otim/paraty-igreja-santa-rita-960.webp 960w, /assets/otim/paraty-igreja-santa-rita-1280.webp 1280w" sizes="(max-width: 360px) 328px, (max-width: 412px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 54vw, 662px" width="960" height="640" alt="Igreja de Santa Rita de Cássia, no centro histórico de Paraty" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 5">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 10">
               <img src="/assets/otim/paraty-centro-historico-casario-960.webp" srcset="/assets/otim/paraty-centro-historico-casario-480.webp 480w, /assets/otim/paraty-centro-historico-casario-640.webp 640w, /assets/otim/paraty-centro-historico-casario-960.webp 960w, /assets/otim/paraty-centro-historico-casario-1280.webp 1280w" sizes="(max-width: 360px) 328px, (max-width: 412px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 54vw, 662px" width="960" height="640" alt="Sobrados coloniais com sacada vermelha e torre de igreja ao fundo, no centro histórico de Paraty" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 5">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 10">
               <img src="/assets/otim/paraty-noite-rua-casario-480.webp" srcset="/assets/otim/paraty-noite-rua-casario-480.webp 480w, /assets/otim/paraty-noite-rua-casario-640.webp 640w, /assets/otim/paraty-noite-rua-casario-960.webp 960w, /assets/otim/paraty-noite-rua-casario-1280.webp 1280w" sizes="(max-width: 360px) 328px, (max-width: 412px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 54vw, 662px" width="1280" height="859" alt="Centro histórico de Paraty à noite: rua de pedra com o casario colonial iluminado" loading="lazy" decoding="async">
             </figure>
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="5 de 5">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="5 de 10">
               <img src="/assets/otim/paraty-noite-igreja-matriz-480.webp" srcset="/assets/otim/paraty-noite-igreja-matriz-480.webp 480w, /assets/otim/paraty-noite-igreja-matriz-640.webp 640w, /assets/otim/paraty-noite-igreja-matriz-960.webp 960w, /assets/otim/paraty-noite-igreja-matriz-1280.webp 1280w" sizes="(max-width: 360px) 328px, (max-width: 412px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 54vw, 662px" width="1280" height="859" alt="Centro histórico de Paraty à noite: a Igreja Matriz iluminada, refletida na água" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="6 de 10">
+              <img src="/assets/otim/mamangua-igreja-paraty-mirim-recorte-496.webp" srcset="/assets/otim/mamangua-igreja-paraty-mirim-recorte-496.webp 496w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 47vw, 576px" width="496" height="744" alt="Igreja Nossa Senhora da Conceição, na Praia de Paraty-Mirim, vista da água" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="7 de 10">
+              <img src="/assets/otim/drive-mamangua-pico-pao-de-acucar-480.webp" srcset="/assets/otim/drive-mamangua-pico-pao-de-acucar-480.webp 480w, /assets/otim/drive-mamangua-pico-pao-de-acucar-640.webp 640w, /assets/otim/drive-mamangua-pico-pao-de-acucar-800.webp 800w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 47vw, 576px" width="800" height="533" alt="Vista do alto do Pico do Pão de Açúcar sobre o Saco do Mamanguá: pessoas na pedra, mar verde-azulado e barcos ancorados" loading="lazy" decoding="async">
+            </figure>
+            <!-- FOTO PROVISÓRIA (teste) -->
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="8 de 10">
+              <img src="/assets/otim/provisoria-lucas-16-480.webp" srcset="/assets/otim/provisoria-lucas-16-480.webp 480w, /assets/otim/provisoria-lucas-16-640.webp 640w, /assets/otim/provisoria-lucas-16-960.webp 960w, /assets/otim/provisoria-lucas-16-1176.webp 1176w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 47vw, 576px" width="1176" height="660" alt="Enseada de água verde-azulada cercada de mata, com barcos ancorados" loading="lazy" decoding="async">
+            </figure>
+            <!-- FOTO PROVISÓRIA (teste) -->
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="9 de 10">
+              <img src="/assets/otim/provisoria-lucas-18-480.webp" srcset="/assets/otim/provisoria-lucas-18-480.webp 480w, /assets/otim/provisoria-lucas-18-640.webp 640w, /assets/otim/provisoria-lucas-18-720.webp 720w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 47vw, 576px" width="720" height="875" alt="Lancha com passageiros no mar, com um morro pontudo ao fundo" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="10 de 10">
+              <img src="/assets/otim/mamangua-praia-cruzeiro-416.webp" srcset="/assets/otim/mamangua-praia-cruzeiro-416.webp 416w" sizes="(max-width: 360px) 328px, (max-width: 412px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 54vw, 662px" width="416" height="738" alt="Praia do Cruzeiro, no Mamanguá, com barcos na água verde e o Pico do Pão de Açúcar ao fundo" loading="lazy" decoding="async">
             </figure>
           </div>
           <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
           <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
         </div>
         <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 5</span>
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 10</span>
         </div>
       </div>
       <div class="oferta-info">
@@ -1141,8 +1165,8 @@
           <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
         </div>
         <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 4</span>
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 10</span>
         </div>
         <div class="consulta-topo"><div><h3 data-titulo-foco>Mamanguá Adventure</h3><p class="consulta-sub">Pico do Pão de Açúcar · barco e trilha</p></div><p class="tour-preco tour-preco-consulta"><b>A partir de R$ 460</b> <span>por pessoa</span></p></div>
         <p>Passeio de barco pelo Saco do Mamanguá e trilha guiada até o Pico do Pão de Açúcar, um dos mirantes mais bonitos da região.</p>
@@ -1195,36 +1219,6 @@
         <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Saco Bravo Adventure. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Consultar no WhatsApp</a>
       </article>
 
-      <article class="consulta" id="consulta-juatinga">
-        <div class="galeria galeria-32" data-galeria>
-          <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos da Costa da Juatinga">
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 2">
-              <img src="/assets/otim/lugar-antigos-aerea-recorte-480.webp" srcset="/assets/otim/lugar-antigos-aerea-recorte-480.webp 480w, /assets/otim/lugar-antigos-aerea-recorte-640.webp 640w, /assets/otim/lugar-antigos-aerea-recorte-960.webp 960w, /assets/otim/lugar-antigos-aerea-recorte-1200.webp 1200w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 47vw, 576px" width="1200" height="620" alt="Vista aérea da Praia dos Antigos: faixa de areia, mata e mar verde-azulado" loading="lazy" decoding="async">
-            </figure>
-            <!-- FOTO PROVISÓRIA (teste) -->
-            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 2">
-              <img src="/assets/otim/provisoria-lucas-11-480.webp" srcset="/assets/otim/provisoria-lucas-11-480.webp 480w, /assets/otim/provisoria-lucas-11-640.webp 640w, /assets/otim/provisoria-lucas-11-960.webp 960w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 47vw, 576px" width="960" height="638" alt="Praia com pedras arredondadas na areia, mar e montanhas ao fundo" loading="lazy" decoding="async">
-            </figure>
-          </div>
-          <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
-          <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
-        </div>
-        <div class="galeria-indicador" aria-hidden="true">
-          <span class="galeria-pontos"><i class="ativo"></i><i></i></span>
-          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 2</span>
-        </div>
-        <div class="consulta-topo"><div><h3 data-titulo-foco>Costa da Juatinga</h3><p class="consulta-sub">As praias mais incríveis de Paraty em um só dia</p></div><p class="tour-preco tour-preco-consulta"><b>A partir de R$ 460</b> <span>por pessoa</span></p></div>
-        <p>Passeio de barco pela Costa da Juatinga: praias preservadas, piscina natural, mergulho e almoço na Praia do Sono.</p>
-        <ul class="lista-check">
-          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Barco com operador parceiro</li>
-          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Paradas do roteiro, com tempo para banho</li>
-                    <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Organização e suporte da Trindade Adventure</li>
-          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Snorkel e guia turístico</li>
-        </ul>
-        <div class="precos-grupo"><p class="precos-grupo-titulo">Valor por pessoa, conforme o tamanho do grupo</p><dl><div><dt>2 pessoas</dt><dd>R$ 750</dd></div><div><dt>3 pessoas</dt><dd>R$ 700</dd></div><div><dt>4 pessoas</dt><dd>R$ 650</dd></div><div><dt>5 pessoas</dt><dd>R$ 600</dd></div><div><dt>6 pessoas</dt><dd>R$ 550</dd></div><div><dt>7 pessoas</dt><dd>R$ 500</dd></div><div><dt>8 ou mais</dt><dd>R$ 460</dd></div></dl><p class="precos-grupo-nota">Inclui snorkel e guia turístico. Não inclui voucher de almoço.</p></div>
-        <div class="consulta-detalhes"><h4>Roteiro</h4><ol class="consulta-roteiro"><li>Saída da Praia dos Ranchos, em Trindade</li><li>Praia Brava: passagem panorâmica</li><li>Praia da Galheta: banho e snorkel</li><li>Piscina Natural da Galheta, com uma caminhada curta</li><li>Praia dos Antigos: banho, fotos e contemplação</li><li>Praia do Sono: parada para almoço, com tempo livre</li><li>Volta à Praia dos Ranchos</li></ol><h4>Horários e informações</h4><ul class="consulta-info"><li>Encontro, saída e duração a confirmar</li></ul><h4>Importante</h4><ul class="consulta-info"><li>Depende do mar e do tempo</li><li>A ordem das paradas pode mudar por segurança</li><li>Leve protetor solar, toalha e roupa de banho</li><li>Almoço não incluso: pago direto no restaurante</li></ul><p class="consulta-pagamento"><b>Pagamento:</b> disponibilidade do barco confirmada antes da cobrança. 50% para confirmar e 50% no dia, antes do embarque.</p></div>
-        <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Costa da Juatinga. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Consultar no WhatsApp</a>
-      </article>
     </div>
   </section>
 
@@ -1271,10 +1265,9 @@
         <legend class="sr">Passeio</legend>
         <h2 class="passo-titulo"><span>1</span>Escolha o passeio</h2>
         <div class="planos-opcoes" id="escolhaPlano"></div>
-        <p class="passo-extra">Mamanguá Adventure, Saco Bravo Adventure e Costa da Juatinga são combinados pelo WhatsApp:
+        <p class="passo-extra">Mamanguá Adventure e Saco Bravo Adventure são combinados pelo WhatsApp:
           <a href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Mamanguá Adventure. Data: ___ · Pessoas: ___" target="_blank" rel="noopener">Mamanguá</a>,
-          <a href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Saco Bravo Adventure. Data: ___ · Pessoas: ___" target="_blank" rel="noopener">Saco Bravo</a> e
-          <a href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Costa da Juatinga. Data: ___ · Pessoas: ___" target="_blank" rel="noopener">Juatinga</a>.</p>
+          <a href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Saco Bravo Adventure. Data: ___ · Pessoas: ___" target="_blank" rel="noopener">Saco Bravo</a>.</p>
       </fieldset>
 
       <fieldset class="passo" id="passoData">
@@ -1785,7 +1778,7 @@
     <p>Confira nome, WhatsApp e número de pessoas antes de enviar: é por eles que a equipe confirma a reserva. Os dados são tratados como descrito na <a class="link-texto" href="/politica-de-privacidade">Política de Privacidade</a>.</p>
 
     <h2>11. Passeios sob consulta</h2>
-    <p>Mamanguá Adventure, Saco Bravo Adventure e Costa da Juatinga não têm agenda aberta no site. Data, detalhes, valores e condições são combinados com a equipe pelo WhatsApp.</p>
+    <p>Mamanguá Adventure e Saco Bravo Adventure não têm agenda aberta no site. Data, detalhes, valores e condições são combinados com a equipe pelo WhatsApp.</p>
 
     <h2>12. Contato</h2>
     <p>Dúvidas sobre estes termos ou sobre a sua reserva: <a class="link-texto" href="https://wa.me/5524992073621" data-wa="Olá! Tenho uma dúvida sobre os Termos do Passeio da Trindade Adventure." target="_blank" rel="noopener">WhatsApp (24) 99207-3621</a> ou pelo e-mail <a class="link-texto" href="/cdn-cgi/l/email-protection#b7c4c2c7d8c5c3d2f7c3c5ded9d3d6d3d2d6d3c1d2d9c3c2c5ce99d4d8da99d5c5"><span class="__cf_email__" data-cfemail="542721243b2620311420263d3a30353031353022313a2021262d7a373b397a3626">[email&#160;protected]</span></a>.</p>
@@ -1926,7 +1919,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261125-pular" defer></script>
+<script src="/app.min.js?v=20261125-fotos" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>
