@@ -8,7 +8,7 @@ Branch local: `agentes/engenheiro-chefe/auditoria-2026-11-25`, criada a partir d
 
 | Commit | Assunto |
 |---|---|
-| abb6e00 | Admin Origem: cherry-pick do PR #8. O @ do Instagram já estava certo: nenhum `trindadeadventurerj` no código. |
+| abb6e00 | Admin Origem: cherry-pick do PR #8. O @ do Instagram já estava certo: nenhuma variação com "rj" no código. |
 | ec63b17 | P0.1: rota `/api/parceiro`, e `?parceiro=` também credita a venda. |
 | f0415df | P0.2: voucher com texto único, sem pousadas, sem "passeio de barco" e sem "seguro". |
 | ed05250 | P1.1: origem da visita com utm e fbclid. |

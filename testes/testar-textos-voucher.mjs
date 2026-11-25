@@ -35,8 +35,10 @@ for (const [f, bruto] of Object.entries(textos)) {
 
 const home = textos["index.html"];
 checar("VS texto aprovado do voucher aparece nos cartões e no detalhe", home.split(TEXTO_APROVADO).length - 1 >= 4);
-checar("VS estacionamento: condição de hoje mantida (\"comprando antes, até no estacionamento\") — TODO decisão do Lucas", home.includes("comprando antes, até no estacionamento"));
+checar("VS estacionamento: voucher vale na hora de pagar, no dia (decisão do Lucas, 25/11)", home.includes("no estacionamento (é só usar na hora de pagar, no dia do passeio)") && !home.includes("comprando antes"));
 checar("VS valor do voucher continua R$ 60 no app.js (Adventure e Boat)", /id:"adventure"[^\n]*voucher:60/.test(textos["app.js"]) && /id:"boat"[^\n]*voucher:60/.test(textos["app.js"]));
+checar("VS cupom das pousadas saiu (decisão do Lucas, 25/11)", !/TRINDADE10|cupom:/.test(textos["app.js"] + textos["_worker.js"]));
+checar("VS termo do parceiro sem pousada (parceiro-v2)", textos["_worker.js"].includes('TERMO_PARCEIRO_VERSAO = "parceiro-v2"') && !/restaurante, pousada ou comércio/.test(textos["_worker.js"]));
 checar("VS colete salva-vidas continua citado (equipamento)", /Colete salva-vidas/.test(home));
 
 console.log(`\n${total - falhas}/${total} verificações passaram.` + (falhas ? ` — ${falhas} FALHA(S).` : ""));

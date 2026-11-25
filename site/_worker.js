@@ -1223,7 +1223,6 @@ async function lerConfig(env) {
     retornoLimiteMin: minutosDe(c.retorno_limite || RETORNO_LIMITE_PADRAO),
     whatsapp: c.whatsapp || "5524992073621",
     instagram: c.instagram || "trindadeadventure",
-    cupom: c.cupom || "TRINDADE10",
     beneficioInstagram: c.beneficio_instagram || "Siga e receba as fotos do seu dia de passeio."
   };
 }
@@ -3159,11 +3158,11 @@ async function adminFotoParceiro(env, id, n) {
    aceiteTermo === true e termoVersao igual à versão atual. No banco ficam a versão, o SHA-256 do texto aceito, a hora
    e o IP. Mudou o texto? Troque TERMO_PARCEIRO_VERSAO (o aceite antigo continua registrado com o hash antigo).
    PROVISÓRIO: texto escrito a partir das regras combinadas com o Lucas; revisar com advogado antes de valer de vez. */
-const TERMO_PARCEIRO_VERSAO = "parceiro-v1";
+const TERMO_PARCEIRO_VERSAO = "parceiro-v2"; // v2 (25/11/2026): pousada sai da seção 1 (o voucher não vale em pousadas)
 const TERMO_PARCEIRO = {
   titulo: "Termo de Compromisso do Parceiro — Trindade Adventure",
   secoes: [
-    ["1. O que é esta parceria", "Ao se cadastrar, o estabelecimento (restaurante, pousada ou comércio) passa a ser parceiro da Trindade Adventure: aceita o voucher dos passeios Trindade Adventure e Trindade Boat e pode indicar clientes pelo seu QR Code de indicação. A parceria só começa a valer depois que a Trindade Adventure aprovar o cadastro."],
+    ["1. O que é esta parceria", "Ao se cadastrar, o estabelecimento (restaurante, quiosque, banca, estacionamento ou comércio) passa a ser parceiro da Trindade Adventure: aceita o voucher dos passeios Trindade Adventure e Trindade Boat e pode indicar clientes pelo seu QR Code de indicação. A parceria só começa a valer depois que a Trindade Adventure aprovar o cadastro."],
     ["2. Como o voucher funciona", "O voucher vale R$ 60 por pessoa pagante da reserva e é usado no dia do passeio. O cliente lê o QR Code do voucher no balcão, digita o código da reserva e recebe um número de voucher (ex.: V-ABC123), que deve ser conferido pelo parceiro antes de aceitar. O voucher é usado uma única vez, só no parceiro em que foi confirmado, e não é trocado por dinheiro nem dá troco. Se o consumo passar do valor do voucher, a diferença é paga pelo cliente diretamente ao parceiro."],
     ["3. Repasse ao parceiro", "A Trindade Adventure repassa ao parceiro o valor dos vouchers confirmados no seu QR Code. O repasse é feito todos os dias, a partir das 19h, referente aos vouchers do dia, por Pix na chave informada no cadastro. O painel do parceiro mostra cada voucher (número, data, reserva, pessoas e valor) e é a base do repasse."],
     ["4. Conferência e contestação", "O parceiro confere os vouchers no seu painel. Qualquer divergência deve ser informada à Trindade Adventure pelo WhatsApp em até 7 dias da data do voucher; depois desse prazo, os valores repassados são considerados conferidos. Voucher sem número válido no painel não é repassado."],
@@ -3770,7 +3769,7 @@ async function adminGravarConfig(request, env) {
   try { b = await request.json(); } catch { return erro("Corpo inválido."); }
   const permitidas = new Set([
     "capacidade", "slot_inicio", "slot_fim", "saida_apos", "cancelamento_h", "retorno_limite",
-    "whatsapp", "instagram", "cupom", "beneficio_instagram"
+    "whatsapp", "instagram", "beneficio_instagram"
   ]);
   const stmts = [];
   for (const [k, v] of Object.entries(b || {})) {

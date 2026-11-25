@@ -36,7 +36,6 @@ const CFG = {
   limitePaxPedido: 15, // máximo de pessoas por reserva (o servidor recusa mais: LIMITE_PAX_PEDIDO no _worker.js)
   janelaReservaDias: 90, // reservas de hoje até hoje + 90 dias (JANELA_RESERVA_DIAS no _worker.js)
   cancelamentoH: 12,
-  cupom: "TRINDADE10",
   /* Dois pontos de propósito: a previsão de terra é lida na própria vila, e a
      de mar num ponto ao largo. O modelo marinho não responde para coordenada
      em terra firme — se pedíssemos a onda no endereço da vila, voltaria vazio. */
