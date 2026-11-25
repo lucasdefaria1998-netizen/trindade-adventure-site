@@ -274,37 +274,47 @@ const Origem = {
     } catch (e) { return "sem-sessao"; }
   },
 
-  // Detecta uma vez, na primeira visita, e guarda — assim um clique que veio
-  // do Instagram continua contando como Instagram mesmo se a pessoa voltar ao
-  // site direto pela barra de endereço dias depois.
+  // Detecta na primeira visita e guarda — assim um clique que veio do Instagram continua contando como
+  // Instagram mesmo se a pessoa voltar ao site direto pela barra de endereço dias depois.
+  // Auditoria 25/11 (P1.1): um clique NOVO com ?fonte=, utm_* ou fbclid passa por cima de "direto" (só dele).
   detectar() {
-    try {
-      const salvo = localStorage.getItem(this.CHAVE_ORIGEM);
-      if (salvo) return JSON.parse(salvo);
-    } catch (e) {}
+    let salvo = null;
+    try { salvo = JSON.parse(localStorage.getItem(this.CHAVE_ORIGEM) || "null"); } catch (e) {}
+    const agora = this.daUrl(location.search, document.referrer, navigator.userAgent);
+    if (salvo && salvo.origem && !(salvo.origem === "direto" && agora.campanha)) return salvo;
+    const dado = { origem: agora.origem, detalhe: agora.detalhe };
+    try { localStorage.setItem(this.CHAVE_ORIGEM, JSON.stringify(dado)); } catch (e) {}
+    return dado;
+  },
 
-    const params = new URLSearchParams(location.search);
+  // Função pura (testável): de onde veio esta visita. campanha = veio de um link marcado (fonte/utm/fbclid).
+  daUrl(busca, referrer, ua) {
+    const params = new URLSearchParams(busca || "");
+    const limpa = v => String(v || "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40);
     const fonte = params.get("fonte");
-    let origem = "direto", detalhe = "";
-
-    if (fonte) {
-      origem = "link:" + fonte.slice(0, 40);
-      detalhe = fonte;
-    } else if (document.referrer) {
+    const utm = limpa(params.get("utm_source"));
+    const fbclid = params.get("fbclid");
+    if (fonte) return { origem: "link:" + limpa(fonte), detalhe: String(fonte).slice(0, 80), campanha: true };
+    if (utm) {
+      const detalhe = [utm, limpa(params.get("utm_medium")), limpa(params.get("utm_campaign"))].filter(Boolean).join("/");
+      const origem = /^(ig|instagram)/.test(utm) ? "instagram" : /^(fb|facebook|meta)/.test(utm) ? "facebook" : /^google/.test(utm) ? "google" : "link:utm-" + utm;
+      return { origem, detalhe, campanha: true };
+    }
+    // fbclid sem utm: anúncio/post do Meta. O navegador do Instagram nem sempre manda referrer, então o user agent decide.
+    if (fbclid) return { origem: /Instagram/i.test(ua || "") ? "instagram" : "facebook", detalhe: "fbclid", campanha: true };
+    if (referrer) {
       try {
-        const host = new URL(document.referrer).host;
-        detalhe = host;
+        const host = new URL(referrer).host;
+        let origem = "outro";
         if (/instagram\.com/.test(host)) origem = "instagram";
         else if (/google\./.test(host)) origem = "google";
         else if (/facebook\.com|fb\.com|fb\.me/.test(host)) origem = "facebook";
         else if (/whatsapp\.com/.test(host)) origem = "whatsapp";
-        else origem = "outro";
-      } catch (e) { origem = "outro"; }
+        return { origem, detalhe: host, campanha: false };
+      } catch (e) { return { origem: "outro", detalhe: "", campanha: false }; }
     }
-
-    const dado = { origem, detalhe };
-    try { localStorage.setItem(this.CHAVE_ORIGEM, JSON.stringify(dado)); } catch (e) {}
-    return dado;
+    if (/Instagram/i.test(ua || "")) return { origem: "instagram", detalhe: "app do Instagram (sem referrer)", campanha: false };
+    return { origem: "direto", detalhe: "", campanha: false };
   }
 };
 
