@@ -76,3 +76,15 @@ body.parceiro-body .btn-secundario:hover{background:#eef5ef !important}
 [data-so-negocio][hidden]{display:none!important}
 .parceiro-abas[hidden],.qr-caixa[hidden]{display:none}
 .parceiro-resumo div[hidden]{display:none}
+
+/* Folheto do Programa de Parcerias (25/11/2026) */
+.parceiro-folheto{background:#fff;color:#0a2e1a;border:2px solid #a87b2b;border-radius:18px;padding:20px;margin:0 0 20px}
+.parceiro-folheto h2{font-size:1.35rem;line-height:1.25;margin:4px 0 14px;color:#0a3d22}
+.folheto-selo{display:inline-block;background:#a87b2b;color:#fff;border-radius:999px;padding:4px 12px;font-size:.85rem;font-weight:700;margin:0}
+.folheto-grade{display:grid;gap:14px}
+@media (min-width:760px){.folheto-grade{grid-template-columns:repeat(3,1fr)}}
+.folheto-caixa{border:1px solid #e3d6bd;border-radius:12px;padding:14px}
+.folheto-caixa h3{font-size:1.05rem;margin:0 0 8px;color:#0a3d22}
+.folheto-caixa ul,.folheto-caixa ol{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:.95rem;color:#1b1a17}
+.folheto-check{list-style:"✓  "}
+.folheto-chamada{margin:14px 0 0;font-weight:700;color:#0a3d22}

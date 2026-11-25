@@ -43,7 +43,7 @@
     document.getElementById("introParceiro").textContent = t.intro;
     [["[data-rotulo-nome]", "nome"], ["[data-rotulo-descricao]", "descricao"], ["[data-rotulo-pix]", "pix"], ["[data-rotulo-fotos]", "fotos"], ["[data-rotulo-foto1]", "foto1"]]
       .forEach(function (x) { form.querySelector(x[0]).textContent = t[x[1]]; });
-    form.querySelectorAll("[data-so-negocio]").forEach(function (el) { el.hidden = vend; });
+    document.querySelectorAll("[data-so-negocio]").forEach(function (el) { el.hidden = vend; });
     form.elements.tipo.required = !vend; form.elements.responsavel.required = !vend; form.elements.foto2.required = !vend;
     form.elements.nome.autocomplete = vend ? "name" : "organization";
     mostrar("");
