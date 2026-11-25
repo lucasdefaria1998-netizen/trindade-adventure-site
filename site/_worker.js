@@ -2342,6 +2342,17 @@ async function statusDoPagamento(request, env, url) {
     ok: true, status, tipo: c.tipo, valor: Number(c.valor_centavos) / 100,
     passeio: PLANOS[c.plano] ? PLANOS[c.plano].nome : c.plano, data: c.data, hora: horaLabel(Number(c.hora)), pax: Number(c.pax)
   };
+  if (status === "aguardando") {
+    resp.expiraEm = c.expira_em;
+    // Página recarregada no meio do Pix: devolve o QR de novo (só quando pedido, não a cada consulta).
+    if (url.searchParams.get("qr") === "1") {
+      const cobPix = await env.DB.prepare("SELECT asaas_id FROM cobrancas WHERE ref_publica = ?1").bind(ref).first();
+      if (cobPix && ehPagamentoDireto(cobPix.asaas_id)) {
+        try { resp.pix = await qrCodePix(env, cobPix.asaas_id); }
+        catch (e) { console.error("[asaas]", mascarar(e && e.message ? e.message : String(e))); }
+      }
+    }
+  }
   if (status === "pago") {
     const pago = await env.DB.prepare(SQL_PAGO_CENTAVOS).bind(c.reserva_id).first();
     resp.saldo = Math.max(0, Math.round(Number(c.total) * 100) - Number(pago.pago)) / 100;

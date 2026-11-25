@@ -649,6 +649,9 @@ async function cancelarCliente(codigo, telefone) {
   checar("X2  CPF não fica gravado no banco do site", !JSON.stringify(db.prepare("SELECT * FROM reservas").all()).includes(CPF_N) && !JSON.stringify(db.prepare("SELECT * FROM cobrancas").all()).includes(CPF_N));
   const st0 = await getJSON("/api/pagamento?ref=" + pg.ref);
   checar("X2  antes de pagar: aguardando", st0.corpo.status === "aguardando", JSON.stringify(st0.corpo));
+  checar("X2  consulta normal não busca o QR no Asaas (só com ?qr=1)", !st0.corpo.pix);
+  const stQr = await getJSON("/api/pagamento?ref=" + pg.ref + "&qr=1");
+  checar("X2  página recarregada (?qr=1): devolve o mesmo Pix para mostrar de novo", stQr.corpo.status === "aguardando" && stQr.corpo.pix && stQr.corpo.pix.copiaCola === pg.pix.copiaCola && typeof stQr.corpo.expiraEm === "string", JSON.stringify(stQr.corpo));
 
   asaasPedidos = [];
   const px2 = await reservar({ ...base, hora: 11, cpf: CPF });

@@ -54,7 +54,7 @@ header.topo .quem{font-family:var(--mono);font-size:11px;color:var(--muted);marg
 .slot{border:1px solid var(--line-2);border-radius:4px;padding:8px;text-align:center;background:var(--surface)}
 .slot b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
 .slot .oc{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
-.slot .barra{height:3px;background:var(--surface-2);margin-top:5px;border-radius:2px;overflow:hidden}
+.slot .barra{display:block;height:3px;background:var(--surface-2);margin-top:5px;border-radius:2px;overflow:hidden}
 .slot .barra i{display:block;height:100%;background:var(--accent)}
 .slot.cheio .barra i{background:var(--bad)}
 .slot.quase .barra i{background:var(--warn)}
@@ -83,7 +83,7 @@ tr:last-child td{border-bottom:none}
 .barras{display:flex;flex-direction:column;gap:8px}
 .barras .lin{display:grid;grid-template-columns:120px 1fr 90px;gap:10px;align-items:center;font-size:12px}
 .barras .trilho{height:14px;background:var(--surface-2);border-radius:3px;overflow:hidden}
-.barras .fill{height:100%;background:var(--accent)}
+.barras .fill{display:block;height:100%;background:var(--accent)}
 .funil{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .funil .et{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px}
 .funil .et .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}

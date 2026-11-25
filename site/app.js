@@ -207,14 +207,34 @@ function pintarFaixasDeHorarios() {
 
 const linkWA = texto => `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(texto)}`;
 
+/* Aviso curto. A região viva é criada uma vez (vazia) e só depois recebe o texto: assim o leitor de tela
+   anuncia. Fica na tela tempo de ler (mínimo 6 s, mais para frases longas). */
+let torradaTimer = null;
 function torrada(msg) {
-  $$(".torrada").forEach(t => t.remove());
-  const d = document.createElement("div");
-  d.className = "torrada";
-  d.setAttribute("role", "status");
-  d.textContent = msg;
-  document.body.appendChild(d);
-  setTimeout(() => d.remove(), 3000);
+  let d = document.getElementById("torrada");
+  if (!d) {
+    d = document.createElement("div");
+    d.id = "torrada";
+    d.className = "torrada";
+    d.setAttribute("role", "status");
+    d.setAttribute("aria-live", "polite");
+    d.hidden = true;
+    document.body.appendChild(d);
+  }
+  d.textContent = "";
+  d.hidden = false;
+  requestAnimationFrame(() => { d.textContent = msg; });
+  clearTimeout(torradaTimer);
+  torradaTimer = setTimeout(() => { d.hidden = true; d.textContent = ""; }, Math.max(6000, String(msg).length * 90));
+}
+
+/* Tela nova no lugar do formulário (Pix, pagamento, reserva paga): o foco vai para o título dela,
+   para o teclado continuar dali e o leitor de tela ler o que mudou. */
+function focarTitulo(alvo) {
+  const h = alvo && alvo.querySelector("h2");
+  if (!h) return;
+  h.setAttribute("tabindex", "-1");
+  h.focus({ preventScroll: true });
 }
 
 /* Todo link com data-wa recebe a URL do WhatsApp já com a mensagem pronta.
@@ -1095,9 +1115,22 @@ function desenharPlanos() {
   }).join("");
 }
 
+/* A lista é redesenhada inteira (innerHTML): se o foco estava num botão dela, ele volta para o botão
+   equivalente depois de redesenhar — senão o teclado e o leitor de tela caem no começo da página. */
+function guardarFoco(alvo, atributo) {
+  const a = document.activeElement;
+  return a && alvo.contains(a) && a.hasAttribute(atributo) ? a.getAttribute(atributo) : null;
+}
+function devolverFoco(alvo, atributo, valor) {
+  if (valor == null) return;
+  const b = alvo.querySelector(`[${atributo}="${CSS.escape(valor)}"]`);
+  if (b && !b.disabled) b.focus({ preventScroll: true });
+}
+
 function desenharDatas() {
   const alvo = $("#listaDatas");
   if (!alvo) return;
+  const focoData = guardarFoco(alvo, "data-data");
   const dias = Array.from({ length: 14 }, (_, i) => somaDias(hojeISO(), i));
   alvo.innerHTML = dias.map(iso => `
     <button type="button" class="data-btn" data-data="${iso}" aria-pressed="${iso === reserva.data}">
@@ -1105,6 +1138,7 @@ function desenharDatas() {
       <div class="dia">${iso.slice(8, 10)}</div>
       <div class="mes">${MESES[+iso.slice(5, 7) - 1]}</div>
     </button>`).join("");
+  devolverFoco(alvo, "data-data", focoData);
   const dt = $("#dtPick");
   if (dt) { dt.value = reserva.data; dt.min = hojeISO(); dt.max = somaDias(hojeISO(), CFG.janelaReservaDias); }
 }
@@ -1149,6 +1183,7 @@ function pintarHorarios() {
 
   const grade = (dispoCache && dispoCache.data === reserva.data) ? dispoCache.grade : null;
 
+  const focoHora = guardarFoco(alvo, "data-hora");
   alvo.innerHTML = horas.map(h => {
     const passou = ehHoje && h <= horaAtual;
     const info = grade ? grade[String(h)] : null; // já normalizada em atualizarDisponibilidade(): { restam: inteiro, bloqueado: booleano }
@@ -1173,6 +1208,7 @@ function pintarHorarios() {
   }).join("");
   // Valor dinâmico aplicado pelo CSSOM (não por atributo style=), para a CSP poder bloquear style inline.
   $$(".slot-capacity-fill[data-ratio]", alvo).forEach(el => el.style.setProperty("--capacity-ratio", el.dataset.ratio));
+  devolverFoco(alvo, "data-hora", focoHora);
 
   const aviso = $("#avisoHorario");
   if (aviso) {
@@ -1626,6 +1662,7 @@ function mostrarPagamento(pg) {
   alvo.hidden = false;
   $("#formReserva").hidden = true;
   rolarAte(alvo);
+  focarTitulo(alvo);
   // Fica de olho no pagamento: quando o Asaas confirmar, esta mesma tela vira "Reserva paga".
   if (RetornoPagamento.REF.test(String(pg.ref))) {
     RetornoPagamento.acompanhar(pg.ref, st => {
@@ -1673,9 +1710,9 @@ const RetornoPagamento = {
       return v && typeof v === "object" ? v : {};
     } catch (e) { return {}; }
   },
-  async consultar(ref) {
+  async consultar(ref, comQr) {
     try {
-      const r = await fetch("/api/pagamento?ref=" + encodeURIComponent(ref), { headers: { accept: "application/json" }, cache: "no-store" });
+      const r = await fetch("/api/pagamento?ref=" + encodeURIComponent(ref) + (comQr ? "&qr=1" : ""), { headers: { accept: "application/json" }, cache: "no-store" });
       const corpo = await r.json().catch(() => null);
       if (r.status === 404 && corpo) return { naoEncontrado: true };
       return r.ok ? corpo : null;
@@ -1766,7 +1803,10 @@ const RetornoPagamento = {
         ${st && st.valor ? `<div class="linhas"><div class="linha"><span>Passeio</span><b>${esc(st.passeio)}</b></div><div class="linha"><span>Valor</span><b class="num">${esc(BRL(st.valor))}</b></div></div>` : ""}
         ${falarWA}`;
     }
+    const tituloAntes = alvo.querySelector("h2") ? alvo.querySelector("h2").textContent : "";
     alvo.innerHTML = `<div class="caixa confirma">${html}</div>`;
+    // Só muda o foco quando a tela mudou de fato (a consulta repete a cada 3 s).
+    if (alvo.querySelector("h2") && alvo.querySelector("h2").textContent !== tituloAntes) focarTitulo(alvo);
     const btn = alvo.querySelector("[data-novo-pedido]");
     if (btn) btn.onclick = () => {
       this.parar();
@@ -1780,8 +1820,22 @@ const RetornoPagamento = {
     };
     return fim;
   },
+  // Apaga dados de pagamentos antigos (nome e WhatsApp guardados para a mensagem): no máximo 2 dias.
+  limparAntigos() {
+    try {
+      const limite = Date.now() - 2 * 24 * 3600e3;
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith("trindade.pg.")) continue;
+        let v = null;
+        try { v = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { v = null; }
+        if (!v || !(Number(v.t) > limite)) localStorage.removeItem(k);
+      }
+    } catch (e) { /* sem armazenamento */ }
+  },
   // Página aberta de volta pelo Asaas: /reservar?pagamento=<ref>
   aoVoltar() {
+    this.limparAntigos();
     const ref = new URLSearchParams(location.search).get("pagamento");
     if (!ref || !this.REF.test(ref)) return;
     const alvo = $("#reservaFeita"), form = $("#formReserva");
@@ -1790,15 +1844,31 @@ const RetornoPagamento = {
     alvo.hidden = false;
     this.desenhar(alvo, ref, null);
     rolarAte(alvo);
-    this.acompanhar(ref, st => this.desenhar(alvo, ref, st));
+    this.consultar(ref, true).then(st => {
+      if (st && st.ok && st.status === "aguardando" && st.pix && typeof st.pix.copiaCola === "string") {
+        mostrarPix({ ref, valor: st.valor, expiraEm: st.expiraEm, pix: st.pix }, st);
+        return;
+      }
+      this.acompanhar(ref, s2 => this.desenhar(alvo, ref, s2));
+    });
   }
 };
 
 /* Tela do Pix: QR code (imagem que vem do Asaas) e o copia e cola. A página fica perguntando ao servidor;
    quando o webhook do Asaas confirmar, ela vira "Reserva paga e confirmada" com o botão do WhatsApp. */
-function mostrarPix(pg) {
+function mostrarPix(pg, info) {
   const p = planoPor(reserva.plano);
+  // Vindo da página recarregada, os dados do passeio são os do servidor (o formulário já não existe).
+  const nomePasseio = info ? info.passeio : p.nome;
+  const quando = info
+    ? (info.data && /^\d{4}-\d{2}-\d{2}$/.test(info.data) ? dataBR(info.data) : "") + (info.hora ? " · " + info.hora : "")
+    : dataBR(reserva.data) + " · " + horaLabel(reserva.hora);
   const alvo = $("#reservaFeita");
+  // A referência do pagamento vai para o endereço: se o celular recarregar a aba (ida ao app do banco),
+  // a página volta para esta mesma tela em vez do formulário vazio.
+  if (RetornoPagamento.REF.test(String(pg.ref))) {
+    try { history.replaceState(history.state, "", "/reservar?pagamento=" + pg.ref); } catch (e) { /* segue sem */ }
+  }
   const qrOk = typeof pg.pix.qr === "string" && pg.pix.qr.length < 300000 && /^[A-Za-z0-9+/=]+$/.test(pg.pix.qr);
   const ate = pg.expiraEm && !isNaN(Date.parse(pg.expiraEm))
     ? new Date(pg.expiraEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
@@ -1808,14 +1878,14 @@ function mostrarPix(pg) {
         <h2>Pague com Pix</h2>
         <p>No app do seu banco, escolha Pix e leia o QR code ou use o código copia e cola. Assim que o pagamento entrar, esta tela confirma a reserva sozinha.</p>
       </div>
-      ${qrOk ? `<img class="pix-qr" src="data:image/png;base64,${pg.pix.qr}" width="220" height="220" alt="QR code do Pix">` : ""}
+      ${qrOk ? `<img class="pix-qr" src="data:image/png;base64,${pg.pix.qr}" width="220" height="220" alt="QR code do Pix de ${esc(BRL(pg.valor))} para a Trindade Adventure. Quem não puder ler o QR code usa o código copia e cola logo abaixo.">` : ""}
       <div class="pix-copia">
         <input id="pixCodigo" readonly value="${esc(pg.pix.copiaCola)}" aria-label="Código Pix copia e cola">
-        <button class="btn btn-primario" type="button" id="btnCopiarPix">Copiar</button>
+        <button class="btn btn-primario" type="button" id="btnCopiarPix" aria-label="Copiar o código Pix copia e cola">Copiar</button>
       </div>
       <div class="linhas">
-        <div class="linha"><span>Passeio</span><b>${esc(p.nome)}</b></div>
-        <div class="linha"><span>Data e horário</span><b class="num">${esc(dataBR(reserva.data))} · ${esc(horaLabel(reserva.hora))}</b></div>
+        <div class="linha"><span>Passeio</span><b>${esc(nomePasseio)}</b></div>
+        ${quando ? `<div class="linha"><span>Data e horário</span><b class="num">${esc(quando)}</b></div>` : ""}
         <div class="linha linha-ouro"><span>Valor do Pix</span><b class="num">${esc(BRL(pg.valor))}</b></div>
         ${ate ? `<div class="linha"><span>Pague até</span><b class="num">${esc(ate)}</b></div>` : ""}
       </div>
@@ -1825,6 +1895,7 @@ function mostrarPix(pg) {
   alvo.hidden = false;
   $("#formReserva").hidden = true;
   rolarAte(alvo);
+  focarTitulo(alvo);
   $("#btnCopiarPix").onclick = async () => {
     const campo = $("#pixCodigo");
     try { await navigator.clipboard.writeText(campo.value); }
@@ -1842,6 +1913,7 @@ function mostrarPix(pg) {
   });
   $("#btnNova").onclick = () => {
     RetornoPagamento.parar();
+    if (location.search) { try { history.replaceState(history.state, "", location.pathname); } catch (e) { /* segue */ } }
     alvo.hidden = true;
     $("#formReserva").hidden = false;
     reserva.hora = null;
