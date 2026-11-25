@@ -4,15 +4,15 @@
     "sha256": "5e312c9b7fe8c5ed0618658b2d2cb42fefb5e34ab167deb6d555a500a299015e"
   },
   "app.min.js": {
-    "v": "20261125-fotos",
-    "sha256": "d45c04bdd02e0de3637723e7e2abd72be29b550d83a736584fca74ad3a9d11ac"
+    "v": "20261125-vitrine",
+    "sha256": "bc69d06d041b69e6901bba472a860696757f470e051a5b73b78eae5b4b242971"
   },
   "motion.js": {
     "v": "20261116-p13",
     "sha256": "862dc5ef0a70868fe06aba00e840dc3e9aafb1230dfec745fab7c51a7386955d"
   },
   "estilo.min.css": {
-    "v": "20261125-fotos",
-    "sha256": "b6962fafe1447055458b8133445e67c1fae0ecfbc22a4036fe0431ade4e9a18e"
+    "v": "20261125-vitrine",
+    "sha256": "452edf035ed1aa75ecfd916ea8f251493c90bc883f55b1125a803f3830525d12"
   }
 }

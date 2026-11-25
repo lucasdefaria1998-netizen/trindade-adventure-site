@@ -607,6 +607,65 @@ function agendarOcioso(fn) {
   else setTimeout(fn, 300);
 }
 
+/* Vitrine dos parceiros aprovados (25/11/2026): /parceiros (abas Pousadas, Restaurantes, Estacionamentos)
+   e /banana-sofa-stand-up. Os cartões saem de /api/parceiros/vitrine; as pousadas escritas à mão continuam. */
+const Vitrine = {
+  carregada: false,
+  async carregar() {
+    if (this.carregada) return;
+    this.carregada = true;
+    let lista = [];
+    try {
+      const r = await fetch("/api/parceiros/vitrine", { headers: { accept: "application/json" } });
+      const j = await r.json();
+      if (j && j.ok && Array.isArray(j.parceiros)) lista = j.parceiros;
+    } catch (e) { /* sem rede: ficam só as pousadas fixas e os avisos */ }
+    for (const caixa of $$("[data-vitrine]")) {
+      const tipo = caixa.dataset.vitrine;
+      const meus = lista.filter(p => p.tipo === tipo);
+      caixa.insertAdjacentHTML("beforeend", meus.map(p => this.cartao(p)).join(""));
+      const vazio = document.querySelector(`[data-vitrine-vazia="${CSS.escape(tipo)}"]`);
+      if (vazio) vazio.hidden = meus.length > 0;
+      if (tipo === "Estacionamento") { const aba = $("#abaV-estacionamentos"); if (aba) aba.hidden = !meus.length; }
+    }
+  },
+  cartao(p) {
+    const insta = /^[A-Za-z0-9._]{1,30}$/.test(p.instagram || "") ? p.instagram : "";
+    const foto = Array.isArray(p.fotos) && /^\/api\/parceiros\/publico\/foto\?c=[a-z2-7]{8}&n=[12]$/.test(p.fotos[0] || "") ? p.fotos[0] : "";
+    return `<article class="parceira">
+      ${foto ? `<div class="thumb media"><img src="${esc(foto)}" width="720" height="540" alt="Foto de ${esc(p.nome)}" loading="lazy" decoding="async"></div>` : ""}
+      <div class="parceira-corpo">
+        <div class="parceira-tags"><span class="pill">${p.tipo === "Pousada" || p.tipo === "Restaurante" ? "Voucher vale aqui" : esc(p.tipo)}</span></div>
+        <h3>${esc(p.nome)}</h3>
+        <p class="parceira-local">Trindade · Paraty · RJ</p>
+        ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
+        ${insta ? `<div class="parceira-rodape"><a class="link-texto" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener">@${esc(insta)} no Instagram</a></div>` : ""}
+      </div>
+    </article>`;
+  },
+  ligarAbas() {
+    const abas = $$("[data-aba-vitrine]");
+    const escolher = b => {
+      abas.forEach(x => {
+        const sel = x === b;
+        x.setAttribute("aria-selected", String(sel)); x.tabIndex = sel ? 0 : -1;
+        const painel = document.getElementById(x.getAttribute("aria-controls"));
+        if (painel) painel.hidden = !sel;
+      });
+    };
+    abas.forEach(b => {
+      b.addEventListener("click", () => escolher(b));
+      b.addEventListener("keydown", e => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        const vis = abas.filter(x => !x.hidden);
+        const i = vis.indexOf(b) + (e.key === "ArrowRight" ? 1 : -1);
+        const alvo = vis[(i + vis.length) % vis.length];
+        escolher(alvo); alvo.focus();
+      });
+    });
+  }
+};
+
 function aplicarRota(rolarTopo) {
   const rota = lerRota();
   const { nome, params } = rota;
@@ -634,6 +693,7 @@ function aplicarRota(rolarTopo) {
   // deveria inflar o "abriram reserva" do funil no painel.
   // O script do desafio anti-robô só é baixado na página de reserva.
   if (nome === "reservar") Turnstile.carregar();
+  if (nome === "pousadas" || nome === "agua") Vitrine.carregar();
 
   if (nome === "reservar" && !aplicarRota.jaAbriuReserva) {
     aplicarRota.jaAbriuReserva = true;
@@ -2845,6 +2905,7 @@ function iniciar() {
   aplicarRota(false);
   montarOsDemais();
   ligarAcabamentos();
+  Vitrine.ligarAbas();
   RetornoPagamento.aoVoltar();
 
   // Tempo e mar e a métrica de visita esperam a página terminar de carregar:

@@ -154,6 +154,16 @@
       "titulo": "Pousadas parceiras em Trindade | Trindade Adventure",
       "descricao": "Pousadas parceiras em Trindade, Paraty, onde o voucher de R$ 60 por pessoa dos passeios Trindade Adventure e Trindade Boat também vale."
     },
+    "/parceiros": {
+      "secao": "pousadas",
+      "titulo": "Parceiros em Trindade | Trindade Adventure",
+      "descricao": "Pousadas, restaurantes e estacionamentos parceiros em Trindade, Paraty, onde o voucher dos passeios da Trindade Adventure também vale."
+    },
+    "/banana-sofa-stand-up": {
+      "secao": "agua",
+      "titulo": "Banana boat, sofá e stand-up | Trindade Adventure",
+      "descricao": "Banana boat, sofá aquático e stand-up paddle em Trindade, Paraty, com os parceiros da Trindade Adventure."
+    },
     "/historia": {
       "secao": "historia",
       "titulo": "História de Trindade, Paraty | Trindade Adventure",
@@ -235,8 +245,8 @@
      (defer) troca para "all". Sem JavaScript, o <noscript> carrega do jeito normal. Até a fonte
      carregar, o texto aparece na fonte do sistema, com métricas parecidas. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" media="print" data-async>
-<link rel="stylesheet" href="/estilo.min.css?v=20261125-fotos" media="print" data-async>
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261125-fotos"></noscript>
+<link rel="stylesheet" href="/estilo.min.css?v=20261125-vitrine" media="print" data-async>
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261125-vitrine"></noscript>
 <script src="/boot.js?v=20261125-pular" defer></script>
 <link rel="preload" as="image" href="/assets/otim/abertura-t3-fim-retrato-864.webp" media="(max-width: 640px)" fetchpriority="high">
 <link rel="preload" as="image" href="/assets/abertura-t3-fim-1920.webp" media="(min-width: 641px)" fetchpriority="high">
@@ -406,7 +416,8 @@
       <a class="so-menu" href="/" data-rota="inicio">Início</a>
       <a href="/passeios" data-rota="passeios">Passeios</a>
       <a href="/pescaria" data-rota="pescaria">Pescaria</a>
-      <a href="/pousadas" data-rota="pousadas">Pousadas</a>
+      <a href="/parceiros" data-rota="pousadas">Parceiros</a>
+      <a href="/banana-sofa-stand-up" data-rota="agua">Banana e stand-up</a>
       <a href="/historia" data-rota="historia">História</a>
       <a href="/contato" data-rota="contato">Contato</a>
       <a class="nav-cta" href="/reservar" data-rota="reservar">Reservar</a>
@@ -1508,11 +1519,24 @@
      Cada pousada é um <article data-pousada="slug">. O servidor (_worker.js) remove do HTML
      as que não estão em site-config → parceiros.pousadasAtivas: só entra quem autorizou por
      escrito e confirmou que aceita o voucher. Com a lista vazia, aparece o aviso [data-pousadas-vazio]. -->
+<section class="secao" id="agua" data-secao="agua" aria-labelledby="titulo-agua" hidden>
+  <header class="pagina-cabeca pagina-cabeca-linha">
+    <div>
+      <h1 data-titulo id="titulo-agua">Banana boat, sofá e stand-up</h1>
+      <p>Diversão na água em Trindade com os parceiros da Trindade Adventure: banana boat, sofá aquático e stand-up paddle. O banana boat também pode ser incluído como adicional no Trindade Essencial e no Trindade Adventure, por R$ 50 por pessoa.</p>
+    </div>
+    <a class="link-seta" href="/reservar">Reservar um passeio<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
+  </header>
+  <h2 class="sr">Parceiros de banana boat, sofá e stand-up</h2>
+  <div class="pousadas" data-vitrine="Banana boat, sofá e stand-up"></div>
+  <p class="vitrine-vazia" data-vitrine-vazia="Banana boat, sofá e stand-up">Os parceiros de banana boat, sofá aquático e stand-up aparecem aqui assim que forem aprovados. Para saber horários e valores agora, <a class="link-texto" href="https://wa.me/5524992073621" data-wa="Olá! Quero saber sobre banana boat, sofá aquático e stand-up em Trindade." target="_blank" rel="noopener">fale com a equipe no WhatsApp</a>.</p>
+</section>
+
 <section class="secao" id="pousadas" data-secao="pousadas" aria-labelledby="titulo-pousadas">
   <header class="pagina-cabeca pagina-cabeca-linha">
     <div>
-      <h1 data-titulo id="titulo-pousadas">Pousadas parceiras</h1>
-      <p>O voucher de R$ 60 por pessoa dos passeios Trindade Adventure e Trindade Boat também vale nas pousadas parceiras.</p>
+      <h1 data-titulo id="titulo-pousadas">Parceiros</h1>
+      <p>Pousadas, restaurantes e estacionamentos parceiros em Trindade. O voucher de R$ 60 por pessoa dos passeios Trindade Adventure e Trindade Boat também vale aqui.</p>
     </div>
     <a class="link-seta" href="/passeios">Todos os passeios<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
   </header>
@@ -1526,8 +1550,15 @@
     </ul>
   </div>
 
+  <div class="abas-vitrine" role="tablist" aria-label="Categoria de parceiro">
+    <button type="button" role="tab" id="abaV-pousadas" aria-selected="true" aria-controls="painelV-pousadas" data-aba-vitrine="pousadas">Pousadas</button>
+    <button type="button" role="tab" id="abaV-restaurantes" aria-selected="false" aria-controls="painelV-restaurantes" data-aba-vitrine="restaurantes" tabindex="-1">Restaurantes</button>
+    <button type="button" role="tab" id="abaV-estacionamentos" aria-selected="false" aria-controls="painelV-estacionamentos" data-aba-vitrine="estacionamentos" tabindex="-1" hidden>Estacionamentos</button>
+  </div>
+
+  <div role="tabpanel" id="painelV-pousadas" aria-labelledby="abaV-pousadas">
   <h2 class="sr">Pousadas onde o voucher vale</h2>
-  <div class="pousadas">
+  <div class="pousadas" data-vitrine="Pousada">
     <article class="parceira" data-pousada="casa-de-madeira">
       <div class="thumb media"><img src="/assets/otim/pousada-madeira-1-720.webp" srcset="/assets/otim/pousada-madeira-1-480.webp 480w, /assets/otim/pousada-madeira-1-640.webp 640w, /assets/otim/pousada-madeira-1-720.webp 720w" sizes="(max-width: 760px) 92vw, 420px" width="720" height="704" alt="Casa de Madeira Trindade, com varanda e quintal verde" loading="lazy" decoding="async"></div>
       <div class="parceira-corpo">
@@ -1545,6 +1576,16 @@
         </div>
       </div>
     </article>
+  </div>
+  </div>
+  <div role="tabpanel" id="painelV-restaurantes" aria-labelledby="abaV-restaurantes" hidden>
+    <h2 class="sr">Restaurantes parceiros</h2>
+    <div class="pousadas" data-vitrine="Restaurante"></div>
+    <p class="vitrine-vazia" data-vitrine-vazia="Restaurante">Os restaurantes parceiros aparecem aqui assim que forem aprovados. Enquanto isso, a equipe indica onde comer pelo WhatsApp.</p>
+  </div>
+  <div role="tabpanel" id="painelV-estacionamentos" aria-labelledby="abaV-estacionamentos" hidden>
+    <h2 class="sr">Estacionamentos parceiros</h2>
+    <div class="pousadas" data-vitrine="Estacionamento"></div>
   </div>
 
   <div class="caixa" data-pousadas-vazio>
@@ -1901,7 +1942,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261125-fotos" defer></script>
+<script src="/app.min.js?v=20261125-vitrine" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>

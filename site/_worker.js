@@ -973,6 +973,7 @@ async function rotearAPI(request, env, url) {
 
   if (p === "/api/disponibilidade" && metodo === "GET") return disponibilidade(env, url);
   if (p === "/api/parceiros/publico" && metodo === "GET") return parceiroPublico(env, url);
+  if (p === "/api/parceiros/vitrine" && metodo === "GET") return vitrineParceiros(env);
   if (p === "/api/parceiros/termo" && metodo === "GET") return termoDoParceiro();
   if (p === "/api/parceiros/publico/foto" && metodo === "GET") return fotoPublicaParceiro(env, url);
   if (p === "/api/parceiro/painel" && metodo === "GET") return painelDoParceiro(request, env);
@@ -3223,6 +3224,25 @@ async function parceiroPublico(env, url) {
 }
 
 // Fotos do parceiro na página do voucher: só de parceiro aprovado (pendente ainda não aparece para o público).
+/* GET /api/parceiros/vitrine (25/11/2026): parceiros APROVADOS para as páginas públicas /parceiros e
+   /banana-sofa-stand-up. Só nome, categoria, descrição, Instagram e as fotos (termo do parceiro, seção 7).
+   WhatsApp, responsável e chave Pix NÃO saem (seção 8: só para a parceria). Pessoas (vendedor, barqueiro) ficam de fora. */
+const VITRINE_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Banana boat, sofá e stand-up"];
+async function vitrineParceiros(env) {
+  await garantirEsquemaParceiros(env);
+  const { results } = await env.DB.prepare(
+    "SELECT codigo, nome, tipo, descricao, instagram, (foto2 != '') AS tem2 FROM parceiros_indicadores " +
+    "WHERE status = 'ativo' AND tipo IN (?1, ?2, ?3, ?4) ORDER BY nome COLLATE NOCASE"
+  ).bind(...VITRINE_TIPOS).all();
+  const parceiros = (results || []).map(r => ({
+    codigo: r.codigo, nome: r.nome, tipo: r.tipo, descricao: r.descricao || "", instagram: r.instagram || "",
+    fotos: ["/api/parceiros/publico/foto?c=" + r.codigo + "&n=1"].concat(r.tem2 ? ["/api/parceiros/publico/foto?c=" + r.codigo + "&n=2"] : [])
+  }));
+  const resp = ok({ ok: true, parceiros });
+  resp.headers.set("cache-control", "public, max-age=300");
+  return resp;
+}
+
 async function fotoPublicaParceiro(env, url) {
   const codigo = url.searchParams.get("c") || "", n = url.searchParams.get("n");
   if (!CODIGO_PARCEIRO.test(codigo) || (n !== "1" && n !== "2")) return erro("Foto não encontrada.", 404);

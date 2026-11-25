@@ -329,7 +329,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("#25 /pousadas: Casa de Madeira Trindade está ativa", ativas.includes("casa-de-madeira") && cartoes.includes("casa-de-madeira") && doc.includes("Casa de Madeira Trindade"));
   checar("#25 /pousadas: aviso \"em breve\" só com a lista vazia", /<div[^>]*data-pousadas-vazio/.test(doc) === (cartoes.length === 0));
   const xml = await (await pegar("/sitemap.xml")).text();
-  checar("#25 sitemap tem 16 URLs (Juatinga saiu em 25/11), com /pousadas e /pescaria, sem /parceiro", (xml.match(/<loc>/g) || []).length === 16 && xml.includes("/pousadas</loc>") && xml.includes("/pescaria</loc>") && !xml.includes("/parceiro<"), (xml.match(/<loc>/g) || []).length);
+  checar("#25 sitemap tem 18 URLs (Juatinga saiu; Parceiros e Banana entraram em 25/11), com /pousadas e /pescaria, sem /parceiro", (xml.match(/<loc>/g) || []).length === 18 && xml.includes("/pousadas</loc>") && xml.includes("/pescaria</loc>") && !xml.includes("/parceiro<"), (xml.match(/<loc>/g) || []).length);
   checar("#25 site-config com /pescaria e /pousadas, sem /passeios/fishing", "/pescaria" in SITE.paginas && "/pousadas" in SITE.paginas && !("/passeios/fishing" in SITE.paginas));
 
   // O restaurante do almoço (e o Hymbé) saiu do site: nenhuma página fala dele.
@@ -340,7 +340,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const passeios = await (await pegar("/passeios")).text();
   checar("#25 /passeios: voucher cita o almoço na praia e as pousadas parceiras", passeios.includes("no banana boat, no passeio de barco") /* 24/11/2026: onde o voucher vale */ && (passeios.match(/<a class="link-texto" href="\/pousadas">pousadas parceiras<\/a>/g) || []).length >= 2);
   const home = await (await pegar("/")).text();
-  checar("#25 menu e rodapé com Pescaria e Pousadas parceiras", home.includes('<a href="/pescaria" data-rota="pescaria">Pescaria</a>') && home.includes('<a href="/pousadas" data-rota="pousadas">Pousadas</a>') && home.includes('<li><a href="/pousadas">Pousadas parceiras</a></li>'));
+  checar("#25 menu com Pescaria, Parceiros e Banana e stand-up (25/11) e rodapé com Pousadas parceiras", home.includes('<a href="/pescaria" data-rota="pescaria">Pescaria</a>') && home.includes('<a href="/parceiros" data-rota="pousadas">Parceiros</a>') && home.includes('<a href="/banana-sofa-stand-up" data-rota="agua">Banana e stand-up</a>') && home.includes('<li><a href="/pousadas">Pousadas parceiras</a></li>'));
 
   // Parceiros por QR: página de cadastro avulsa e QR de indicação.
   const pa = await pegar("/parceiro"); const docPa = await pa.text();
@@ -370,7 +370,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("E12 /nao-existe → 404 com único h1 \"Página não encontrada\"", nf.status === 404 && (dnf.match(/<h1/g) || []).length === 1 && />Página não encontrada<\/h1>/.test(dnf), nf.status);
   const boat = await (await pegar("/passeios/boat")).text();
   // P2 (auditoria 16/11): com foco, o título da seção ativa sai como <div> (nenhum h2 antes do h1); as outras seções seguem h2
-  checar("E12 /passeios/boat: título da seção virou <div> e as outras seções h2, com classes e ids", /<div data-titulo>Roteiros e preços<\/div>/.test(boat) && /<h2 data-titulo id="titulo-pousadas">Pousadas parceiras<\/h2>/.test(boat) && /<h1 data-titulo-foco>Trindade Boat<\/h1>/.test(boat), "");
+  checar("E12 /passeios/boat: título da seção virou <div> e as outras seções h2, com classes e ids", /<div data-titulo>Roteiros e preços<\/div>/.test(boat) && /<h2 data-titulo id="titulo-pousadas">Parceiros<\/h2>/.test(boat) && /<h1 data-titulo-foco>Trindade Boat<\/h1>/.test(boat), "");
 }
 
 
@@ -409,7 +409,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     const visiveis = secoes.filter(s => !s.oculta).map(s => s.nome);
     const esperada = c === "/nao-existe" ? "nao-encontrada" : SITE.paginas[c].secao;
     tabela.push([c, visiveis.join(",")]);
-    checar(`E13 ${c} → exatamente 1 seção visível, a da rota (${esperada})`, secoes.length === 13 && visiveis.length === 1 && visiveis[0] === esperada, JSON.stringify(visiveis));
+    checar(`E13 ${c} → exatamente 1 seção visível, a da rota (${esperada})`, secoes.length === 14 && visiveis.length === 1 && visiveis[0] === esperada, JSON.stringify(visiveis));
   }
   for (const plano of ["essencial", "adventure", "boat"]) {
     const doc = await (await pegar("/passeios/" + plano)).text();
@@ -634,7 +634,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const OFICIAL = "https://trindadeadventury.com.br";
   const ANTIGO = "trindade-adventure" + ".pages.dev"; // montado por concatenação para este arquivo não aparecer no rg do domínio antigo
   const locs = [...(await (await pegar("/sitemap.xml")).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
-  checar("E22 sitemap: 16 <loc>, todos começam com o domínio oficial", locs.length === 16 && locs.every(l => l.startsWith(OFICIAL + "/") || l === OFICIAL + "/"), locs.filter(l => !l.startsWith(OFICIAL)).join(","));
+  checar("E22 sitemap: 18 <loc>, todos começam com o domínio oficial", locs.length === 18 && locs.every(l => l.startsWith(OFICIAL + "/") || l === OFICIAL + "/"), locs.filter(l => !l.startsWith(OFICIAL)).join(","));
   const robots = await (await pegar("/robots.txt")).text();
   checar("E22 robots.txt: Sitemap oficial e Disallow /admin e /api/", robots.includes(`Sitemap: ${OFICIAL}/sitemap.xml`) && /Disallow: \/admin/.test(robots) && /Disallow: \/api\//.test(robots) && !robots.includes(ANTIGO));
   const dimJpg = rel => { const b = readFileSync(new URL("../site" + rel, import.meta.url)); let i = 2; while (i < b.length) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return null; };
@@ -766,7 +766,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const todas = ["/", ...[...(await (await pegar("/sitemap.xml")).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => new URL(m[1]).pathname)].filter((u, i, a) => a.indexOf(u) === i);
   let sujas = [];
   for (const u of todas) { const d = await (await pegar(u)).text(); if (/\bTODO\b|PREENCHER/.test(d)) sujas.push(u); }
-  checar(`E19 as ${todas.length} URLs do sitemap sem marcador TODO/PREENCHER`, todas.length === 16 && !sujas.length, sujas.join(","));
+  checar(`E19 as ${todas.length} URLs do sitemap sem marcador TODO/PREENCHER`, todas.length === 18 && !sujas.length, sujas.join(","));
 }
 
 
@@ -957,7 +957,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("E26 WhatsApp dos 3 cartões pede Data e Pessoas", (blocoCartoes.match(/data-wa="[^"]*Data: ___ · Pessoas: ___/g) || []).length === 3);
   checar("E26 garantia de 12h nos 3 cartões", (blocoCartoes.match(/Cancelamento gratuito até 12 h antes da saída/g) || []).length === 3);
   checar("E26 parapente fora da home (removido do site)", !/parapente/i.test(docHome) && !docHome.includes('id="titulo-prova"'), (docHome.match(/.{0,60}parapente.{0,60}/i) || [""])[0]);
-  checar("E26 menu sem o item Parapente (removido) e com Pousadas (voltou em 17/11, #24)", !/<a href="\/voo-de-parapente" data-rota="parapente">Parapente<\/a>/.test(doc) && /<a href="\/pousadas" data-rota="pousadas">Pousadas<\/a>/.test(doc));
+  checar("E26 menu sem o item Parapente (removido) e com Parceiros (25/11, no lugar de Pousadas)", !/<a href="\/voo-de-parapente" data-rota="parapente">Parapente<\/a>/.test(doc) && /<a href="\/parceiros" data-rota="pousadas">Parceiros<\/a>/.test(doc));
 
   // Sob consulta: 3 links para as páginas próprias (a pescaria saiu em 17/11, #24).
   const fimConsulta = doc.indexOf("</section>", pontos.consulta);
@@ -1003,7 +1003,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const historiaDoc = await (await pegar("/historia")).text();
   checar("E26 \"Cinco praias e três cachoeiras\" mudou para /historia (não foi apagado)", historiaDoc.includes("Cinco praias e três cachoeiras") && historiaDoc.includes("Praia do Cepilho") && historiaDoc.includes('id="titulo-lugares"'));
 
-  checar("E26 site-config: paginas com 17 entradas (com pescaria e pousadas, sem voo-de-parapente, city-tour-paraty, creditos-das-fotos e juatinga)", Object.keys(SITE.paginas).length === 17, Object.keys(SITE.paginas).length);
+  checar("E26 site-config: paginas com 19 entradas (com pescaria, pousadas, parceiros e banana-sofa-stand-up; sem voo-de-parapente, city-tour-paraty, creditos-das-fotos e juatinga)", Object.keys(SITE.paginas).length === 19, Object.keys(SITE.paginas).length);
 
   checar("E26 sem style= inline na home nova", !docHome.includes("style="));
   checar("E26 sem marcador de pendência na home nova", !/PREENCHER|TODO|\[[A-ZÇÃÕÉ ]{3,}\]/.test(docHome));
