@@ -401,6 +401,7 @@ const REDIRECIONAMENTOS = Object.assign(Object.create(null), {
   "/passeios/fishing": "/passeios",
   "/voo-de-parapente": "/passeios",
   "/passeios/juatinga": "/passeios", // Costa da Juatinga saiu do site em 25/11/2026
+  "/pousadas": "/parceiros", // auditoria 25/11 (P1.5): mesmo conteúdo e mesmo H1 de /parceiros
 });
 
 const EXTENSAO = /\.[a-z0-9]{1,8}$/i;

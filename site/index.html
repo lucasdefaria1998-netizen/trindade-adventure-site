@@ -52,7 +52,7 @@
        absoluta; sameAs só com os perfis preenchidos). googleMeuNegocio fica vazio até
        existir o link do perfil no Google — vazio = fora do sameAs.
      parceiros (#24, 17/11/2026):
-       pousadasAtivas: lista dos data-pousada="…" que podem aparecer em /pousadas. Só entra
+       pousadasAtivas: lista dos data-pousada="…" que podem aparecer em /parceiros (aba Pousadas). Só entra
          pousada com autorização por escrito (o voucher não vale em pousadas desde 25/11/2026). Fora da lista, o
          servidor tira o cartão do HTML; lista vazia = aviso "em breve". -->
 <script type="application/json" id="site-config">
@@ -149,11 +149,6 @@
       "secao": "pescaria",
       "titulo": "Pescaria em alto mar em Trindade | Trindade Adventure",
       "descricao": "Pescaria em alto mar saindo de Trindade, Paraty, com guia experiente e valor fixo de R$ 500. Fale com a equipe pelo WhatsApp."
-    },
-    "/pousadas": {
-      "secao": "pousadas",
-      "titulo": "Pousadas parceiras em Trindade | Trindade Adventure",
-      "descricao": "Pousadas parceiras em Trindade, Paraty, indicadas pela Trindade Adventure."
     },
     "/parceiros": {
       "secao": "pousadas",
@@ -805,7 +800,7 @@
   <nav class="bloco links-home" aria-label="Mais sobre Trindade">
     <a class="link-seta" href="/historia#titulo-lugares">Praias e lugares<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
     <a class="link-seta" href="/historia">História de Trindade<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
-    <a class="link-seta" href="/pousadas">Pousadas parceiras<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
+    <a class="link-seta" href="/parceiros">Pousadas parceiras<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
     <a class="link-seta" href="/passeios/adventure">Um dia completo no Adventure<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
   </nav>
 </section>
@@ -1896,7 +1891,7 @@
       <ul>
         <li><a href="/historia">História de Trindade</a></li>
         <li><a href="/pescaria">Pescaria em Alto Mar</a></li>
-        <li><a href="/pousadas">Pousadas parceiras</a></li>
+        <li><a href="/parceiros">Pousadas parceiras</a></li>
         <li><a href="/creditos-das-fotos">Créditos das fotos</a></li>
       </ul>
     </div>
@@ -1942,7 +1937,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261125-pixel" defer></script>
+<script src="/app.min.js?v=20261125-pousadas" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>
