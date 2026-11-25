@@ -352,9 +352,11 @@ const Indicacao = {
   VALIDADE_DIAS: 30,
   capturar() {
     try {
-      const fonte = (new URLSearchParams(location.search).get("fonte") || "").toLowerCase();
-      const m = /^parceiro-([a-z2-7]{8})$/.exec(fonte);
-      if (m) localStorage.setItem(this.CHAVE, JSON.stringify({ codigo: m[1], ts: Date.now() }));
+      const q = new URLSearchParams(location.search);
+      const fonte = (q.get("fonte") || "").toLowerCase();
+      // ?parceiro=<código> (link antigo/QR com parceiroVia=qr) vale igual a /p/<código>: o servidor confere na reserva.
+      const m = /^parceiro-([a-z2-7]{8})$/.exec(fonte) || /^()([a-z2-7]{8})$/.exec((q.get("parceiro") || "").trim().toLowerCase());
+      if (m) localStorage.setItem(this.CHAVE, JSON.stringify({ codigo: m[2] || m[1], ts: Date.now() }));
     } catch (e) {}
   },
   codigo() {

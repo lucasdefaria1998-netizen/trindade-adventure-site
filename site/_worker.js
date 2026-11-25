@@ -973,6 +973,7 @@ async function rotearAPI(request, env, url) {
 
   if (p === "/api/disponibilidade" && metodo === "GET") return disponibilidade(env, url);
   if (p === "/api/parceiros/publico" && metodo === "GET") return parceiroPublico(env, url);
+  if (p === "/api/parceiro" && metodo === "GET") return parceiroPorCodigo(env, url);
   if (p === "/api/parceiros/vitrine" && metodo === "GET") return vitrineParceiros(env);
   if (p === "/api/parceiros/termo" && metodo === "GET") return termoDoParceiro();
   if (p === "/api/parceiros/publico/foto" && metodo === "GET") return fotoPublicaParceiro(env, url);
@@ -3221,6 +3222,23 @@ async function parceiroPublico(env, url) {
   const p = await env.DB.prepare("SELECT nome, tipo, instagram, descricao, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
   if (!p || p.status === "recusado" || ehPessoa(p.tipo)) return erro("Parceiro não encontrado.", 404);
   return ok({ ok: true, nome: p.nome, tipo: p.tipo, instagram: p.instagram, descricao: p.descricao, ativo: p.status === "ativo" });
+}
+
+/* GET /api/parceiro?codigo=<código> (auditoria 25/11, P0.1): o app.js confere ?parceiro=<código> aqui antes
+   de guardar a indicação. Antes esta rota não existia (404 para todo código). Aceita só parceiro APROVADO
+   (estabelecimento ou pessoa) e devolve o mínimo: nome e validade. Falha de banco = 404 (nunca derruba a página). */
+async function parceiroPorCodigo(env, url) {
+  const codigo = String(url.searchParams.get("codigo") || url.searchParams.get("c") || "").trim().toLowerCase();
+  if (!CODIGO_PARCEIRO.test(codigo)) return erro("Parceiro não encontrado.", 404);
+  try {
+    await garantirEsquemaParceiros(env);
+    const p = await env.DB.prepare("SELECT nome, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
+    if (!p || p.status !== "ativo") return erro("Parceiro não encontrado.", 404);
+    return ok({ ok: true, codigo, nome: p.nome, validadeDias: 30 });
+  } catch (e) {
+    console.error("[parceiro]", mascarar(e && e.message ? e.message : String(e)));
+    return erro("Parceiro não encontrado.", 404);
+  }
 }
 
 // Fotos do parceiro na página do voucher: só de parceiro aprovado (pendente ainda não aparece para o público).
