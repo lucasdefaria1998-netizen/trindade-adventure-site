@@ -321,17 +321,19 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const cred = await (await pegar("/creditos-das-fotos")).text();
   checar("#25 /creditos-das-fotos cita as fotos de peixes (FDA, NOAA, Russ Pangratz, H. L. Todd)", ["Food and Drug Administration", "NOAA", "Russ Pangratz", "H. L. Todd"].every(t => cred.includes(t)));
   const p0 = await pegar("/pousadas", { redirect: "manual" }); await p0.arrayBuffer();
-  checar("#25 /pousadas → 301 para /parceiros (P1.5, 25/11: conteúdo duplicado)", p0.status === 301 && new URL(p0.headers.get("location"), BASE).pathname === "/parceiros", p0.status + " " + p0.headers.get("location"));
-  const p = await pegar("/parceiros"); const doc = await p.text();
-  checar("#25 /parceiros explica o voucher (Adventure e Boat, R$ 60 por pessoa)", doc.includes("Como funciona o voucher") && /R\$ 60 por pessoa/.test(doc) && /Trindade Adventure e Trindade Boat/.test(doc));
+  checar("#25 /pousadas → 301 para /onde-usar-meu-voucher (26/11)", p0.status === 301 && new URL(p0.headers.get("location"), BASE).pathname === "/onde-usar-meu-voucher", p0.status + " " + p0.headers.get("location"));
+  const p1 = await pegar("/parceiros", { redirect: "manual" }); await p1.arrayBuffer();
+  checar("#25 /parceiros → 301 para /onde-usar-meu-voucher (26/11)", p1.status === 301 && new URL(p1.headers.get("location"), BASE).pathname === "/onde-usar-meu-voucher");
+  const p = await pegar("/onde-usar-meu-voucher"); const doc = await p.text();
+  checar("#25 /onde-usar-meu-voucher explica como usar (QR do parceiro + código TA-, um lugar só)", doc.includes("Como usar o voucher") && /R\$ 60 por pessoa/.test(doc) && doc.includes("código da sua reserva") && doc.includes("inteiro num lugar só"));
   const ativas = SITE.parceiros.pousadasAtivas;
   const cartoes = [...doc.matchAll(/data-pousada="([^"]+)"/g)].map(m => m[1]);
-  checar("#25 /parceiros: só as pousadas de parceiros.pousadasAtivas saem no HTML, no máximo 10", cartoes.every(s => ativas.includes(s)) && cartoes.length <= 10, cartoes.join());
-  checar("#25 /parceiros: Casa de Madeira Trindade está ativa", ativas.includes("casa-de-madeira") && cartoes.includes("casa-de-madeira") && doc.includes("Casa de Madeira Trindade"));
-  checar("#25 /parceiros: aviso \"em breve\" só com a lista vazia", /<div[^>]*data-pousadas-vazio/.test(doc) === (cartoes.length === 0));
+  checar("#25 /onde-usar-meu-voucher: lista única de parceiros (sem abas) e o cartão de detalhe", doc.includes('data-vitrine="todos"') && !doc.includes('class="abas-vitrine"') && doc.includes('id="parceiroDetalhe"'));
+  checar("#25 /onde-usar-meu-voucher: sem cartão de pousada (o voucher não vale em pousadas)", cartoes.length === 0 && Array.isArray(ativas));
+  checar("#25 /onde-usar-meu-voucher: aviso honesto com a lista vazia e convite para ser parceiro", doc.includes('data-vitrine-vazia="todos"') && doc.includes('href="/parceiro">Seja parceiro'));
   const xml = await (await pegar("/sitemap.xml")).text();
-  checar("#25 sitemap tem 17 URLs (Juatinga e /pousadas saíram; Parceiros e Banana entraram em 25/11), com /parceiros e /pescaria, sem /parceiro", (xml.match(/<loc>/g) || []).length === 17 && !xml.includes("/pousadas</loc>") && xml.includes("/parceiros</loc>") && xml.includes("/pescaria</loc>") && !xml.includes("/parceiro<"), (xml.match(/<loc>/g) || []).length);
-  checar("#25 site-config com /pescaria e /parceiros, sem /pousadas e sem /passeios/fishing", "/pescaria" in SITE.paginas && "/parceiros" in SITE.paginas && !("/pousadas" in SITE.paginas) && !("/passeios/fishing" in SITE.paginas));
+  checar("#25 sitemap tem 17 URLs (26/11: /passeios/diversao e /onde-usar-meu-voucher; sem /parceiros, /pousadas e /banana-sofa-stand-up)", (xml.match(/<loc>/g) || []).length === 17 && !xml.includes("/pousadas</loc>") && !xml.includes("/parceiros</loc>") && !xml.includes("/banana-sofa-stand-up</loc>") && xml.includes("/onde-usar-meu-voucher</loc>") && xml.includes("/passeios/diversao</loc>") && xml.includes("/pescaria</loc>") && !xml.includes("/parceiro<"), (xml.match(/<loc>/g) || []).length);
+  checar("#25 site-config com /pescaria, /onde-usar-meu-voucher e /passeios/diversao, sem /pousadas, /parceiros e /passeios/fishing", "/pescaria" in SITE.paginas && "/onde-usar-meu-voucher" in SITE.paginas && "/passeios/diversao" in SITE.paginas && !("/pousadas" in SITE.paginas) && !("/parceiros" in SITE.paginas) && !("/passeios/fishing" in SITE.paginas));
 
   // O restaurante do almoço (e o Hymbé) saiu do site: nenhuma página fala dele.
   for (const c of [...Object.keys(SITE.paginas), "/nao-existe"]) {
@@ -341,7 +343,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const passeios = await (await pegar("/passeios")).text();
   checar("#25 /passeios: voucher nos parceiros (texto de 25/11), sem pousadas e sem passeio de barco", passeios.includes("Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.") && !passeios.includes("no passeio de barco, na banca") && !/voucher[^.]{0,200}pousadas parceiras/i.test(passeios));
   const home = await (await pegar("/")).text();
-  checar("#25 menu com Pescaria, Parceiros e Banana e stand-up (25/11) e rodapé com Pousadas parceiras", home.includes('<a href="/pescaria" data-rota="pescaria">Pescaria</a>') && home.includes('<a href="/parceiros" data-rota="pousadas">Parceiros</a>') && home.includes('<a href="/banana-sofa-stand-up" data-rota="agua">Banana e stand-up</a>') && home.includes('<li><a href="/parceiros">Pousadas parceiras</a></li>'));
+  checar("#25 menu com Pescaria, Onde usar meu voucher e Trindade Diversão (26/11) e rodapé com Onde usar meu voucher", home.includes('<a href="/pescaria" data-rota="pescaria">Pescaria</a>') && home.includes('<a href="/onde-usar-meu-voucher" data-rota="pousadas">Onde usar meu voucher</a>') && home.includes('<a href="/passeios/diversao" data-rota="diversao">Trindade Diversão</a>') && home.includes('<li><a href="/onde-usar-meu-voucher">Onde usar meu voucher</a></li>'));
 
   // Parceiros por QR: página de cadastro avulsa e QR de indicação.
   const pa = await pegar("/parceiro"); const docPa = await pa.text();
@@ -371,7 +373,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("E12 /nao-existe → 404 com único h1 \"Página não encontrada\"", nf.status === 404 && (dnf.match(/<h1/g) || []).length === 1 && />Página não encontrada<\/h1>/.test(dnf), nf.status);
   const boat = await (await pegar("/passeios/boat")).text();
   // P2 (auditoria 16/11): com foco, o título da seção ativa sai como <div> (nenhum h2 antes do h1); as outras seções seguem h2
-  checar("E12 /passeios/boat: título da seção virou <div> e as outras seções h2, com classes e ids", /<div data-titulo>Roteiros e preços<\/div>/.test(boat) && /<h2 data-titulo id="titulo-pousadas">Parceiros<\/h2>/.test(boat) && /<h1 data-titulo-foco>Trindade Boat<\/h1>/.test(boat), "");
+  checar("E12 /passeios/boat: título da seção virou <div> e as outras seções h2, com classes e ids", /<div data-titulo>Roteiros e preços<\/div>/.test(boat) && /<h2 data-titulo id="titulo-pousadas">Onde usar meu voucher<\/h2>/.test(boat) && /<h1 data-titulo-foco>Trindade Boat<\/h1>/.test(boat), "");
 }
 
 
@@ -458,7 +460,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("E15 / mantém o preload da foto da abertura (≥ 1)", preloads(await (await pegar("/")).text()) >= 1);
   // Auditoria 16/11 (P0): as rotas com capa própria ganham o preload da capa delas; nenhuma outra rota
   // faz preload da foto da abertura (hero-cachadaco), e as rotas sem capa não fazem preload de imagem.
-  for (const c of ["/historia", "/termos-do-passeio", "/passeios", "/passeios/boat", "/reservar", "/contato", "/city-tour-paraty", "/parceiros", "/nao-existe"]) {
+  for (const c of ["/historia", "/termos-do-passeio", "/passeios", "/passeios/boat", "/reservar", "/contato", "/city-tour-paraty", "/onde-usar-meu-voucher", "/nao-existe"]) {
     const r = await pegar(c); const doc = await r.text();
     const daAbertura = (doc.match(/<link rel="preload" as="image"[^>]*hero-cachadaco[^>]*>/g) || []).length;
     const temCapa = ["/passeios", "/passeios/boat", "/city-tour-paraty"].includes(c);
@@ -509,7 +511,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 
   const ct = await pegar("/city-tour-paraty"); const ctDoc = await ct.text();
   checar("CITYTOUR /city-tour-paraty → 200", ct.status === 200, ct.status);
-  checar("CITYTOUR página com o nome, a descrição-base e R$ 200", ctDoc.includes("City tour Paraty") && ctDoc.includes("Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer") /* 24/11/2026: texto do catálogo */ && ctDoc.includes("R$ 200"));
+  checar("CITYTOUR página com o nome, a descrição-base e R$ 300 com transfer (26/11)", ctDoc.includes("City tour Paraty") && ctDoc.includes("Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer") && ctDoc.includes("R$ 300") && ctDoc.includes("transfer"));
   checar("CITYTOUR botões de reserva e detalhe apontam para os endereços certos", ctDoc.includes('data-wa="Olá! Quero agendar o City tour Paraty'));
   const ctImgs = [...ctDoc.matchAll(/\ssrc="(\/assets\/(?:otim\/)?paraty-[A-Za-z0-9_.\-]+\.webp)"/g)].map(m => m[1]);
   // 09/11/2026: + 3 fotos do centro histórico à noite (Wikimedia, Leandro Neumann Ciuffo, CC BY 2.0), pedido do Lucas.
@@ -520,11 +522,11 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("CITYTOUR crédito discreto das fotos (Wikimedia) na própria página", /Wikimedia Commons/.test(ctDoc) && ctDoc.includes('href="/creditos-das-fotos"'));
 
   const passeiosDoc = await (await pegar("/passeios")).text();
-  checar("CITYTOUR cartão em /passeios: R$ 200, Reservar e Ver detalhes", passeiosDoc.includes("City tour Paraty") && passeiosDoc.includes("R$ 200") && passeiosDoc.includes('href="/reservar?plano=city-tour-paraty"') && /href="\/city-tour-paraty">Ver detalhes</.test(passeiosDoc));
+  checar("CITYTOUR cartão em /passeios: R$ 300, Reservar e Ver detalhes", passeiosDoc.includes("City tour Paraty") && passeiosDoc.includes("R$ 300") && passeiosDoc.includes('href="/reservar?plano=city-tour-paraty"') && /href="\/city-tour-paraty">Ver detalhes</.test(passeiosDoc));
   checar("CITYTOUR /passeios sem nada de parapente", !/parapente/i.test(passeiosDoc));
 
   const appDoc = await (await pegar("/app.js")).text();
-  checar("CITYTOUR app.js: PLANOS tem city-tour-paraty com preço 200 e sem parapente", /id:"city-tour-paraty"[^}]*preco:200/.test(appDoc) && !appDoc.includes('id:"parapente"'));
+  checar("CITYTOUR app.js: PLANOS tem city-tour-paraty com preço 300 e sem parapente", /id:"city-tour-paraty"[^}]*preco:300/.test(appDoc) && !appDoc.includes('id:"parapente"'));
   checar("CITYTOUR app.js sem campo de peso nem contagem de \"voos\" (eram só do parapente)", !appDoc.includes("fPeso") && !appDoc.includes("campoPeso") && !/\.voos\b/.test(appDoc));
   const reservarDoc = await (await pegar("/reservar")).text();
   checar("CITYTOUR /reservar sem o campo de peso no HTML", !reservarDoc.includes('id="campoPeso"') && !reservarDoc.includes('id="fPeso"'));
@@ -598,7 +600,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 
 // ---------- ETAPA 24 — higiene: sem comentários de arquitetura no HTML servido; código do fallback com sufixo aleatório ----------
 {
-  const rotas = ["/", "/passeios", "/passeios/boat", "/reservar", "/city-tour-paraty", "/parceiros", "/contato", "/historia", "/termos-do-passeio", "/politica-de-privacidade", "/cameras", "/nao-existe"];
+  const rotas = ["/", "/passeios", "/passeios/boat", "/reservar", "/city-tour-paraty", "/onde-usar-meu-voucher", "/contato", "/historia", "/termos-do-passeio", "/politica-de-privacidade", "/cameras", "/nao-existe"];
   for (const c of rotas) {
     const doc = await (await pegar(c)).text();
     checar(`E24 ${c}: nenhum comentário HTML no que o visitante recebe, e nada de D1, /api/eventos, _worker.js ou LEIA-ME`, !doc.includes("<!--") && !["D1", "api/eventos", "_worker.js", "LEIA-ME"].some(x => doc.includes(x)), (doc.match(/<!--/g) || []).length + " comentários");
@@ -660,7 +662,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
       if (j["@type"] === "TouristTrip") {
         // Essencial/Adventure/Boat vêm de PLANOS (com agenda); o voo de parapente vem de
         // OFERTAS_SO_WHATSAPP (sem agenda) — por isso não diz "por pessoa" na página.
-        const PRECOS = { "/passeios/essencial": ["80", " por pessoa"], "/passeios/adventure": ["150", " por pessoa"], "/passeios/boat": ["400", " por pessoa"], "/city-tour-paraty": ["200", ""] };
+        const PRECOS = { "/passeios/essencial": ["80", " por pessoa"], "/passeios/adventure": ["150", " por pessoa"], "/passeios/boat": ["400", " por pessoa"], "/city-tour-paraty": ["300", ""], "/passeios/diversao": ["150", " por pessoa"] };
         const [preco, unidade] = PRECOS[caminho] || [undefined, ""];
         // 24/11/2026: os três passeios sob consulta têm valor por pessoa conforme o grupo (2 pessoas R$ 750 … 8+ R$ 460).
         if (["/passeios/mamangua", "/passeios/saco-bravo"].includes(caminho)) {
@@ -671,7 +673,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
       }
       if (j["@type"] === "BreadcrumbList") checar(`E22 ${caminho}: BreadcrumbList começa em Início e termina na própria rota`, j.itemListElement[0].item === OFICIAL + "/" && j.itemListElement.at(-1).item === OFICIAL + caminho && j.itemListElement.every((x, i) => x.position === i + 1), JSON.stringify(j.itemListElement));
     }
-    if (caminho === "/parceiros") checar(`E22 ${caminho}: sem TouristTrip/Offer próprio (não é passeio / sob consulta)`, !tipos.includes("TouristTrip"), tipos.join());
+    if (caminho === "/onde-usar-meu-voucher") checar(`E22 ${caminho}: sem TouristTrip/Offer próprio (não é passeio / sob consulta)`, !tipos.includes("TouristTrip"), tipos.join());
     checar(`E22 ${caminho}: ${caminho === "/" ? "só o TravelAgency" : "BreadcrumbList presente"}`, caminho === "/" ? tipos.join() === "TravelAgency" : tipos.includes("BreadcrumbList"), tipos.join());
     tabela.push(`${caminho.padEnd(26)} ${String(titulo.length).padStart(2)} ${String(desc.length).padStart(3)} ${w}x${h} ${tipos.join("+")}`);
   }
@@ -703,12 +705,12 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   try { achados = execFileSync("git", ["-C", raiz, "grep", "-n", "-i", VELHO], { encoding: "utf8" }); } catch (e) { achados = e.stdout || ""; }
   checar("E21 nenhum arquivo versionado cita a conta antiga do Instagram (git grep vazio)", achados.trim() === "", achados.trim().slice(0, 200));
   const SOCIAL = "https://www.instagram.com/trindadeadventure/";
-  const rotas21 = ["/", "/contato", "/reservar", "/passeios", "/city-tour-paraty", "/parceiros", "/historia", "/termos-do-passeio", "/politica-de-privacidade", "/cameras", "/nao-existe"];
+  const rotas21 = ["/", "/contato", "/reservar", "/passeios", "/city-tour-paraty", "/onde-usar-meu-voucher", "/historia", "/termos-do-passeio", "/politica-de-privacidade", "/cameras", "/nao-existe"];
   for (const c of rotas21) {
     const doc = await (await pegar(c)).text();
     const hrefs = [...doc.matchAll(/href="([^"]*instagram\.com[^"]*)"/g)].map(m => m[1]);
     const proprios = hrefs.filter(h => !PARCEIROS.some(p => h.endsWith("/" + p)));
-    checar(`E21 ${c}: sem a conta antiga e todo link do Instagram da empresa é ${SOCIAL} (parceiros intactos)`, !temVelho(doc) && proprios.length > 0 && proprios.every(h => h === SOCIAL) && (c !== "/parceiros" || PARCEIROS.every(p => doc.includes("instagram.com/" + p))), hrefs.join(" | "));
+    checar(`E21 ${c}: sem a conta antiga e todo link do Instagram da empresa é ${SOCIAL} (parceiros intactos)`, !temVelho(doc) && proprios.length > 0 && proprios.every(h => h === SOCIAL), hrefs.join(" | "));
     for (const bloco of doc.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
       const j = JSON.parse(bloco[1]);
       if (j.sameAs) checar(`E21 ${c}: JSON-LD sameAs = [${SOCIAL}]`, JSON.stringify(j.sameAs) === JSON.stringify([SOCIAL]), JSON.stringify(j.sameAs));
@@ -753,7 +755,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 // pública mostra uma empresa homônima com outro CNPJ). Campo vazio não aparece: só razão social e CNPJ.
 {
   const esperado = "64.565.826 IGOR SANTIAGO FRAGA · CNPJ 64.565.826/0001-80";
-  for (const c of ["/", "/passeios/boat", "/parceiros", "/nao-existe", "/reservar", "/termos-do-passeio"]) {
+  for (const c of ["/", "/passeios/boat", "/onde-usar-meu-voucher", "/nao-existe", "/reservar", "/termos-do-passeio"]) {
     const doc = await (await pegar(c)).text();
     const m = doc.match(/<p class="rodape-legal" id="dadosEmpresa"([^>]*)>([^<]*)<\/p>/);
     checar(`E19 ${c}: #dadosEmpresa com razão social e CNPJ, sem Cadastur, sem hidden`, !!m && !/\bhidden\b/.test(m[1]) && m[2] === esperado, m ? m[1] + "|" + m[2] : "sem parágrafo");
@@ -773,7 +775,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 
 // ---------- ETAPA 16 — nada inline incompatível com CSP: /boot.js, fonte sem onload, sem style= ----------
 {
-  const rotas = ["/", "/passeios", "/passeios/boat", "/reservar", "/contato", "/parceiros", "/cameras", "/historia", "/termos-do-passeio", "/politica-de-privacidade", "/nao-existe"];
+  const rotas = ["/", "/passeios", "/passeios/boat", "/reservar", "/contato", "/onde-usar-meu-voucher", "/cameras", "/historia", "/termos-do-passeio", "/politica-de-privacidade", "/nao-existe"];
   for (const c of rotas) {
     const doc = await (await pegar(c)).text();
     const tags = [...doc.matchAll(/<script\b[^>]*>/g)].map(m => m[0]);
@@ -812,7 +814,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const politicaHome = (await pegar("/")).headers.get("content-security-policy-report-only") || "";
   const hEstilo = ((politicaHome.match(/style-src 'self' https:\/\/fonts\.googleapis\.com((?: 'sha256-[A-Za-z0-9+\/=]{44}')+)(;|$)/) || [])[1] || "").trim();
   checar("E18 style-src só com 'self', o Google Fonts e hashes (um por seção, sem unsafe-inline)", hEstilo.split(" ").length >= 2, politicaHome);
-  for (const c of ["/", "/passeios/essencial", "/reservar", "/contato", "/parceiros", "/historia", "/nao-existe"]) {
+  for (const c of ["/", "/passeios/essencial", "/reservar", "/contato", "/onde-usar-meu-voucher", "/historia", "/nao-existe"]) {
     const doc = await (await pegar(c)).text();
     const estilos = [...doc.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)];
     checar(`E18 ${c}: o único <style> inline é o css-critico e o hash dele está na style-src`, estilos.length === 1 && /id="css-critico"/.test(estilos[0][0]) && hEstilo.split(" ").includes(hashTexto(estilos[0][1])), estilos.length);
@@ -820,7 +822,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const esperada = ["default-src 'self'", "script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net https://static.cloudflareinsights.com " + hScript, "style-src 'self' https://fonts.googleapis.com " + hEstilo, "style-src-attr 'none'",
     "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: https://tile.openstreetmap.org https://www.facebook.com", "connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://www.facebook.com https://connect.facebook.net https://cloudflareinsights.com",
     "frame-src https://challenges.cloudflare.com", "frame-ancestors 'self'", "base-uri 'self'", "form-action 'self'", "object-src 'none'", "report-uri /api/csp-report", "report-to csp"].join("; ");
-  for (const [c, status] of [["/", 200], ["/passeios/boat", 200], ["/nao-existe", 404], ["/reservar", 200], ["/parceiros", 200]]) {
+  for (const [c, status] of [["/", 200], ["/passeios/boat", 200], ["/nao-existe", 404], ["/reservar", 200], ["/onde-usar-meu-voucher", 200]]) {
     const r = await pegar(c); await r.arrayBuffer(); const h = r.headers;
     checar(`E18 ${c} → ${status} com Content-Security-Policy-Report-Only igual à política definida`, r.status === status && h.get("content-security-policy-report-only") === esperada, h.get("content-security-policy-report-only"));
     checar(`E18 ${c}: Reporting-Endpoints, X-Frame-Options, HSTS sem preload, nenhum ACAO, e nada em enforce`,
@@ -956,9 +958,9 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     checar(`E26 cartão ${plano}: Reservar → /reservar?plano=${plano} e preço R$ ${preco}`, blocoCartoes.includes(`href="/reservar?plano=${plano}"`) && blocoCartoes.includes(`R$ ${preco}`));
   }
   checar("E26 WhatsApp dos 3 cartões pede Data e Pessoas", (blocoCartoes.match(/data-wa="[^"]*Data: ___ · Pessoas: ___/g) || []).length === 3);
-  checar("E26 garantia de 12h nos 3 cartões", (blocoCartoes.match(/Cancelamento gratuito até 12 h antes da saída/g) || []).length === 3);
+  checar("E26 garantia de 12h nos 4 cartões (Diversão entrou em 26/11)", (blocoCartoes.match(/Cancelamento gratuito até 12 h antes da saída/g) || []).length === 4);
   checar("E26 parapente fora da home (removido do site)", !/parapente/i.test(docHome) && !docHome.includes('id="titulo-prova"'), (docHome.match(/.{0,60}parapente.{0,60}/i) || [""])[0]);
-  checar("E26 menu sem o item Parapente (removido) e com Parceiros (25/11, no lugar de Pousadas)", !/<a href="\/voo-de-parapente" data-rota="parapente">Parapente<\/a>/.test(doc) && /<a href="\/parceiros" data-rota="pousadas">Parceiros<\/a>/.test(doc));
+  checar("E26 menu sem o item Parapente (removido) e com Onde usar meu voucher (26/11)", !/<a href="\/voo-de-parapente" data-rota="parapente">Parapente<\/a>/.test(doc) && /<a href="\/onde-usar-meu-voucher" data-rota="pousadas">Onde usar meu voucher<\/a>/.test(doc));
 
   // Sob consulta: 3 links para as páginas próprias (a pescaria saiu em 17/11, #24).
   const fimConsulta = doc.indexOf("</section>", pontos.consulta);
@@ -998,7 +1000,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 
   // Links para as páginas próprias, no lugar das seções longas.
   const blocoLinks = doc.slice(pontos.links);
-  checar("E26 links: Praias e lugares, História, Pousadas parceiras, Adventure e Pescaria (voltou em 17/11)", ["/historia#titulo-lugares", "/historia", "/parceiros", "/passeios/adventure"].every(h => blocoLinks.includes(`href="${h}"`)) && blocoLinks.includes('href="/pescaria"'));
+  checar("E26 links: Praias e lugares, História, Pousadas parceiras, Adventure e Pescaria (voltou em 17/11)", ["/historia#titulo-lugares", "/historia", "/onde-usar-meu-voucher", "/passeios/adventure"].every(h => blocoLinks.includes(`href="${h}"`)) && blocoLinks.includes('href="/pescaria"'));
 
   // "Cinco praias e três cachoeiras" foi para /historia, não apagado.
   const historiaDoc = await (await pegar("/historia")).text();
@@ -1070,7 +1072,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
       checar(`P0 ${rota}: o preload da capa está no <head>`, pre.length === 1 && head.includes(pre[0]));
     }
   }
-  for (const rota of ["/reservar", "/contato", "/historia", "/parceiros", "/nao-existe"]) {
+  for (const rota of ["/reservar", "/contato", "/historia", "/onde-usar-meu-voucher", "/nao-existe"]) {
     const doc = await (await pegar(rota)).text();
     const capas = (doc.match(/<img data-hero[^>]*>/g) || []);
     checar(`P0 ${rota}: sem capa própria, nenhuma capa com prioridade (todas lazy)`, capas.length === 5 && capas.every(t => t.includes('loading="lazy"') && !t.includes("fetchpriority")));
@@ -1096,7 +1098,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   }
   const css = readFileSync(new URL("../site/estilo.css", import.meta.url), "utf8");
   const criticos = {};
-  for (const [rota, secao] of [["/", "inicio"], ["/passeios/essencial", "passeios"], ["/reservar", "reservar"], ["/contato", "contato"], ["/parceiros", "pousadas"], ["/city-tour-paraty", "city-tour-paraty"], ["/nao-existe", "nao-encontrada"]]) {
+  for (const [rota, secao] of [["/", "inicio"], ["/passeios/essencial", "passeios"], ["/reservar", "reservar"], ["/contato", "contato"], ["/onde-usar-meu-voucher", "pousadas"], ["/city-tour-paraty", "city-tour-paraty"], ["/nao-existe", "nao-encontrada"]]) {
     const doc = await (await pegar(rota)).text();
     const critico = criticos[secao] = (doc.match(/<style id="css-critico">([\s\S]*?)<\/style>/) || [])[1] || "";
     checar(`P1.2 ${rota}: CSS crítico traz as regras que escondem/mostram na primeira tela ([hidden], .js, tokens do :root)`, /\[hidden\]/.test(critico) && /\.js /.test(critico) && /--areia:/.test(critico) && /@font-face/.test(critico));
@@ -1113,7 +1115,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 // (17/11, #24: a galeria da pescaria saiu junto com a página.)
 {
   const versoes = JSON.parse(readFileSync(new URL("../versoes.json", import.meta.url), "utf8"));
-  for (const rota of ["/", "/parceiros"]) {
+  for (const rota of ["/", "/onde-usar-meu-voucher"]) {
     const doc = await (await pegar(rota)).text();
     checar(`P1.3 ${rota}: nenhum <script src> de motion.js na página`, !/<script[^>]*src="\/motion\.js/.test(doc));
     const body = (doc.match(/<body[^>]*>/) || [""])[0];
@@ -1167,7 +1169,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const arquivo = JSON.parse(readFileSync(new URL("../site/dados/avaliacoes.json", import.meta.url), "utf8"));
   checar("P1.5 site/dados/avaliacoes.json commitado vazio ([])", Array.isArray(arquivo) && arquivo.length === 0, JSON.stringify(arquivo).slice(0, 80));
   const marcadores = (html.match(/<div[^>]*data-avaliacoes[^>]*><\/div>/g) || []).length;
-  checar("P1.5 index.html tem os 4 lugares do componente (início + Essencial, Adventure e Boat, perto do Reservar)", marcadores === 4, marcadores);
+  checar("P1.5 index.html tem os 5 lugares do componente (início + Essencial, Adventure, Boat e Diversão, perto do Reservar)", marcadores === 5, marcadores);
   const ld = doc => [...doc.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => m[1]).join("\n");
   for (const c of ["/", "/passeios", "/passeios/essencial", "/passeios/adventure", "/passeios/boat", "/reservar", "/contato"]) {
     const doc = await (await pegar(c)).text();

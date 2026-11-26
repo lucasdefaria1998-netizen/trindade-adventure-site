@@ -69,14 +69,17 @@ const PLANOS = [
   // comentário do _worker.js, que é quem vale de verdade.
   { id:"boat",      nome:"Trindade Boat",      preco:400, voucher:60, dur:"≈ 8h", duracaoMin:480, horarios:[8.5, 11], semCorteRetorno:true,
     resumo:"Barco por cinco paradas na costa da Trindade, snorkel na piscina natural e almoço." },
+  // 26/11/2026: trilha como no Essencial/Adventure e, no lugar do voucher, banana boat, sofá OU stand-up (escolha na reserva).
+  { id:"diversao", nome:"Trindade Diversão", preco:150, voucher:0, dur:"≈ 3h", duracaoMin:180, horarios:null, brinquedo:true,
+    resumo:"Trilha guiada até a piscina natural e uma atividade na água: banana boat, sofá ou stand-up." },
   // City tour Paraty: sem duração, horário nem ponto de encontro definidos ainda (PENDENTE Lucas) —
   // por isso fica fora de PLANOS no _worker.js, como os demais passeios sob consulta. Aqui ele entra só
   // para aparecer como opção selecionável no passo 1 do /reservar; o envio não passa pela API, vai
   // direto para o WhatsApp. sinalFixo não é definido (PENDENTE Lucas): sem ele, o site não cobra
   // sinal nenhum e o pedido mostra "combinado pelo WhatsApp".
-  { id:"city-tour-paraty", nome:"City tour Paraty", preco:200, voucher:0,
+  { id:"city-tour-paraty", nome:"City tour Paraty", preco:300, voucher:0, // 26/11/2026: R$ 300 com transfer
     soWhatsApp:true, horarioCombinado:true,
-    resumo:"Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, das 19h às 21h." }
+    resumo:"Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, das 19h às 21h, com transfer." }
 ];
 
 const planoPor = id => PLANOS.find(p => p.id === id) || PLANOS[1];
@@ -519,7 +522,9 @@ const REDIRECIONAMENTOS = {
   "/passeios/fishing": "/passeios",
   "/voo-de-parapente": "/passeios",
   "/passeios/juatinga": "/passeios", // Costa da Juatinga saiu do site em 25/11/2026
-  "/pousadas": "/parceiros", // auditoria 25/11 (P1.5): mesmo conteúdo e mesmo H1 de /parceiros
+  "/pousadas": "/onde-usar-meu-voucher",
+  "/parceiros": "/onde-usar-meu-voucher", // 26/11/2026: a página de parceiros virou "Onde usar meu voucher" // auditoria 25/11 (P1.5): mesmo conteúdo e mesmo H1 de /parceiros
+  "/banana-sofa-stand-up": "/passeios/diversao", // 26/11/2026: banana, sofá e stand-up viraram o Trindade Diversão
 };
 const ehPaginaDoSite = c => {
   const n = normalizarCaminho(c);
@@ -675,19 +680,49 @@ const Vitrine = {
       const j = await r.json();
       if (j && j.ok && Array.isArray(j.parceiros)) lista = j.parceiros;
     } catch (e) { /* sem rede: ficam só as pousadas fixas e os avisos */ }
+    this.lista = lista;
     for (const caixa of $$("[data-vitrine]")) {
       const tipo = caixa.dataset.vitrine;
-      const meus = lista.filter(p => p.tipo === tipo);
+      // "todos" (página Onde usar meu voucher, 26/11/2026): todo parceiro aprovado, menos pousada (o voucher não vale lá).
+      const meus = tipo === "todos" ? lista.filter(p => p.tipo !== "Pousada") : lista.filter(p => p.tipo === tipo);
       caixa.insertAdjacentHTML("beforeend", meus.map(p => this.cartao(p)).join(""));
       const vazio = document.querySelector(`[data-vitrine-vazia="${CSS.escape(tipo)}"]`);
       if (vazio) vazio.hidden = meus.length > 0;
       if (tipo === "Estacionamento") { const aba = $("#abaV-estacionamentos"); if (aba) aba.hidden = !meus.length; }
     }
   },
+  // Cartão com mais informações do parceiro escolhido (nome, categoria, fotos, descrição, Instagram e como usar).
+  detalhe(codigo) {
+    const p = (this.lista || []).find(x => x.codigo === codigo);
+    const dlg = $("#parceiroDetalhe");
+    if (!p || !dlg || typeof dlg.showModal !== "function") return;
+    const insta = /^[A-Za-z0-9._]{1,30}$/.test(p.instagram || "") ? p.instagram : "";
+    const fotos = (Array.isArray(p.fotos) ? p.fotos : []).filter(f => /^\/api\/parceiros\/publico\/foto\?c=[a-z2-7]{8}&n=[12]$/.test(f));
+    dlg.querySelector(".parceiro-detalhe-corpo").innerHTML = `
+      ${fotos.length ? `<div class="parceiro-detalhe-fotos">${fotos.map((f, i) => `<img src="${esc(f)}" width="720" height="540" alt="Foto ${i + 1} de ${esc(p.nome)}" decoding="async">`).join("")}</div>` : ""}
+      <p class="pill">${esc(p.tipo)}</p>
+      <h2 id="parceiroDetalheNome">${esc(p.nome)}</h2>
+      <p class="parceira-local">Trindade · Paraty · RJ</p>
+      ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
+      ${insta ? `<p><a class="link-texto" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener">@${esc(insta)} no Instagram</a></p>` : ""}
+      <div class="caixa"><b>Como usar o voucher aqui</b><p>No balcão, leia o QR code da Trindade Adventure e digite o código da sua reserva (TA-…). O voucher da reserva é usado inteiro neste lugar.</p></div>`;
+    dlg.showModal();
+  },
+  ligarDetalhe() {
+    const abrir = ev => {
+      const card = ev.target.closest && ev.target.closest("[data-parceiro]");
+      if (!card || ev.target.closest("a")) return;
+      if (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ") return;
+      if (ev.type === "keydown") ev.preventDefault();
+      this.detalhe(card.dataset.parceiro);
+    };
+    document.addEventListener("click", abrir);
+    document.addEventListener("keydown", abrir);
+  },
   cartao(p) {
     const insta = /^[A-Za-z0-9._]{1,30}$/.test(p.instagram || "") ? p.instagram : "";
     const foto = Array.isArray(p.fotos) && /^\/api\/parceiros\/publico\/foto\?c=[a-z2-7]{8}&n=[12]$/.test(p.fotos[0] || "") ? p.fotos[0] : "";
-    return `<article class="parceira">
+    return `<article class="parceira parceira-clicavel" data-parceiro="${esc(p.codigo)}" tabindex="0" role="button" aria-label="Ver detalhes de ${esc(p.nome)}">
       ${foto ? `<div class="thumb media"><img src="${esc(foto)}" width="720" height="540" alt="Foto de ${esc(p.nome)}" loading="lazy" decoding="async"></div>` : ""}
       <div class="parceira-corpo">
         <div class="parceira-tags"><span class="pill">${p.tipo === "Pousada" ? "Pousada parceira" : p.tipo === "Restaurante" || p.tipo === "Estacionamento" || p.tipo === "Banana boat, sofá e stand-up" ? "Voucher vale aqui" : esc(p.tipo)}</span></div>
@@ -1190,6 +1225,7 @@ const reserva = {
   criancas: 0,     // até 12 anos, não pagam
   idades: [],
   banana: 0,       // pessoas no banana boat (adicional), 0 = não quer
+  brinquedo: "",   // Trindade Diversão: "Banana boat", "Sofá" ou "Stand-up"
   comoConheceu: "",
   instagramCliente: "",
   seguiuInstagram: false,
@@ -1416,6 +1452,8 @@ function desenharPax() {
       .map(n => `<option value="${n}">${n === 0 ? "Não, obrigado" : n + (n === 1 ? " pessoa" : " pessoas") + " · +" + BRL(n * BANANA_BOAT_PRECO)}</option>`).join("");
     selBanana.value = String(g.banana);
   }
+  const campoBrinquedo = $("#campoBrinquedo");
+  if (campoBrinquedo) campoBrinquedo.hidden = !planoPor(reserva.plano).brinquedo;
   desenharIdades();
 }
 
@@ -1544,6 +1582,7 @@ function validar() {
     if (msg && !primeiro) primeiro = $(sel);
   };
 
+  if (planoPor(reserva.plano).brinquedo) falha("#fBrinquedo", "#fBrinquedo", "#errBrinquedo", reserva.brinquedo ? "" : "Escolha a atividade: banana boat, sofá ou stand-up.");
   const nome = $("#fNome").value.trim();
   falha("#fNome", "#fNome", "#errNome", nome.length < 3 ? "Informe o nome completo." : "");
 
@@ -1639,6 +1678,7 @@ function mensagemWhatsApp(dados) {
       ? `Pessoas: ${g.pessoas} (${g.pagantes} pagam, ${g.criancas} ${g.criancas === 1 ? "criança" : "crianças"} até 12 anos não pagam: ${g.idades.join(", ")} anos)`
       : `Pessoas: ${g.pessoas}`
   );
+  if (p.brinquedo && reserva.brinquedo) linhas.push(`Atividade na água: ${reserva.brinquedo}`);
   if (g.banana) linhas.push(`Adicional banana boat: ${g.banana} ${g.banana === 1 ? "pessoa" : "pessoas"} × ${BRL(BANANA_BOAT_PRECO)} = ${BRL(g.banana * BANANA_BOAT_PRECO)}`);
   linhas.push(`Total: ${BRL(total)}` + (voucher ? ` (inclui ${BRL(voucher)} de voucher nos parceiros)` : ""));
   if (p.horarioCombinado) {
@@ -1884,6 +1924,7 @@ const RetornoPagamento = {
           <p>Recebemos o seu pagamento. Toque no botão abaixo para mandar a reserva paga para a equipe no WhatsApp.</p>
         </div>
         <div class="codigo"><p>Código da reserva</p><p class="num">${esc(st.codigo)}</p></div>
+        ${/Adventure|Boat/.test(String(st.passeio || "")) ? '<p class="nota">Guarde este código: no dia do passeio, no parceiro, leia o QR code e digite este código para usar o voucher. <a class="link-texto" href="/onde-usar-meu-voucher">Onde usar meu voucher</a></p>' : ""}
         <div class="linhas">
           <div class="linha"><span>Passeio</span><b>${esc(st.passeio)}</b></div>
           ${st.data ? `<div class="linha"><span>Data</span><b class="num">${esc(dataBR(st.data))}${st.hora && st.hora !== "00:00" ? " · " + esc(st.hora) : ""}</b></div>` : ""}
@@ -2067,6 +2108,7 @@ function mostrarConfirmacao(dados) {
         <p>Código do pedido</p>
         <p class="num">${esc(codigoSeguro)}</p>
       </div>
+      ${p.voucher ? '<p class="nota">Guarde este código: no dia do passeio, no parceiro, leia o QR code e digite este código para usar o voucher. <a class="link-texto" href="/onde-usar-meu-voucher">Onde usar meu voucher</a></p>' : ""}
       <div class="linhas">
         <div class="linha"><span>Passeio</span><b>${esc(p.nome)}</b></div>
         ${p.horarioCombinado ? `
@@ -2263,6 +2305,11 @@ function ligarReserva() {
     desenharPax();
     desenharResumo();
   });
+  const selBrinquedo = $("#fBrinquedo");
+  if (selBrinquedo) selBrinquedo.addEventListener("change", ev => {
+    reserva.brinquedo = ev.target.value;
+    mostrarErro("#fBrinquedo", "#errBrinquedo", "");
+  });
   const selBanana = $("#fBanana");
   if (selBanana) selBanana.addEventListener("change", ev => {
     reserva.banana = Number(ev.target.value) || 0;
@@ -2349,6 +2396,7 @@ function ligarReserva() {
         pax: gEnvio.pessoas, adultos: gEnvio.pagantes, criancas: gEnvio.criancas,
         idadesCriancas: gEnvio.idades.map(n => Number(n)),
         bananaBoat: gEnvio.banana,
+        brinquedo: planoPor(reserva.plano).brinquedo ? reserva.brinquedo : undefined,
         indicacao: Indicacao.codigo() || undefined,
         aceiteTermos: true, termoVersao: TERMO_VERSAO_ATUAL,
         consentiuWhatsapp: !!($("#fAceiteWhatsapp") && $("#fAceiteWhatsapp").checked),
@@ -2963,6 +3011,7 @@ function iniciar() {
   montarOsDemais();
   ligarAcabamentos();
   Vitrine.ligarAbas();
+  Vitrine.ligarDetalhe();
   RetornoPagamento.aoVoltar();
 
   // Tempo e mar e a métrica de visita esperam a página terminar de carregar:

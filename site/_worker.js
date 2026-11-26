@@ -401,7 +401,9 @@ const REDIRECIONAMENTOS = Object.assign(Object.create(null), {
   "/passeios/fishing": "/passeios",
   "/voo-de-parapente": "/passeios",
   "/passeios/juatinga": "/passeios", // Costa da Juatinga saiu do site em 25/11/2026
-  "/pousadas": "/parceiros", // auditoria 25/11 (P1.5): mesmo conteúdo e mesmo H1 de /parceiros
+  "/pousadas": "/onde-usar-meu-voucher",
+  "/parceiros": "/onde-usar-meu-voucher", // 26/11/2026: a página de parceiros virou "Onde usar meu voucher" // auditoria 25/11 (P1.5): mesmo conteúdo e mesmo H1 de /parceiros
+  "/banana-sofa-stand-up": "/passeios/diversao", // 26/11/2026: banana, sofá e stand-up viraram o Trindade Diversão
 });
 
 const EXTENSAO = /\.[a-z0-9]{1,8}$/i;
@@ -1262,8 +1264,11 @@ const PLANOS = {
   // depois), sem grade de hora em hora. semCorteRetorno porque a concentração das 11h + duração do
   // Boat (8h) passaria do horário-limite de retorno padrão (18:20) — o Lucas pediu o horário mesmo
   // assim, então essa lista fixa não é filtrada pela regra de retorno (ver horariosDoPlano abaixo).
-  boat: { nome: "Trindade Boat", preco: 400, voucher: 60, duracaoMin: 480, horarios: [8.5, 11], semCorteRetorno: true }
+  boat: { nome: "Trindade Boat", preco: 400, voucher: 60, duracaoMin: 480, horarios: [8.5, 11], semCorteRetorno: true },
+  // 26/11/2026: trilha igual à do Essencial/Adventure e, no lugar do voucher, uma atividade na água à escolha.
+  diversao: { nome: "Trindade Diversão", preco: 150, voucher: 0, duracaoMin: 180, horarios: null, brinquedo: true }
 };
+const BRINQUEDOS = ["Banana boat", "Sofá", "Stand-up"];
 
 // Adicional banana boat (24/11/2026): só nos planos com bananaBoat: true, R$ 50 por pessoa que vai no banana
 // (o cliente escolhe quantas, de 0 até o total do grupo, crianças inclusive). Soma no total do pedido.
@@ -1274,7 +1279,7 @@ const totalDoPedido = (plano, adultos, banana) => plano.preco * adultos + BANANA
 // de cada página. O City tour Paraty não entra em PLANOS porque ainda não tem duração nem horário
 // definidos (PENDENTE Lucas) — ver comentário em app.js (PLANOS, plano "city-tour-paraty") e no LEIA-ME.
 const OFERTAS_SO_WHATSAPP = {
-  "/city-tour-paraty": { nome: "City tour Paraty", preco: 200 },
+  "/city-tour-paraty": { nome: "City tour Paraty", preco: 300 }, // 26/11/2026: R$ 300 com transfer
   // 24/11/2026: passeios sob consulta com valor por pessoa conforme o grupo (2 pessoas R$ 750 … 8+ R$ 460).
   "/passeios/mamangua": { nome: "Mamanguá Adventure", precoMin: 460, precoMax: 750 },
   "/passeios/saco-bravo": { nome: "Saco Bravo Adventure", precoMin: 460, precoMax: 750 },
@@ -1470,6 +1475,10 @@ function validarReserva(b, cfg, agora) {
     else e.email = "E-mail inválido.";
   }
 
+  if (d.plano === "diversao") {
+    if (!BRINQUEDOS.includes(b.brinquedo)) e.brinquedo = "Escolha a atividade: banana boat, sofá ou stand-up.";
+    else d.brinquedo = b.brinquedo;
+  }
   if (b.obs == null || b.obs === "") d.obs = null;
   else if (typeof b.obs !== "string") e.obs = "Observações inválidas.";
   else {
@@ -1477,6 +1486,8 @@ function validarReserva(b, cfg, agora) {
     if (obs.length > 500) e.obs = "Observações muito longas (máximo 500 caracteres).";
     else d.obs = obs || null;
   }
+  // Trindade Diversão: a atividade escolhida vai na frente das observações (aparece no painel e na mensagem).
+  if (d.brinquedo) d.obs = "Atividade: " + d.brinquedo + (d.obs ? " · " + d.obs : "");
 
   if (b.instagramCliente == null || b.instagramCliente === "") d.igCliente = null;
   else {
@@ -3247,12 +3258,12 @@ async function parceiroPorCodigo(env, url) {
 /* GET /api/parceiros/vitrine (25/11/2026): parceiros APROVADOS para as páginas públicas /parceiros e
    /banana-sofa-stand-up. Só nome, categoria, descrição, Instagram e as fotos (termo do parceiro, seção 7).
    WhatsApp, responsável e chave Pix NÃO saem (seção 8: só para a parceria). Pessoas (vendedor, barqueiro) ficam de fora. */
-const VITRINE_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Banana boat, sofá e stand-up"];
+const VITRINE_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Banana boat, sofá e stand-up", "Comércio"]; // 26/11: Comércio entra (bancas, quiosques)
 async function vitrineParceiros(env) {
   await garantirEsquemaParceiros(env);
   const { results } = await env.DB.prepare(
     "SELECT codigo, nome, tipo, descricao, instagram, (foto2 != '') AS tem2 FROM parceiros_indicadores " +
-    "WHERE status = 'ativo' AND tipo IN (?1, ?2, ?3, ?4) ORDER BY nome COLLATE NOCASE"
+    "WHERE status = 'ativo' AND tipo IN (?1, ?2, ?3, ?4, ?5) ORDER BY nome COLLATE NOCASE"
   ).bind(...VITRINE_TIPOS).all();
   const parceiros = (results || []).map(r => ({
     codigo: r.codigo, nome: r.nome, tipo: r.tipo, descricao: r.descricao || "", instagram: r.instagram || "",

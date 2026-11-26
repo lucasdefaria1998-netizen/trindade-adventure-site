@@ -150,15 +150,18 @@
       "titulo": "Pescaria em alto mar em Trindade | Trindade Adventure",
       "descricao": "Pescaria em alto mar saindo de Trindade, Paraty, com guia experiente e valor fixo de R$ 500. Fale com a equipe pelo WhatsApp."
     },
-    "/parceiros": {
+    "/onde-usar-meu-voucher": {
       "secao": "pousadas",
-      "titulo": "Parceiros em Trindade | Trindade Adventure",
-      "descricao": "Parceiros em Trindade, Paraty: pousadas, restaurantes e estacionamento. O voucher de R$ 60 dos passeios vale em restaurantes, banana boat, bancas e quiosque."
+      "titulo": "Onde usar meu voucher em Trindade | Trindade Adventure",
+      "descricao": "Restaurantes, quiosques, bancas, banana boat e estacionamento parceiros em Trindade onde o voucher de R$ 60 dos passeios vale."
     },
-    "/banana-sofa-stand-up": {
-      "secao": "agua",
-      "titulo": "Banana boat, sofá e stand-up | Trindade Adventure",
-      "descricao": "Banana boat, sofá aquático e stand-up paddle em Trindade, Paraty, com os parceiros da Trindade Adventure."
+    "/passeios/diversao": {
+      "secao": "passeios",
+      "foco": {
+        "plano": "diversao"
+      },
+      "titulo": "Trindade Diversão: trilha e água | Trindade Adventure",
+      "descricao": "Trilha guiada até a piscina natural de Trindade e uma atividade na água à escolha: banana boat, sofá ou stand-up. R$ 150 por pessoa, cerca de 3h."
     },
     "/historia": {
       "secao": "historia",
@@ -189,7 +192,7 @@
     "/city-tour-paraty": {
       "secao": "city-tour-paraty",
       "titulo": "City tour Paraty | Trindade Adventure",
-      "descricao": "Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, das 19h às 21h, com guia credenciado. R$ 200 por pessoa.",
+      "descricao": "Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, das 19h às 21h, com guia credenciado e transfer incluso. R$ 300 por pessoa.",
       "imagem": "/assets/og-city-tour-paraty.jpg",
       "imagemAlt": "Panorama do centro histórico de Paraty, com o casario colonial"
     },
@@ -241,8 +244,8 @@
      (defer) troca para "all". Sem JavaScript, o <noscript> carrega do jeito normal. Até a fonte
      carregar, o texto aparece na fonte do sistema, com métricas parecidas. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" media="print" data-async>
-<link rel="stylesheet" href="/estilo.min.css?v=20261125-ia" media="print" data-async>
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261125-ia"></noscript>
+<link rel="stylesheet" href="/estilo.min.css?v=20261126-diversao" media="print" data-async>
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261126-diversao"></noscript>
 <script src="/boot.js?v=20261125-pular" defer></script>
 <link rel="preload" as="image" href="/assets/otim/abertura-t3-fim-retrato-864.webp" media="(max-width: 640px)" fetchpriority="high">
 <link rel="preload" as="image" href="/assets/abertura-t3-fim-1920.webp" media="(min-width: 641px)" fetchpriority="high">
@@ -293,8 +296,8 @@
       "price": "400", "priceCurrency": "BRL" },
     { "@type": "Offer", "name": "City tour Paraty",
       "url": "https://trindadeadventury.com.br/city-tour-paraty",
-      "description": "Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, das 19h às 21h.",
-      "price": "200", "priceCurrency": "BRL" }
+      "description": "Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, das 19h às 21h, com transfer incluso.",
+      "price": "300", "priceCurrency": "BRL" }
   ]
 }
 </script>
@@ -412,8 +415,8 @@
       <a class="so-menu" href="/" data-rota="inicio">Início</a>
       <a href="/passeios" data-rota="passeios">Passeios</a>
       <a href="/pescaria" data-rota="pescaria">Pescaria</a>
-      <a href="/parceiros" data-rota="pousadas">Parceiros</a>
-      <a href="/banana-sofa-stand-up" data-rota="agua">Banana e stand-up</a>
+      <a href="/onde-usar-meu-voucher" data-rota="pousadas">Onde usar meu voucher</a>
+      <a href="/passeios/diversao" data-rota="diversao">Trindade Diversão</a>
       <a href="/historia" data-rota="historia">História</a>
       <a href="/contato" data-rota="contato">Contato</a>
       <a class="nav-cta" href="/reservar" data-rota="reservar">Reservar</a>
@@ -533,8 +536,8 @@
           <p class="card-adicional">Adicional: banana boat, R$ 50 por pessoa</p>
           <p class="card-garantia">Cancelamento gratuito até 12 h antes da saída</p>
           <div class="card-acoes">
+            <a class="btn btn-secundario" href="/passeios/essencial">Saiba mais</a>
             <a class="btn btn-primario" href="/reservar?plano=essencial">Reservar</a>
-            <a class="btn btn-wa" href="https://wa.me/5524992073621" data-wa="Olá! Quero reservar o Trindade Essencial. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</a>
           </div>
         </div>
       </article>
@@ -572,8 +575,8 @@
           <p class="card-adicional">Adicional: banana boat, R$ 50 por pessoa</p>
           <p class="card-garantia">Cancelamento gratuito até 12 h antes da saída</p>
           <div class="card-acoes">
+            <a class="btn btn-secundario" href="/passeios/adventure">Saiba mais</a>
             <a class="btn btn-primario" href="/reservar?plano=adventure">Reservar</a>
-            <a class="btn btn-wa" href="https://wa.me/5524992073621" data-wa="Olá! Quero reservar o Trindade Adventure. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</a>
           </div>
         </div>
       </article>
@@ -615,8 +618,45 @@
           </ul>
           <p class="card-garantia">Cancelamento gratuito até 12 h antes da saída</p>
           <div class="card-acoes">
+            <a class="btn btn-secundario" href="/passeios/boat">Saiba mais</a>
             <a class="btn btn-primario" href="/reservar?plano=boat">Reservar</a>
-            <a class="btn btn-wa" href="https://wa.me/5524992073621" data-wa="Olá! Quero reservar o Trindade Boat. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card-passeio" id="card-diversao" data-href="/passeios/diversao">
+        <div class="galeria" data-galeria>
+          <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do Trindade Diversão">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 3">
+              <img src="/assets/otim/video-praia-lagoa-960.webp" srcset="/assets/otim/video-praia-lagoa-480.webp 480w, /assets/otim/video-praia-lagoa-960.webp 960w, /assets/otim/video-praia-lagoa-1280.webp 1280w, /assets/otim/video-praia-lagoa-1920.webp 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1280" height="720" alt="Praia de Trindade vista de drone: faixa de areia com banhistas, o rio encontrando o mar e a mata em volta" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 3">
+              <img src="/assets/otim/drone-meio-0914-960.webp" srcset="/assets/otim/drone-meio-0914-480.webp 480w, /assets/otim/drone-meio-0914-960.webp 960w, /assets/otim/drone-meio-0914-1280.webp 1280w, /assets/otim/drone-meio-0914-1920.webp 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1280" height="720" alt="Ponta de pedras da Praia do Meio, em Trindade, vista de drone ao amanhecer" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 3">
+              <img src="/assets/otim/video-pedra-mar-960.webp" srcset="/assets/otim/video-pedra-mar-480.webp 480w, /assets/otim/video-pedra-mar-960.webp 960w, /assets/otim/video-pedra-mar-1280.webp 1280w, /assets/otim/video-pedra-mar-1920.webp 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1280" height="720" alt="Pessoas no alto de uma grande pedra à beira-mar em Trindade, com ondas e um morro de mata ao fundo" loading="lazy" decoding="async">
+            </figure>
+          </div>
+          <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
+          <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
+        </div>
+        <div class="galeria-indicador" aria-hidden="true">
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 3</span>
+        </div>
+        <div class="card-corpo">
+          <a class="sr" href="/passeios/diversao">Ver detalhes do passeio Trindade Diversão</a>
+          <h3>Trindade Diversão</h3>
+          <p class="card-preco"><b>R$ 150</b><span>por pessoa</span><span class="card-duracao">≈ 3h</span></p>
+          <ul class="lista-check card-inclusos">
+            <li>Guia local e trilha até a piscina natural</li>
+            <li>Snorkel e Pedra que Engole</li>
+            <li>Banana boat, sofá ou stand-up (você escolhe)</li>
+          </ul>
+          <p class="card-garantia">Cancelamento gratuito até 12 h antes da saída</p>
+          <div class="card-acoes">
+            <a class="btn btn-secundario" href="/passeios/diversao">Saiba mais</a>
+            <a class="btn btn-primario" href="/reservar?plano=diversao">Reservar</a>
           </div>
         </div>
       </article>
@@ -658,8 +698,8 @@
           </ul>
           <p class="card-garantia">Quanto maior o grupo, menor o valor por pessoa · data combinada pelo WhatsApp</p>
           <div class="card-acoes">
-            <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Mamanguá Adventure. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Consultar</a>
-            <a class="btn btn-wa" href="/passeios/mamangua">Ver detalhes</a>
+            <a class="btn btn-secundario" href="/passeios/mamangua">Saiba mais</a>
+            <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Mamanguá Adventure. Data: ___ · Pessoas: ___" target="_blank" rel="noopener">Reservar</a>
           </div>
         </div>
       </article>
@@ -699,8 +739,8 @@
           </ul>
           <p class="card-garantia">Quanto maior o grupo, menor o valor por pessoa · data combinada pelo WhatsApp</p>
           <div class="card-acoes">
-            <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Saco Bravo Adventure. Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Consultar</a>
-            <a class="btn btn-wa" href="/passeios/saco-bravo">Ver detalhes</a>
+            <a class="btn btn-secundario" href="/passeios/saco-bravo">Saiba mais</a>
+            <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o passeio Saco Bravo Adventure. Data: ___ · Pessoas: ___" target="_blank" rel="noopener">Reservar</a>
           </div>
         </div>
       </article>
@@ -736,10 +776,10 @@
       <div class="noite-texto">
         <h2 id="titulo-noite-paraty">City tour Paraty</h2>
         <p>Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, com guia de turismo credenciado.</p>
-        <p class="noite-preco"><b>R$ 200</b> por pessoa · das 19h às 21h, com encontro na Praça do Chafariz</p>
+        <p class="noite-preco"><b>R$ 300</b> por pessoa · com transfer · das 19h às 21h</p>
         <div class="noite-acoes">
           <a class="btn btn-claro" href="/reservar?plano=city-tour-paraty">Reservar</a>
-          <a class="btn btn-contorno-claro" href="https://wa.me/5524992073621" data-wa="Olá! Quero agendar o City tour Paraty (R$ 200). Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Agendar no WhatsApp</a>
+          <a class="btn btn-contorno-claro" href="https://wa.me/5524992073621" data-wa="Olá! Quero agendar o City tour Paraty (R$ 300, com transfer). Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Agendar no WhatsApp</a>
         </div>
       </div>
       <div class="noite-miniaturas">
@@ -800,7 +840,7 @@
   <nav class="bloco links-home" aria-label="Mais sobre Trindade">
     <a class="link-seta" href="/historia#titulo-lugares">Praias e lugares<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
     <a class="link-seta" href="/historia">História de Trindade<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
-    <a class="link-seta" href="/parceiros">Pousadas parceiras<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
+    <a class="link-seta" href="/onde-usar-meu-voucher">Onde usar meu voucher<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
     <a class="link-seta" href="/passeios/adventure">Um dia completo no Adventure<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
   </nav>
 </section>
@@ -816,9 +856,19 @@
     <button class="aba" role="tab" id="aba-essencial" aria-controls="roteiro-essencial" aria-selected="true" data-aba="essencial"><span class="aba-pre">Trindade </span>Essencial <span class="aba-preco">R$ 80</span></button>
     <button class="aba" role="tab" id="aba-adventure" aria-controls="roteiro-adventure" aria-selected="false" data-aba="adventure" tabindex="-1"><span class="aba-pre">Trindade </span>Adventure <span class="aba-preco">R$ 150</span></button>
     <button class="aba" role="tab" id="aba-boat" aria-controls="roteiro-boat" aria-selected="false" data-aba="boat" tabindex="-1"><span class="aba-pre">Trindade </span>Boat <span class="aba-preco">R$ 400</span></button>
+    <button class="aba" role="tab" id="aba-diversao" aria-controls="roteiro-diversao" aria-selected="false" data-aba="diversao" tabindex="-1"><span class="aba-pre">Trindade </span>Diversão <span class="aba-preco">R$ 150</span></button>
   </div>
 
   <div class="painel-roteiro" id="roteiro-essencial" role="tabpanel" aria-labelledby="aba-essencial" tabindex="0">
+    <div class="passeio-capa" data-capa="essencial">
+      <img class="capa-foto" src="/assets/otim/hero-piscina-natural-640.webp" srcset="/assets/otim/hero-piscina-natural-480.webp 480w, /assets/otim/hero-piscina-natural-640.webp 640w, /assets/otim/hero-piscina-natural-960.webp 960w, /assets/otim/hero-piscina-natural-1280.webp 1280w, /assets/otim/hero-piscina-natural-1600.webp 1600w" sizes="100vw" alt="" loading="lazy" decoding="async">
+      <div class="capa-texto">
+        <p class="capa-titulo"><span>Trindade</span> Essencial</p>
+        <p class="capa-linha"><b>R$ 80</b> por pessoa · ≈ 3h · trilha, snorkel e Pedra que Engole</p>
+        <div class="capa-acoes"><a class="btn btn-claro" href="/reservar?plano=essencial">Reservar</a><a class="btn btn-contorno-claro" href="#detalhes-essencial">Ver o roteiro</a></div>
+      </div>
+    </div>
+    <span id="detalhes-essencial"></span>
     <div class="roteiro">
       <div class="roteiro-resumo">
         <div class="galeria" data-galeria>
@@ -902,6 +952,15 @@
   </div>
 
   <div class="painel-roteiro" id="roteiro-adventure" role="tabpanel" aria-labelledby="aba-adventure" tabindex="0" hidden>
+    <div class="passeio-capa" data-capa="adventure">
+      <img class="capa-foto" src="/assets/otim/adv-praia-do-meio-960.webp" srcset="/assets/otim/adv-praia-do-meio-480.webp 480w, /assets/otim/adv-praia-do-meio-960.webp 960w, /assets/otim/adv-praia-do-meio-1280.webp 1280w" sizes="100vw" alt="" loading="lazy" decoding="async">
+      <div class="capa-texto">
+        <p class="capa-titulo"><span>Trindade</span> Adventure</p>
+        <p class="capa-linha"><b>R$ 150</b> por pessoa · ≈ 3h · trilha, snorkel e voucher de R$ 60</p>
+        <div class="capa-acoes"><a class="btn btn-claro" href="/reservar?plano=adventure">Reservar</a><a class="btn btn-contorno-claro" href="#detalhes-adventure">Ver o roteiro</a></div>
+      </div>
+    </div>
+    <span id="detalhes-adventure"></span>
     <div class="roteiro">
       <div class="roteiro-resumo">
         <div class="galeria" data-galeria>
@@ -998,6 +1057,15 @@
   </div>
   <!-- Trindade Boat: não está no catálogo do WhatsApp, mas fica no site (decisão do cliente, 24/11/2026). -->
   <div class="painel-roteiro" id="roteiro-boat" role="tabpanel" aria-labelledby="aba-boat" tabindex="0" hidden>
+    <div class="passeio-capa" data-capa="boat">
+      <img class="capa-foto" src="/assets/otim/boat-enseada-morro-480.webp" srcset="/assets/otim/boat-enseada-morro-480.webp 480w, /assets/otim/boat-enseada-morro-640.webp 640w, /assets/otim/boat-enseada-morro-960.webp 960w, /assets/otim/boat-enseada-morro-1080.webp 1080w" sizes="100vw" alt="" loading="lazy" decoding="async">
+      <div class="capa-texto">
+        <p class="capa-titulo"><span>Trindade</span> Boat</p>
+        <p class="capa-linha"><b>R$ 400</b> por pessoa · ≈ 8h · barco por cinco paradas e almoço</p>
+        <div class="capa-acoes"><a class="btn btn-claro" href="/reservar?plano=boat">Reservar</a><a class="btn btn-contorno-claro" href="#detalhes-boat">Ver o roteiro</a></div>
+      </div>
+    </div>
+    <span id="detalhes-boat"></span>
     <div class="roteiro">
       <div class="roteiro-resumo">
         <div class="galeria" data-galeria>
@@ -1070,6 +1138,88 @@
     </div>
   </div>
 
+  <div class="painel-roteiro" id="roteiro-diversao" role="tabpanel" aria-labelledby="aba-diversao" tabindex="0" hidden>
+    <div class="passeio-capa" data-capa="diversao">
+      <img class="capa-foto" src="/assets/otim/hero-piscina-natural-640.webp" srcset="/assets/otim/hero-piscina-natural-480.webp 480w, /assets/otim/hero-piscina-natural-640.webp 640w, /assets/otim/hero-piscina-natural-960.webp 960w, /assets/otim/hero-piscina-natural-1280.webp 1280w, /assets/otim/hero-piscina-natural-1600.webp 1600w" sizes="100vw" alt="" loading="lazy" decoding="async">
+      <div class="capa-texto">
+        <p class="capa-titulo"><span>Trindade</span> Diversão</p>
+        <p class="capa-linha"><b>R$ 150</b> por pessoa · ≈ 3h · trilha e banana boat, sofá ou stand-up</p>
+        <div class="capa-acoes"><a class="btn btn-claro" href="/reservar?plano=diversao">Reservar</a><a class="btn btn-contorno-claro" href="#detalhes-diversao">Ver o roteiro</a></div>
+      </div>
+    </div>
+    <span id="detalhes-diversao"></span>
+    <div class="roteiro">
+      <div class="roteiro-resumo">
+        <div class="galeria" data-galeria>
+          <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do Trindade Diversão">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 5">
+              <img src="/assets/otim/hero-piscina-natural-640.webp" srcset="/assets/otim/hero-piscina-natural-480.webp 480w, /assets/otim/hero-piscina-natural-640.webp 640w, /assets/otim/hero-piscina-natural-960.webp 960w, /assets/otim/hero-piscina-natural-1280.webp 1280w, /assets/otim/hero-piscina-natural-1600.webp 1600w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1600" height="1064" alt="Piscina natural de água verde e calma entre grandes pedras, com mata na margem e céu claro" loading="lazy" decoding="async">
+            </figure>
+            <!-- Quadro do vídeo de drone do Patrick (Drive, 24/11/2026) — confirmar o nome do lugar -->
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 5">
+              <img src="/assets/otim/video-praia-lagoa-960.webp" srcset="/assets/otim/video-praia-lagoa-480.webp 480w, /assets/otim/video-praia-lagoa-960.webp 960w, /assets/otim/video-praia-lagoa-1280.webp 1280w, /assets/otim/video-praia-lagoa-1920.webp 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, 338px" width="1280" height="720" alt="Praia de Trindade vista de drone: faixa de areia com banhistas, o rio encontrando o mar e a mata em volta" loading="lazy" decoding="async">
+            </figure>
+            <!-- Foto de drone de Trindade (Drive, 19/11/2026) -->
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 5">
+              <img src="/assets/otim/drone-meio-0914-960.webp" srcset="/assets/otim/drone-meio-0914-480.webp 480w, /assets/otim/drone-meio-0914-960.webp 960w, /assets/otim/drone-meio-0914-1280.webp 1280w, /assets/otim/drone-meio-0914-1920.webp 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1280" height="720" alt="Ponta de pedras da Praia do Meio, em Trindade, vista de drone ao amanhecer" loading="lazy" decoding="async">
+            </figure>
+            <!-- Quadro do vídeo de drone do Patrick (Drive, 24/11/2026) — confirmar o nome do lugar -->
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="4 de 5">
+              <img src="/assets/otim/video-pedra-mar-960.webp" srcset="/assets/otim/video-pedra-mar-480.webp 480w, /assets/otim/video-pedra-mar-960.webp 960w, /assets/otim/video-pedra-mar-1280.webp 1280w, /assets/otim/video-pedra-mar-1920.webp 1920w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, 338px" width="1280" height="720" alt="Pessoas no alto de uma grande pedra à beira-mar em Trindade, com ondas e um morro de mata ao fundo" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="5 de 5">
+              <img src="/assets/otim/piscina-peixes-submerso-480.webp" srcset="/assets/otim/piscina-peixes-submerso-480.webp 480w, /assets/otim/piscina-peixes-submerso-640.webp 640w, /assets/otim/piscina-peixes-submerso-660.webp 660w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="660" height="495" alt="Foto debaixo d'água: cardume de sargentinhos amarelos e listrados na piscina natural de água azul-turquesa" loading="lazy" decoding="async">
+            </figure>
+          </div>
+          <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
+          <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
+        </div>
+        <div class="galeria-indicador" aria-hidden="true">
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 5</span>
+        </div>
+        <div class="roteiro-info">
+          <div class="roteiro-titulo"><h2 data-titulo-foco>Trindade Diversão</h2><p class="tour-preco"><b>R$ 150</b><span>por pessoa</span></p></div>
+          <p class="roteiro-meta">≈ 3h · saídas <span data-faixa-horarios="diversao" data-formato="hhmm">de 08:00 às 15:00</span></p>
+          <p>A mesma trilha guiada do Essencial e do Adventure, pela Mata Atlântica até a Praia do Cachadaço, com snorkel na piscina natural e a Pedra que Engole. No lugar do voucher, uma atividade na água à sua escolha: <b>banana boat, sofá ou stand-up</b>.</p>
+          <div class="incluso">
+            <div><h3>Incluso</h3><ul class="lista-check">
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Guia acompanhando o grupo</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Equipamento de snorkel</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Trilha de 1,5 km</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Tempo livre na piscina</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Uma atividade na água: banana boat, sofá ou stand-up (escolha na reserva)</li>
+                          </ul></div>
+            <div><h3>Não incluso</h3><ul class="lista-check lista-nao">
+              <li><svg class="ico" aria-hidden="true"><use href="#i-menos"/></svg>Almoço</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-menos"/></svg>Transporte até Trindade</li>
+            </ul></div>
+          </div>
+          <ul class="selos-passeio">
+            <li><svg class="ico" aria-hidden="true"><use href="#i-selo-guia"/></svg><span>Guia local</span></li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-selo-seguranca"/></svg><span>Orientações de segurança</span></li>
+            <li data-pagamento="online"><svg class="ico" aria-hidden="true"><use href="#i-selo-pagamento"/></svg><span>Pagamento protegido</span></li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-selo-reserva"/></svg><span>Reserva digital confirmada</span></li>
+          </ul>
+          <a class="btn btn-primario btn-largo" href="/reservar?plano=diversao">Reservar Trindade Diversão</a>
+          <div data-avaliacoes></div>
+        </div>
+      </div>
+      <div class="roteiro-dia">
+        <h3>Roteiro do dia · 6 paradas</h3>
+        <ol class="rota">
+          <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-pin"/></svg></span><div><h4>1. Praia do Meio <span class="pill">Saída</span></h4><p>Ponto de encontro e briefing de segurança com o guia.</p></div></li>
+          <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-trilha"/></svg></span><div><h4>2. Trilha do Cachadaço <span class="pill">≈ 40 min</span></h4><p>1,5 km de Mata Atlântica preservada, com escadas e corrimãos nos trechos íngremes.</p></div></li>
+          <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-praia"/></svg></span><div><h4>3. Praia do Cachadaço <span class="pill">Parada</span></h4><p>Areia branca e mar aberto. Banho só onde o guia liberar — a praia tem correnteza.</p></div></li>
+          <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-mergulho"/></svg></span><div><h4>4. Piscina Natural do Cachadaço <span class="pill">≈ 1h</span></h4><p>Água transparente entre as pedras de granito. Tempo livre para banho.</p></div></li>
+          <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-volta"/></svg></span><div><h4>5. Pedra que Engole <span class="pill">Parada</span></h4><p>Parada na famosa Pedra que Engole, com o guia.</p></div></li>
+          <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-volta"/></svg></span><div><h4>6. Retorno à Praia do Meio <span class="pill">Volta</span></h4><p>Mesma trilha, no seu ritmo.</p></div></li>
+        </ol>
+        <p class="nota">O guia pode inverter a ordem das paradas conforme a maré e a condição do mar no dia.</p>
+      </div>
+    </div>
+  </div>
+
   <section class="bloco" aria-labelledby="titulo-city-tour-roteiros">
     <header class="cabeca">
       <h2 id="titulo-city-tour-roteiros">City tour Paraty</h2>
@@ -1105,7 +1255,7 @@
       </div>
       <div class="oferta-info">
         <p>Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, com guia de turismo credenciado.</p>
-        <div class="oferta-preco"><span>Por pessoa</span><strong>R$ 200</strong></div>
+        <div class="oferta-preco"><span>Por pessoa, com transfer</span><strong>R$ 300</strong></div>
         <p class="oferta-dica">Encontro na Praça do Chafariz, em Paraty, às 18h45. Das 19h às 21h. Data combinada pelo WhatsApp.</p>
         <ul class="selos-passeio">
           <li><svg class="ico" aria-hidden="true"><use href="#i-selo-guia"/></svg><span>Guia local</span></li>
@@ -1305,6 +1455,15 @@
           <label class="field" id="campoBanana" hidden>Banana boat <span class="hint">adicional · R$ 50 por pessoa</span>
             <select id="fBanana" name="bananaBoat"></select>
           </label>
+          <label class="field" id="campoBrinquedo" hidden>Atividade na água <span class="hint">incluída no Trindade Diversão</span>
+            <select id="fBrinquedo" name="brinquedo">
+              <option value="">Escolha uma</option>
+              <option value="Banana boat">Banana boat</option>
+              <option value="Sofá">Sofá</option>
+              <option value="Stand-up">Stand-up</option>
+            </select>
+            <span class="err" id="errBrinquedo" hidden></span>
+          </label>
         </div>
         <template data-pagamento="online"><div class="forma-pagamento" id="blocoFormaPagamento">
           <p class="forma-titulo">Como você quer pagar?</p>
@@ -1432,7 +1591,7 @@
 
     <div class="oferta-info">
       <p>Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, com guia de turismo credenciado.</p>
-      <div class="oferta-preco"><span>Por pessoa</span><strong>R$ 200</strong></div>
+      <div class="oferta-preco"><span>Por pessoa, com transfer</span><strong>R$ 300</strong></div>
       <p class="oferta-dica">Encontro na Praça do Chafariz, em Paraty: apresentação às 18h45, início às 19h e fim às 21h (cerca de 2 h). Data combinada pelo WhatsApp.</p>
       <div class="consulta-detalhes">
         <h4>Roteiro</h4><ul class="consulta-info"><li>Igreja de Santa Rita</li><li>Igreja Matriz de Nossa Senhora dos Remédios</li><li>Casarões coloniais e ruas de pedra</li><li>Cultura e tradições locais</li><li>Paraty ao anoitecer</li></ul>
@@ -1446,7 +1605,7 @@
         <li data-pagamento="online"><svg class="ico" aria-hidden="true"><use href="#i-selo-pagamento"/></svg><span>Pagamento protegido</span></li>
         <li><svg class="ico" aria-hidden="true"><use href="#i-selo-reserva"/></svg><span>Reserva digital confirmada</span></li>
       </ul>
-      <a class="btn btn-primario btn-largo" href="https://wa.me/5524992073621" data-wa="Olá! Quero agendar o City tour Paraty (R$ 200). Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Agendar no WhatsApp</a>
+      <a class="btn btn-primario btn-largo" href="https://wa.me/5524992073621" data-wa="Olá! Quero agendar o City tour Paraty (R$ 300, com transfer). Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Agendar no WhatsApp</a>
     </div>
   </div>
 
@@ -1468,8 +1627,8 @@
   </section>
 
   <div class="caixa city-tour-cta">
-    <p><b>R$ 200 por pessoa</b> · das 19h às 21h · data combinada pelo WhatsApp</p>
-    <a class="btn btn-primario btn-largo" href="https://wa.me/5524992073621" data-wa="Olá! Quero agendar o City tour Paraty (R$ 200). Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Agendar no WhatsApp</a>
+    <p><b>R$ 300 por pessoa, com transfer</b> · das 19h às 21h · data combinada pelo WhatsApp</p>
+    <a class="btn btn-primario btn-largo" href="https://wa.me/5524992073621" data-wa="Olá! Quero agendar o City tour Paraty (R$ 300, com transfer). Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Agendar no WhatsApp</a>
   </div>
 </section>
 
@@ -1530,63 +1689,29 @@
 <section class="secao" id="pousadas" data-secao="pousadas" aria-labelledby="titulo-pousadas">
   <header class="pagina-cabeca pagina-cabeca-linha">
     <div>
-      <h1 data-titulo id="titulo-pousadas">Parceiros</h1>
-      <p>Pousadas, restaurantes e estacionamentos parceiros em Trindade.</p>
+      <h1 data-titulo id="titulo-pousadas">Onde usar meu voucher</h1>
+      <p>Os parceiros da Trindade Adventure onde o voucher do seu passeio vale. Toque num parceiro para ver mais.</p>
     </div>
     <a class="link-seta" href="/passeios">Todos os passeios<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
   </header>
 
   <div class="caixa voucher-regra">
-    <h2>Como funciona o voucher</h2>
+    <h2>Como usar o voucher</h2>
     <ul class="lista-check">
       <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Vem com os passeios Trindade Adventure e Trindade Boat: R$ 60 por pessoa, já incluso no valor.</li>
-      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</span></li>
-      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>O voucher não vale nas pousadas. As pousadas desta página são indicações para a sua estadia.</li>
+      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>No parceiro, leia o QR code do balcão e digite o código da sua reserva (TA-…). Pronto: o voucher é aplicado na conta.</span></li>
+      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>O voucher da reserva é usado inteiro num lugar só, no dia do passeio.</li>
     </ul>
   </div>
 
-  <div class="abas-vitrine" role="tablist" aria-label="Categoria de parceiro">
-    <button type="button" role="tab" id="abaV-pousadas" aria-selected="true" aria-controls="painelV-pousadas" data-aba-vitrine="pousadas">Pousadas</button>
-    <button type="button" role="tab" id="abaV-restaurantes" aria-selected="false" aria-controls="painelV-restaurantes" data-aba-vitrine="restaurantes" tabindex="-1">Restaurantes</button>
-    <button type="button" role="tab" id="abaV-estacionamentos" aria-selected="false" aria-controls="painelV-estacionamentos" data-aba-vitrine="estacionamentos" tabindex="-1" hidden>Estacionamentos</button>
-  </div>
+  <h2 class="sr">Parceiros onde o voucher vale</h2>
+  <div class="pousadas" data-vitrine="todos"></div>
+  <p class="vitrine-vazia" data-vitrine-vazia="todos">Os parceiros aparecem aqui assim que forem aprovados pela equipe. Para saber onde usar o voucher hoje, <a class="link-texto" href="https://wa.me/5524992073621" data-wa="Olá! Onde posso usar o voucher do meu passeio hoje?" target="_blank" rel="noopener">fale com a equipe no WhatsApp</a>. Tem um negócio em Trindade? <a class="link-texto" href="/parceiro">Seja parceiro</a>.</p>
 
-  <div role="tabpanel" id="painelV-pousadas" aria-labelledby="abaV-pousadas">
-  <h2 class="sr">Pousadas parceiras</h2>
-  <div class="pousadas" data-vitrine="Pousada">
-    <article class="parceira" data-pousada="casa-de-madeira">
-      <div class="thumb media"><img src="/assets/otim/pousada-madeira-1-720.webp" srcset="/assets/otim/pousada-madeira-1-480.webp 480w, /assets/otim/pousada-madeira-1-640.webp 640w, /assets/otim/pousada-madeira-1-720.webp 720w" sizes="(max-width: 760px) 92vw, 420px" width="720" height="704" alt="Casa de Madeira Trindade, com varanda e quintal verde" loading="lazy" decoding="async"></div>
-      <div class="parceira-corpo">
-        <div class="parceira-tags"><span class="pill">Pousada parceira</span></div>
-        <h3>Casa de Madeira Trindade</h3>
-        <p class="parceira-local">Trindade · Paraty · RJ</p>
-        <p>Casa de madeira com varanda, rede e um quintal verde onde o café da manhã é servido. Charme caiçara, perto das trilhas.</p>
-        <ul class="comodidades"><li>Café da manhã</li><li>Quintal</li><li>Rede</li></ul>
-        <div class="parceira-rodape">
-          <div><b>Diária sob consulta</b><span>Direto com a pousada</span></div>
-          <div class="parceira-acoes">
-            <a class="btn btn-secundario btn-sm" href="https://instagram.com/demadeiratrindade" target="_blank" rel="noopener" aria-label="Instagram da Casa de Madeira Trindade (abre em nova aba)">Instagram</a>
-            <a class="btn btn-primario btn-sm" href="https://wa.me/5524987873576" data-wa="Olá! Quero informações sobre a Casa de Madeira Trindade. Vim pelo site Trindade Adventure. Datas: ___ · Pessoas: ___" data-wa-numero="5524987873576" target="_blank" rel="noopener" aria-label="Falar com a Casa de Madeira Trindade no WhatsApp (abre em nova aba)"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Falar</a>
-          </div>
-        </div>
-      </div>
-    </article>
-  </div>
-  </div>
-  <div role="tabpanel" id="painelV-restaurantes" aria-labelledby="abaV-restaurantes" hidden>
-    <h2 class="sr">Restaurantes parceiros</h2>
-    <div class="pousadas" data-vitrine="Restaurante"></div>
-    <p class="vitrine-vazia" data-vitrine-vazia="Restaurante">Ainda não há restaurantes parceiros nesta página: eles aparecem aqui assim que forem aprovados pela equipe. Para saber onde usar o voucher e onde comer hoje, <a class="link-texto" href="https://wa.me/5524992073621" data-wa="Olá! Onde posso usar o voucher do passeio para comer em Trindade?" target="_blank" rel="noopener">fale com a equipe no WhatsApp</a>. Tem um restaurante em Trindade? <a class="link-texto" href="/parceiro">Seja parceiro</a>.</p>
-  </div>
-  <div role="tabpanel" id="painelV-estacionamentos" aria-labelledby="abaV-estacionamentos" hidden>
-    <h2 class="sr">Estacionamentos parceiros</h2>
-    <div class="pousadas" data-vitrine="Estacionamento"></div>
-  </div>
-
-  <div class="caixa" data-pousadas-vazio>
-    <p>Estamos fechando as primeiras pousadas parceiras. Quer uma indicação de onde ficar? Fale com a equipe.</p>
-    <a class="btn btn-primario" href="https://wa.me/5524992073621" data-wa="Olá! Quero uma indicação de pousada em Trindade. Datas: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Perguntar no WhatsApp</a>
-  </div>
+  <dialog class="parceiro-detalhe" id="parceiroDetalhe" aria-labelledby="parceiroDetalheNome">
+    <div class="parceiro-detalhe-corpo"></div>
+    <form method="dialog"><button class="btn btn-secundario" type="submit">Fechar</button></form>
+  </dialog>
 </section>
 
 <!-- ======================= PESCARIA ======================= -->
@@ -1892,7 +2017,7 @@
       <ul>
         <li><a href="/historia">História de Trindade</a></li>
         <li><a href="/pescaria">Pescaria em Alto Mar</a></li>
-        <li><a href="/parceiros">Pousadas parceiras</a></li>
+        <li><a href="/onde-usar-meu-voucher">Onde usar meu voucher</a></li>
         <li><a href="/creditos-das-fotos">Créditos das fotos</a></li>
       </ul>
     </div>
@@ -1940,7 +2065,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261125-decisoes" defer></script>
+<script src="/app.min.js?v=20261126-diversao2" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>

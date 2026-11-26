@@ -1294,3 +1294,31 @@ html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-coluna
 .abas-vitrine button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#06231a}
 .abas-vitrine button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .vitrine-vazia{color:var(--ink-2);max-width:40em;margin:8px 0 24px}
+
+/* ---------- Capa grande de cada passeio (26/11/2026) ----------
+   Foto (ou, quando chegar, vídeo curto) ocupando o topo do passeio, com zoom lento infinito e o nome por cima,
+   no estilo do bloco do City tour. Sem movimento quando a pessoa pede menos animação. */
+.passeio-capa{position:relative;display:flex;align-items:flex-end;min-height:clamp(360px,62vh,600px);margin:0 0 clamp(24px,4vw,40px);border-radius:var(--r-lg);overflow:hidden;background:#062a16;color:#fff;isolation:isolate}
+.passeio-capa .capa-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transform-origin:50% 60%;animation:capa-zoom 22s ease-in-out infinite alternate}
+.passeio-capa::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgb(0 0 0 / .05) 30%,rgb(4 22 12 / .82) 100%)}
+@keyframes capa-zoom{from{transform:scale(1)}to{transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){.passeio-capa .capa-foto{animation:none}}
+:root[data-motion="paused"] .passeio-capa .capa-foto{animation:none}
+.capa-texto{padding:clamp(20px,4vw,44px);max-width:760px}
+.capa-titulo{font-family:var(--serifa);font-weight:600;text-transform:uppercase;line-height:.95;font-size:clamp(2.6rem,8vw,5.2rem);margin:0;color:#fff;text-shadow:0 2px 18px rgb(0 0 0 / .45)}
+.capa-titulo span{display:block;font-size:.42em;letter-spacing:.12em}
+.capa-linha{margin:10px 0 0;font-size:1.05rem;color:#fff}
+.capa-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.capa-acoes .btn-contorno-claro{color:#fff;border-color:rgb(255 255 255 / .75);background:transparent}
+.capa-acoes .btn-contorno-claro:hover{background:rgb(255 255 255 / .12);color:#fff}
+
+/* Onde usar meu voucher (26/11/2026): cartão do parceiro abre um cartão maior com mais informações. */
+.parceira-clicavel{cursor:pointer}
+.parceira-clicavel:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.parceiro-detalhe{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);border:0;border-radius:var(--r-lg);padding:0;background:var(--surface);color:var(--ink)}
+.parceiro-detalhe::backdrop{background:rgb(0 0 0 / .6)}
+.parceiro-detalhe-corpo{padding:20px}
+.parceiro-detalhe-corpo h2{margin:6px 0 2px}
+.parceiro-detalhe-fotos{display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:-20px -20px 16px}
+.parceiro-detalhe-fotos img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:start}
+.parceiro-detalhe form{padding:0 20px 20px}
