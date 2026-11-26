@@ -343,7 +343,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const passeios = await (await pegar("/passeios")).text();
   checar("#25 /passeios: voucher nos parceiros (texto de 25/11), sem pousadas e sem passeio de barco", passeios.includes("Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.") && !passeios.includes("no passeio de barco, na banca") && !/voucher[^.]{0,200}pousadas parceiras/i.test(passeios));
   const home = await (await pegar("/")).text();
-  checar("#25 menu com Pescaria, Onde usar meu voucher e Trindade Diversão (26/11) e rodapé com Onde usar meu voucher", home.includes('<a href="/pescaria" data-rota="pescaria">Pescaria</a>') && home.includes('<a href="/onde-usar-meu-voucher" data-rota="pousadas">Onde usar meu voucher</a>') && home.includes('<a href="/passeios/diversao" data-rota="diversao">Trindade Diversão</a>') && home.includes('<li><a href="/onde-usar-meu-voucher">Onde usar meu voucher</a></li>'));
+  checar("#25 menu com Pescaria, Onde usar meu voucher (26/11), Diversão junto dos passeios, e rodapé com Onde usar meu voucher", home.includes('<a href="/pescaria" data-rota="pescaria">Pescaria</a>') && home.includes('<a href="/onde-usar-meu-voucher" data-rota="pousadas">Onde usar meu voucher</a>') && !home.includes('data-rota="diversao"') /* 26/11: a Diversão fica junto dos passeios, sem item próprio no menu */ && home.includes('<li><a href="/onde-usar-meu-voucher">Onde usar meu voucher</a></li>'));
 
   // Parceiros por QR: página de cadastro avulsa e QR de indicação.
   const pa = await pegar("/parceiro"); const docPa = await pa.text();

@@ -133,7 +133,14 @@
       })
     }).then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { return { r: r, j: j }; }); })
       .then(function (x) {
-        if (x.j && x.j.ok) { form.hidden = true; mostrarFim(x.j); document.getElementById("okParceiro").hidden = false; window.scrollTo(0, 0); return; }
+        if (x.j && x.j.ok) {
+          form.hidden = true; mostrarFim(x.j);
+          // Tela de parabéns sozinha: some o topo e o folheto, o foco vai para o título.
+          ["parceiro-topo", "parceiro-folheto"].forEach(function (c) { var el = document.querySelector("." + c); if (el) el.hidden = true; });
+          document.getElementById("okParceiro").hidden = false; window.scrollTo(0, 0);
+          var t = document.getElementById("okTitulo"); if (t) t.focus();
+          return;
+        }
         mostrar((x.j && x.j.erro) || "Não foi possível enviar agora. Tente de novo em instantes.", true);
         botao.disabled = false;
       })

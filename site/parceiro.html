@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/estilo.min.css?v=20261126-diversao">
-<link rel="stylesheet" href="/parceiro.css?v=20261125-folheto">
+<link rel="stylesheet" href="/parceiro.css?v=20261126-parabens">
 </head>
 <body class="parceiro-body">
 <main class="parceiro-pagina">
@@ -110,8 +110,17 @@
     <button class="btn btn-primario btn-largo" type="submit" id="enviarParceiro">Enviar cadastro</button>
   </form>
 
-  <section class="parceiro-ok" id="okParceiro" hidden>
-    <h2>Cadastro enviado!</h2>
+  <section class="parceiro-ok" id="okParceiro" hidden aria-labelledby="okTitulo">
+    <div class="parabens">
+      <div class="parabens-selo" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+      <h2 id="okTitulo" tabindex="-1">Parabéns, você se cadastrou!</h2>
+      <p class="parabens-sub">Bem-vindo à rede de parceiros da Trindade Adventure.</p>
+      <ol class="parabens-passos">
+        <li><b>Agora:</b> guarde o link do seu painel e os seus QR codes, logo abaixo.</li>
+        <li><b>Em breve:</b> a equipe confere o cadastro e chama você no WhatsApp.</li>
+        <li><b>Aprovado:</b> o seu negócio aparece no site e os QR codes passam a valer.</li>
+      </ol>
+    </div>
     <p id="okTexto">Seus QR codes já estão prontos. O <b>voucher passa a valer</b> assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).</p>
     <div class="parceiro-link-painel" id="okPainel" hidden>
       <p class="parceiro-ajuda"><b>Seu painel:</b> guarde este link — é o seu acesso para ver os vouchers e imprimir os QR codes. Não compartilhe.</p>
@@ -128,6 +137,6 @@
   </section>
 </main>
 <script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
-<script src="/parceiro.js?v=20261125-folheto" defer></script>
+<script src="/parceiro.js?v=20261126-parabens" defer></script>
 </body>
 </html>
