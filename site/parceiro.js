@@ -23,7 +23,7 @@
       fotos: "Duas fotos do seu negócio", foto1: "Foto 1"
     },
     vendedor: {
-      intro: "Venda os passeios da Trindade Adventure. Preencha seus dados e envie uma foto sua. Ao terminar, você recebe o seu QR code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure aprovar.",
+      intro: "Venda os passeios da Trindade Adventure e ganhe R$ 10 por pessoa que fechar o passeio pelo seu QR code. Preencha seus dados e envie uma foto sua. Ao terminar, você recebe o seu QR code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure aprovar.",
       nome: "Seu nome completo", descricao: "Onde você costuma vender? (cidade, praia, hotel…)", pix: "Chave Pix para receber pelas suas vendas",
       fotos: "Uma foto sua (de rosto)", foto1: "Sua foto"
     },
