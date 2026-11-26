@@ -57,6 +57,7 @@
     <button type="button" role="tab" id="abaNegocio" aria-selected="true" aria-controls="formParceiro" data-aba="negocio">Negócio parceiro</button>
     <button type="button" role="tab" id="abaVendedor" aria-selected="false" aria-controls="formParceiro" data-aba="vendedor" tabindex="-1">Vendedor</button>
     <button type="button" role="tab" id="abaBarqueiro" aria-selected="false" aria-controls="formParceiro" data-aba="barqueiro" tabindex="-1">Barqueiro</button>
+    <button type="button" role="tab" id="abaGuia" aria-selected="false" aria-controls="formParceiro" data-aba="guia" tabindex="-1">Guia</button>
   </div>
 
   <form class="parceiro-form" id="formParceiro" novalidate>
@@ -74,6 +75,10 @@
     </label>
     <label data-so-negocio>Nome do responsável
       <input name="responsavel" type="text" maxlength="80" autocomplete="name" required>
+    </label>
+    <label data-so-guia hidden>Código de credenciamento (Cadastur)
+      <input name="credenciamento" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="Ex.: 21.123456.10.0001-0">
+      <span class="opcional">A equipe confere o código antes de aprovar.</span>
     </label>
     <label>WhatsApp (com DDD)
       <input name="whatsapp" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="(24) 99999-9999" required>
@@ -137,6 +142,6 @@
   </section>
 </main>
 <script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
-<script src="/parceiro.js?v=20261126-parabens" defer></script>
+<script src="/parceiro.js?v=20261126-guia" defer></script>
 </body>
 </html>

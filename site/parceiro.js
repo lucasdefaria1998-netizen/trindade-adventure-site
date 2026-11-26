@@ -11,8 +11,8 @@
   var fotos = { foto1: "", foto2: "" };
   var termoVersao = "";
   var modo = "negocio"; // "negocio" (restaurante, pousada, estacionamento), "vendedor" ou "barqueiro" (pessoas físicas que indicam os passeios)
-  var ABAS = ["negocio", "vendedor", "barqueiro"];
-  var PESSOA = { vendedor: "Vendedor", barqueiro: "Barqueiro" }; // tipo gravado para cada aba de pessoa física
+  var ABAS = ["negocio", "vendedor", "barqueiro", "guia"];
+  var PESSOA = { vendedor: "Vendedor", barqueiro: "Barqueiro", guia: "Guia" }; // tipo gravado para cada aba de pessoa física
 
   // Abas do cadastro (24/11/2026). Vendedor: só uma foto (de rosto), sem tipo de negócio nem responsável
   // (é a própria pessoa), e no fim só o QR de indicação — o QR do voucher é do balcão de um negócio.
@@ -31,6 +31,11 @@
       intro: "Barqueiro: indique os passeios da Trindade Adventure. Preencha seus dados e envie uma foto sua. Ao terminar, você recebe o seu QR code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure aprovar.",
       nome: "Seu nome completo", descricao: "Qual o seu barco e onde você trabalha? (praia, ponto de saída…)", pix: "Chave Pix para receber pelas suas indicações",
       fotos: "Uma foto sua (de rosto)", foto1: "Sua foto"
+    },
+    guia: {
+      intro: "Guia credenciado: indique os passeios da Trindade Adventure. Preencha seus dados, o seu código de credenciamento e envie uma foto sua. Ao terminar, você recebe o seu QR code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure conferir o credenciamento e aprovar.",
+      nome: "Seu nome completo", descricao: "Onde você costuma guiar? (trilhas, praias, cidade…)", pix: "Chave Pix para receber pelas suas indicações",
+      fotos: "Uma foto sua (de rosto)", foto1: "Sua foto"
     }
   };
   function trocarAba(novo) {
@@ -44,6 +49,8 @@
     [["[data-rotulo-nome]", "nome"], ["[data-rotulo-descricao]", "descricao"], ["[data-rotulo-pix]", "pix"], ["[data-rotulo-fotos]", "fotos"], ["[data-rotulo-foto1]", "foto1"]]
       .forEach(function (x) { form.querySelector(x[0]).textContent = t[x[1]]; });
     document.querySelectorAll("[data-so-negocio]").forEach(function (el) { el.hidden = vend; });
+    document.querySelectorAll("[data-so-guia]").forEach(function (el) { el.hidden = modo !== "guia"; });
+    form.elements.credenciamento.required = modo === "guia";
     form.elements.tipo.required = !vend; form.elements.responsavel.required = !vend; form.elements.foto2.required = !vend;
     form.elements.nome.autocomplete = vend ? "name" : "organization";
     mostrar("");
@@ -119,6 +126,7 @@
     var f = form.elements;
     var vend = !!PESSOA[modo];
     if (vend ? !fotos.foto1 : (!fotos.foto1 || !fotos.foto2)) return mostrar(vend ? "Envie uma foto sua." : "Envie as duas fotos do seu negócio.", true);
+    if (modo === "guia" && !/^[A-Za-z0-9][A-Za-z0-9.\/-]{3,29}$/.test(f.credenciamento.value.trim())) return mostrar("Informe o seu código de credenciamento de guia.", true);
     if (!f.pix.value.trim()) return mostrar("Informe a chave Pix para o repasse dos vouchers.", true);
     if (!f.aceiteTermo.checked || !termoVersao) return mostrar("Leia e aceite o Termo de Compromisso do Parceiro.", true);
     botao.disabled = true; mostrar("Enviando…");
@@ -127,7 +135,7 @@
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         convite: convite, nome: f.nome.value, tipo: vend ? PESSOA[modo] : f.tipo.value, responsavel: vend ? f.nome.value : f.responsavel.value,
-        whatsapp: f.whatsapp.value, instagram: f.instagram.value, descricao: f.descricao.value,
+        whatsapp: f.whatsapp.value, instagram: f.instagram.value, descricao: f.descricao.value, credenciamento: modo === "guia" ? f.credenciamento.value : "",
         foto1: fotos.foto1, foto2: vend ? "" : fotos.foto2,
         pix: f.pix.value, aceiteTermo: f.aceiteTermo.checked === true, termoVersao: termoVersao
       })

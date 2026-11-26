@@ -2932,12 +2932,13 @@ async function registrarEvento(b, env) {
    - A tabela se cria sozinha; o mesmo SQL está em migracoes/0006_parceiros_indicadores.sql. */
 // 25/11/2026: o cadastro oferece só Restaurante, Pousada e Estacionamento (mais Vendedor e Barqueiro, em abas próprias).
 // Os tipos antigos continuam aceitos aqui para não quebrar cadastro já feito com eles; no painel caem em "Outros".
-const PARCEIRO_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Banana boat, sofá e stand-up", "Comércio", "Guia / agência", "Outro", "Vendedor", "Barqueiro"];
+const PARCEIRO_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Banana boat, sofá e stand-up", "Comércio", "Guia / agência", "Outro", "Vendedor", "Barqueiro", "Guia"];
 // "Vendedor" (24/11/2026, aba própria no /parceiro): pessoa física que vende os passeios. Uma foto só (foto2 fica
 // vazia), responsável = o próprio nome, só QR de indicação (não aceita voucher: o voucher é do balcão de um negócio).
 const PARCEIRO_VENDEDOR = "Vendedor";
 // Barqueiro (25/11/2026): mesmo formato do Vendedor — pessoa física, uma foto, só QR de indicação e comissão por pessoa.
-const PARCEIRO_PESSOAS = ["Vendedor", "Barqueiro"];
+// Guia (26/11/2026): pessoa física como o Barqueiro, com código de credenciamento obrigatório (gravado no início da descrição).
+const PARCEIRO_PESSOAS = ["Vendedor", "Barqueiro", "Guia"];
 const ehPessoa = tipo => PARCEIRO_PESSOAS.includes(tipo);
 // Comissão do vendedor (24/11/2026): R$ 10 por pessoa da reserva que chegou pelo QR/link dele (/p/<código>).
 // Vale para vendedor APROVADO; o valor fica gravado na reserva (comissao_valor) no momento do pedido e passa a
@@ -3018,7 +3019,12 @@ function validarCadastroParceiro(b) {
   if (!tipo) return { erro: "Escolha o tipo de negócio." };
   if (!whatsapp) return { erro: "Informe um WhatsApp válido, com DDD." };
   if (insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta)) return { erro: "Instagram: só o usuário, sem espaços (ex.: minhapousada)." };
-  const descricao = typeof b.descricao === "string" ? limparTextoLivre(b.descricao).slice(0, 400) : "";
+  let descricao = typeof b.descricao === "string" ? limparTextoLivre(b.descricao).slice(0, 400) : "";
+  if (tipo === "Guia") {
+    const cred = typeof b.credenciamento === "string" ? b.credenciamento.trim().toUpperCase() : "";
+    if (!/^[A-Z0-9][A-Z0-9.\/-]{3,29}$/.test(cred)) return { erro: "Informe o seu código de credenciamento de guia (Cadastur), só letras, números, ponto, barra ou hífen." };
+    descricao = ("Credenciamento: " + cred + (descricao ? " · " + descricao : "")).slice(0, 440);
+  }
   if (vendedor) {
     if (!fotoParceiroValida(b.foto1)) return { erro: "Envie uma foto sua (JPEG ou WebP, até 240 KB)." };
   } else if (!fotoParceiroValida(b.foto1) || !fotoParceiroValida(b.foto2)) return { erro: "Envie as duas fotos (JPEG ou WebP, até 240 KB cada)." };
