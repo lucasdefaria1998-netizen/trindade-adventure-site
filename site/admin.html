@@ -201,6 +201,7 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
       <h3>QR do convite (para a empresa parceira se cadastrar)</h3>
       <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Quem ler este QR abre o cadastro (nome, dados e 2 fotos). O cadastro cai aqui embaixo como <b>pendente</b>, já com o QR de indicação dela para imprimir. Se você configurou a variável <code>CONVITE_PARCEIRO</code> no Cloudflare, digite o mesmo valor abaixo; senão, deixe em branco.</p>
       <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <label style="font-size:13px">Convite para <select id="pTipoConvite"><option value="">Negócio</option><option value="vendedor">Vendedor</option><option value="barqueiro">Barqueiro</option><option value="guia">Guia</option></select></label>
         <input id="pConvite" type="text" placeholder="convite (opcional)" style="max-width:220px">
         <div id="pQrConvite" style="width:140px;height:140px"></div>
         <button class="btn sm" id="pImprimirConvite">Imprimir QR do convite</button>
@@ -518,13 +519,15 @@ function imprimirQr(titulo, sub, texto) {
 }
 function atualizarConvite() {
   const c = $("#pConvite").value.trim();
-  const url = location.origin + "/parceiro" + (c ? "?c=" + encodeURIComponent(c) : "");
+  const aba = $("#pTipoConvite").value;
+  const url = location.origin + "/parceiro" + (c ? "?c=" + encodeURIComponent(c) : "") + (aba ? "#" + aba : "");
   $("#pQrConvite").innerHTML = qrSvg(url, 3);
   $("#pLinkConvite").textContent = url;
   return url;
 }
 $("#pConvite").addEventListener("input", atualizarConvite);
-$("#pImprimirConvite").addEventListener("click", () => imprimirQr("Seja parceiro da Trindade Adventure", "Aponte a câmera para se cadastrar", atualizarConvite()));
+$("#pTipoConvite").addEventListener("change", atualizarConvite);
+$("#pImprimirConvite").addEventListener("click", () => imprimirQr($("#pTipoConvite").value === "guia" ? "Guia parceiro da Trindade Adventure" : "Seja parceiro da Trindade Adventure", "Aponte a câmera para se cadastrar", atualizarConvite()));
 
 const URL_PARCEIRO = codigo => location.origin + "/p/" + codigo;
 const URL_VOUCHER = codigo => location.origin + "/v/" + codigo;
