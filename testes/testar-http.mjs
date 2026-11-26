@@ -791,7 +791,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("E16 / boot-inline (tema, movimento, .js) vem antes de qualquer folha de estilo", home.indexOf('<script id="boot-inline">') > 0 && home.indexOf('<script id="boot-inline">') < home.indexOf('<style id="css-critico">') && home.indexOf('<style id="css-critico">') < home.indexOf('rel="stylesheet"'));
   const bootInline = (home.match(/<script id="boot-inline">([\s\S]*?)<\/script>/) || [])[1] || "";
   checar("E16 boot-inline tem tema, movimento e a classe js", ["trindade.tema", "trindade.motion", "data-motion", 'classList.add("js")'].every(s => bootInline.includes(s)));
-  checar("E16 / fonte Archivo sem bloquear: media=print + data-async, e <noscript> com a folha normal", /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Archivo[^"]*" media="print" data-async>/.test(home) && /<noscript><link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Archivo/.test(home));
+  checar("E16 / fontes Big Shoulders Display e Work Sans (26/11) sem bloquear: media=print + data-async, e <noscript> com a folha normal", /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Big\+Shoulders\+Display[^"]*Work\+Sans[^"]*" media="print" data-async>/.test(home) && /<noscript><link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Big\+Shoulders\+Display/.test(home));
   const vBoot = (home.match(/\/boot\.js\?v=([\w.-]+)/) || [])[1];
   const boot = await pegar("/boot.js?v=" + vBoot); const bootJs = await boot.text();
   checar("E16 /boot.js responde 200 como JavaScript e ativa as folhas data-async (media → all)", boot.status === 200 && /javascript/.test(boot.headers.get("content-type") || "") &&
@@ -1101,7 +1101,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   for (const [rota, secao] of [["/", "inicio"], ["/passeios/essencial", "passeios"], ["/reservar", "reservar"], ["/contato", "contato"], ["/onde-usar-meu-voucher", "pousadas"], ["/city-tour-paraty", "city-tour-paraty"], ["/nao-existe", "nao-encontrada"]]) {
     const doc = await (await pegar(rota)).text();
     const critico = criticos[secao] = (doc.match(/<style id="css-critico">([\s\S]*?)<\/style>/) || [])[1] || "";
-    checar(`P1.2 ${rota}: CSS crítico traz as regras que escondem/mostram na primeira tela ([hidden], .js, tokens do :root)`, /\[hidden\]/.test(critico) && /\.js /.test(critico) && /--areia:/.test(critico) && /@font-face/.test(critico));
+    checar(`P1.2 ${rota}: CSS crítico traz as regras que escondem/mostram na primeira tela ([hidden], .js, tokens do :root)`, /\[hidden\]/.test(critico) && /\.js /.test(critico) && /--areia:/.test(critico) && /Big Shoulders Display/.test(critico)); /* 26/11: fontes pelo Google Fonts (Expedição), sem @font-face próprio */
     checar(`P1.2 ${rota}: CSS crítico ≤ 45% do estilo.css`, critico.length > 0 && critico.length <= css.length * 0.45, `${critico.length} de ${css.length}`);
     checar(`P1.2 ${rota}: CSS crítico não tem </style nem <!--`, !critico.includes("</style") && !critico.includes("<!--"));
   }
