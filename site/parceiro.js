@@ -49,6 +49,7 @@
     [["[data-rotulo-nome]", "nome"], ["[data-rotulo-descricao]", "descricao"], ["[data-rotulo-pix]", "pix"], ["[data-rotulo-fotos]", "fotos"], ["[data-rotulo-foto1]", "foto1"]]
       .forEach(function (x) { form.querySelector(x[0]).textContent = t[x[1]]; });
     document.querySelectorAll("[data-so-negocio]").forEach(function (el) { el.hidden = vend; });
+    document.querySelectorAll("[data-so-pessoa]").forEach(function (el) { el.hidden = !vend; });
     document.querySelectorAll("[data-so-guia]").forEach(function (el) { el.hidden = modo !== "guia"; });
     form.elements.credenciamento.required = modo === "guia";
     form.elements.tipo.required = !vend; form.elements.responsavel.required = !vend; form.elements.foto2.required = !vend;
@@ -144,7 +145,7 @@
         if (x.j && x.j.ok) {
           form.hidden = true; mostrarFim(x.j);
           // Tela de parabéns sozinha: some o topo e o folheto, o foco vai para o título.
-          ["parceiro-topo", "parceiro-folheto"].forEach(function (c) { var el = document.querySelector("." + c); if (el) el.hidden = true; });
+          ["parceiro-topo", "parceiro-folheto"].forEach(function (c) { document.querySelectorAll("." + c).forEach(function (el) { el.hidden = true; }); });
           document.getElementById("okParceiro").hidden = false; window.scrollTo(0, 0);
           var t = document.getElementById("okTitulo"); if (t) t.focus();
           return;

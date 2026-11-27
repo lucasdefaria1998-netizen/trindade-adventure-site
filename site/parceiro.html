@@ -53,6 +53,41 @@
     <p class="folheto-chamada">Seja um restaurante parceiro: preencha o cadastro abaixo.</p>
   </section>
 
+  <!-- 27/11/2026: folheto das pessoas físicas (vendedor, barqueiro, guia), no mesmo formato do folheto do negócio. -->
+  <section class="parceiro-folheto" data-so-pessoa hidden aria-labelledby="folhetoPessoaTitulo">
+    <p class="folheto-selo">Programa de parcerias · Vendedores, barqueiros e guias</p>
+    <h2 id="folhetoPessoaTitulo">Ganhe R$&nbsp;10 por pessoa em cada passeio que você indicar</h2>
+    <div class="folheto-grade">
+      <div class="folheto-caixa">
+        <h3>Quanto você ganha?</h3>
+        <ul>
+          <li><b>R$&nbsp;10 por pessoa</b> que fechar o passeio pelo seu QR code.</li>
+          <li>Um grupo de 4 pessoas = R$&nbsp;40 para você.</li>
+          <li>Sem limite: quanto mais gente você indicar, mais você ganha.</li>
+        </ul>
+      </div>
+      <div class="folheto-caixa">
+        <h3>Como funciona?</h3>
+        <ol>
+          <li>Você faz o cadastro e recebe o seu QR code.</li>
+          <li>O turista lê o seu QR e reserva o passeio pelo site.</li>
+          <li>A reserva fica registrada no seu nome.</li>
+          <li>Você acompanha tudo no seu painel e recebe no Pix.</li>
+        </ol>
+      </div>
+      <div class="folheto-caixa">
+        <h3>Vantagens para você</h3>
+        <ul class="folheto-check">
+          <li>Cadastro gratuito, só com seus dados e uma foto.</li>
+          <li>Passeios de cerca de 3 horas, fáceis de oferecer ao turista.</li>
+          <li>Painel próprio para ver suas indicações.</li>
+          <li>Pagamento na sua chave Pix.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="folheto-chamada">Preencha o cadastro abaixo e comece a indicar.</p>
+  </section>
+
   <div class="parceiro-abas" role="tablist" aria-label="Tipo de cadastro">
     <button type="button" role="tab" id="abaNegocio" aria-selected="true" aria-controls="formParceiro" data-aba="negocio">Negócio parceiro</button>
     <button type="button" role="tab" id="abaVendedor" aria-selected="false" aria-controls="formParceiro" data-aba="vendedor" tabindex="-1">Vendedor</button>
@@ -142,6 +177,6 @@
   </section>
 </main>
 <script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
-<script src="/parceiro.js?v=20261126-vendedor10" defer></script>
+<script src="/parceiro.js?v=20261127-folheto-pessoa" defer></script>
 </body>
 </html>
