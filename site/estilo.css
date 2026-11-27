@@ -1313,3 +1313,8 @@ html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-coluna
 .parceiro-detalhe-fotos{display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:-20px -20px 16px}
 .parceiro-detalhe-fotos img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:start}
 .parceiro-detalhe form{padding:0 20px 20px}
+
+/* 27/11/2026: convite de parceiros (home e /onde-usar-meu-voucher) — botões quebram de linha no celular */
+.voucher-convite{margin-top:16px}
+.voucher-convite .card-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.voucher-convite .card-acoes .btn{flex:1 1 13rem;white-space:normal}
