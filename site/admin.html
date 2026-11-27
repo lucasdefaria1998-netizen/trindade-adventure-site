@@ -269,6 +269,12 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
       <div class="grade-form" id="formConfig"></div>
       <button class="btn primary" id="salvarConfig" style="margin-top:16px">Salvar ajustes</button>
     </div>
+    <div class="card">
+      <h3>Segurança do site — alertas de CSP (últimos 30 dias)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px">A política de conteúdo está em modo de teste (report-only): nada é bloqueado, só avisado. Com 1–2 semanas sem alertas (ou só alertas de extensões do navegador, tipo <code>chrome-extension</code>), dá para ligar o bloqueio.</p>
+      <p id="cspResumo" style="font-size:13px;margin-bottom:8px">Carregando…</p>
+      <div class="scroll-x"><table id="tabelaCsp"></table></div>
+    </div>
   </section>
 </div>
 
@@ -802,7 +808,17 @@ const CAMPOS_CFG = [
   ["instagram", "@ do Instagram (sem @)"],
   ["beneficio_instagram", "Texto do benefício de seguir"]
 ];
+async function carregarCsp() {
+  try {
+    const j = await api("/csp");
+    $("#cspResumo").textContent = j.total ? j.total + " alerta(s) desde " + j.desde.split("-").reverse().join("/") + "." : "Nenhum alerta desde " + j.desde.split("-").reverse().join("/") + ". 👍";
+    $("#tabelaCsp").innerHTML = j.itens.length ? "<tr><th>Vezes</th><th>Diretiva</th><th>Recurso bloqueado</th><th>Página</th><th>Último</th></tr>" +
+      j.itens.map(r => "<tr><td>" + esc(r.vezes) + "</td><td>" + esc(r.diretiva) + "</td><td>" + esc(r.bloqueado) + "</td><td>" + esc(r.pagina) + "</td><td>" + esc(String(r.ultimo || "").slice(0, 16).replace("T", " ")) + "</td></tr>").join("") : "";
+  } catch (e) { $("#cspResumo").textContent = "Não foi possível carregar os alertas: " + e.message; }
+}
+
 async function carregarConfig() {
+  carregarCsp();
   let d;
   try { d = await api("/config"); } catch (e) { return aviso("Erro: " + e.message, true); }
   $("#formConfig").innerHTML = CAMPOS_CFG.map(([k, l]) =>

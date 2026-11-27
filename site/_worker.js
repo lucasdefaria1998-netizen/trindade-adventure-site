@@ -990,7 +990,7 @@ async function rotearAPI(request, env, url) {
   if (ROTAS_PUBLICAS[p]) {
     const entrada = await receberPostPublico(request, env, p);
     if (entrada.resposta) return entrada.resposta;
-    if (p === "/api/csp-report") return registrarRelatorioCsp(entrada.corpo);
+    if (p === "/api/csp-report") return registrarRelatorioCsp(entrada.corpo, env);
     if (p === "/api/reservas") return criarReserva(entrada.corpo, env, request);
     if (p === "/api/reservas/cancelar") return cancelarReservaCliente(entrada.corpo, env);
     if (p === "/api/parceiros/cadastro") return cadastrarParceiro(entrada.corpo, env, request);
@@ -1026,6 +1026,7 @@ async function rotearAPI(request, env, url) {
     if (p.match(/^\/api\/admin\/bloqueios\/[\w-]+$/) && metodo === "DELETE")
       return adminRemoverBloqueio(env, p.split("/").pop());
     if (p === "/api/admin/origem" && metodo === "GET") return adminOrigem(env, url);
+    if (p === "/api/admin/csp" && metodo === "GET") return adminRelatoriosCsp(env);
     if (p === "/api/admin/aceites" && metodo === "GET") return adminListarAceites(env, url);
     if (p === "/api/admin/parceiros" && metodo === "GET") return adminListarParceiros(env);
     if (p === "/api/admin/vouchers" && metodo === "GET") return adminListarVouchers(env);
@@ -3403,9 +3404,55 @@ function resumirRelatorioCsp(corpo) {
   return saida;
 }
 
-function registrarRelatorioCsp(corpo) {
-  for (const r of resumirRelatorioCsp(corpo)) console.log("[csp]", JSON.stringify({ ts: new Date().toISOString(), ...r }));
+/* 27/11/2026: além do log, os relatórios são CONTADOS no D1 para a revisão de 1–2 semanas antes de ligar o
+   enforce. Uma linha por dia + diretiva + recurso + página (só contagem; nada pessoal). Contra spam: no máximo
+   CSP_MAX_LINHAS_DIA linhas novas por dia (depois disso só soma nas que já existem) e o painel apaga o que tem
+   mais de 30 dias. Se o banco falhar, o relatório continua só no log e a resposta segue 204. */
+const CSP_MAX_LINHAS_DIA = 300;
+let tabelaCspPronta = false;
+async function garantirTabelaCsp(env) {
+  if (tabelaCspPronta) return;
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS csp_relatorios (dia TEXT NOT NULL, diretiva TEXT NOT NULL, bloqueado TEXT NOT NULL, pagina TEXT NOT NULL, " +
+    "vezes INTEGER NOT NULL DEFAULT 1, ultimo_em TEXT NOT NULL, PRIMARY KEY (dia, diretiva, bloqueado, pagina))"
+  ).run();
+  tabelaCspPronta = true;
+}
+
+async function registrarRelatorioCsp(corpo, env) {
+  const itens = resumirRelatorioCsp(corpo);
+  for (const r of itens) console.log("[csp]", JSON.stringify({ ts: new Date().toISOString(), ...r }));
+  if (env && env.DB && itens.length) {
+    try {
+      await garantirTabelaCsp(env);
+      const dia = hojeSP(), agora = new Date().toISOString();
+      for (const r of itens) {
+        const soma = await env.DB.prepare(
+          "UPDATE csp_relatorios SET vezes = vezes + 1, ultimo_em = ?5 WHERE dia = ?1 AND diretiva = ?2 AND bloqueado = ?3 AND pagina = ?4"
+        ).bind(dia, r.diretiva || "?", r.bloqueado || "?", r.pagina || "?", agora).run();
+        if (soma.meta && soma.meta.changes) continue;
+        const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM csp_relatorios WHERE dia = ?1").bind(dia).first();
+        if (n && n.n >= CSP_MAX_LINHAS_DIA) continue;
+        await env.DB.prepare(
+          "INSERT OR IGNORE INTO csp_relatorios (dia, diretiva, bloqueado, pagina, vezes, ultimo_em) VALUES (?1, ?2, ?3, ?4, 1, ?5)"
+        ).bind(dia, r.diretiva || "?", r.bloqueado || "?", r.pagina || "?", agora).run();
+      }
+    } catch (e) { console.log("[csp] erro ao gravar no D1:", String(e && e.message || e).slice(0, 120)); }
+  }
   return new Response(null, { status: 204 });
+}
+
+// GET /api/admin/csp — violações dos últimos 30 dias, somadas por diretiva + recurso + página.
+async function adminRelatoriosCsp(env) {
+  await garantirTabelaCsp(env);
+  const limite = somaDiasISO(hojeSP(), -30);
+  await env.DB.prepare("DELETE FROM csp_relatorios WHERE dia < ?1").bind(limite).run();
+  const { results } = await env.DB.prepare(
+    "SELECT diretiva, bloqueado, pagina, SUM(vezes) AS vezes, MIN(dia) AS primeiro, MAX(ultimo_em) AS ultimo " +
+    "FROM csp_relatorios GROUP BY diretiva, bloqueado, pagina ORDER BY vezes DESC LIMIT 200"
+  ).all();
+  const total = (results || []).reduce((s, r) => s + Number(r.vezes || 0), 0);
+  return ok({ ok: true, total, desde: limite, itens: results || [] });
 }
 
 /* ------------------------------ painel ------------------------------ */
