@@ -564,7 +564,7 @@ async function servirPagina(request, env, url) {
   const secao = (pagina || site.naoEncontrada).secao, foco = (pagina && pagina.foco) || null;
   const jsonld = jsonLdDaPagina(site, url.pathname, pagina, meta);
   if (pagina && secao === "contato") {
-    const faq = faqPageDe(html, pagamentoOnlineAtivo(env));
+    const faq = faqPageDe(html, pagamentoNovoAtivo(env));
     if (faq) jsonld.push(faq);
   }
   const avaliacoes = await lerAvaliacoes(env, url);
@@ -795,7 +795,7 @@ function aplicarMetadados(resposta, m, naoEncontrada, env, rota) {
   if (env && /^[0-9A-Za-z_-]{10,64}$/.test(String(env.TURNSTILE_SITEKEY || ""))) {
     rw = rw.on('meta[name="turnstile-sitekey"]', attr("content", env.TURNSTILE_SITEKEY));
   }
-  if (pagamentoOnlineAtivo(env)) {
+  if (pagamentoNovoAtivo(env)) {
     rw = rw.on("html", { element(el) { el.setAttribute("data-pagamento-online", "1"); } });
   }
 
@@ -890,7 +890,7 @@ function reescreverParceiros(rw, parceiros) {
    - LIGADO (PAGAMENTO_ONLINE=1 + chaves do Asaas): tira o texto antigo e desembrulha o <template>.
    Se a reescrita falhar e o Pages servir o index.html cru, o visitante vê o texto de hoje. */
 function textosDoPagamento(rw, env) {
-  const online = pagamentoOnlineAtivo(env);
+  const online = pagamentoNovoAtivo(env);
   return rw.on("[data-pagamento]", { element(el) {
     const versao = el.getAttribute("data-pagamento");
     const ehOnline = versao === "online";
@@ -1569,7 +1569,7 @@ async function disponibilidade(env, url) {
 
   // Com o pagamento online ligado, o site fica sabendo quais passeios pagam pelo site e o "hoje" de Trindade
   // (para mostrar 30%/100% ou só 100%). Desligado, a resposta é a mesma de antes.
-  const extra = pagamentoOnlineAtivo(env) ? {
+  const extra = pagamentoNovoAtivo(env) ? {
     pagamentoOnline: {
       planos: Object.keys(PLANOS).filter(planoPagaOnline), percentualSinal: PAGAMENTO.percentualSinal, hoje: agoraEmTrindade().data
     }
@@ -1706,7 +1706,7 @@ function validarAceiteTermos(b) {
 }
 
 async function termoAtual(env) {
-  const online = pagamentoOnlineAtivo(env);
+  const online = pagamentoNovoAtivo(env);
   const chave = online ? "on" : "off";
   if (cacheTermo.chave === chave && cacheTermo.hash) return cacheTermo;
   const r = await env.ASSETS.fetch(new Request("https://trindadeadventury.com.br/"));
@@ -1791,7 +1791,7 @@ async function criarReserva(b, env, request) {
 
   // Passeio de PLANOS com pagamento online ligado: decide 30%/100% (mesmo dia = 100%) antes de gravar.
   let pg = null;
-  if (pagamentoOnlineAtivo(env) && planoPagaOnline(d.plano)) {
+  if (pagamentoNovoAtivo(env) && planoPagaOnline(d.plano)) {
     // Total só de quem paga (crianças até 12 anos ficam de fora). O saldo desse total é no dia do passeio.
     pg = calcularCobranca({ totalReais: totalDoPedido(PLANOS[d.plano], d.adultos, d.banana), data: d.data, hoje: agora.data, escolha: b.pagamento });
     if (pg.erro) {
@@ -2020,6 +2020,15 @@ const REF_PAGAMENTO = /^[a-f0-9]{32}$/;
 
 function pagamentoOnlineAtivo(env) {
   return !!(env && env.PAGAMENTO_ONLINE === "1" && env.ASAAS_API_KEY && env.ASAAS_WEBHOOK_TOKEN);
+}
+
+/* 29/11/2026: PAUSA do pagamento online para reservas NOVAS. O Asaas recusou o checkout ("A criação do checkout
+   está desabilitada. Regularize a situação cadastral."). Com true, o site volta ao fluxo do WhatsApp (o mesmo de
+   PAGAMENTO_ONLINE desligado), mas webhook, consulta e estorno de cobranças que já existem continuam funcionando.
+   Quando o Asaas liberar a conta: voltar para false e publicar. */
+const PAGAMENTO_PAUSADO = true;
+function pagamentoNovoAtivo(env) {
+  return !PAGAMENTO_PAUSADO && pagamentoOnlineAtivo(env);
 }
 
 // Todo plano de PLANOS (preço fixo e horário fixo) paga online quando o pagamento está ligado.
