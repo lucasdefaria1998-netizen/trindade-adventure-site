@@ -980,6 +980,7 @@ async function rotearAPI(request, env, url) {
   if (p === "/api/parceiros/publico" && metodo === "GET") return parceiroPublico(env, url);
   if (p === "/api/parceiro" && metodo === "GET") return parceiroPorCodigo(env, url);
   if (p === "/api/parceiros/vitrine" && metodo === "GET") return vitrineParceiros(env);
+  if (p === "/api/barqueiros" && metodo === "GET") return barqueirosDaSaida(env, url);
   if (p === "/api/parceiros/termo" && metodo === "GET") return termoDoParceiro();
   if (p === "/api/parceiros/publico/foto" && metodo === "GET") return fotoPublicaParceiro(env, url);
   if (p === "/api/parceiro/painel" && metodo === "GET") return painelDoParceiro(request, env);
@@ -1033,6 +1034,7 @@ async function rotearAPI(request, env, url) {
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/comissoes\/pagar$/) && metodo === "POST") return adminPagarComissoes(env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/novo-link$/) && metodo === "POST") return adminNovoLinkParceiro(env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/parceiros\/\d+$/) && metodo === "PATCH") return adminAtualizarParceiro(request, env, p.split("/").pop());
+    if (p.match(/^\/api\/admin\/parceiros\/\d+\/barco$/) && metodo === "PATCH") return adminBarcoDoBarqueiro(request, env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/foto\/[12]$/) && metodo === "GET") return adminFotoParceiro(env, p.split("/")[4], p.split("/")[6]);
     if (p === "/api/admin/config" && metodo === "GET") return adminLerConfig(env);
     if (p === "/api/admin/config" && metodo === "POST") return adminGravarConfig(request, env);
@@ -1489,6 +1491,11 @@ function validarReserva(b, cfg, agora) {
   }
   // Trindade Diversão: a atividade escolhida vai na frente das observações (aparece no painel e na mensagem).
   if (d.brinquedo) d.obs = "Atividade: " + d.brinquedo + (d.obs ? " · " + d.obs : "");
+  // Barqueiro (29/11/2026): só nos passeios de barco; vazio = sem preferência. A vaga dele é conferida em criarReserva.
+  if (PLANOS_COM_BARQUEIRO.includes(d.plano) && b.barqueiro != null && b.barqueiro !== "") {
+    if (typeof b.barqueiro === "string" && CODIGO_PARCEIRO.test(b.barqueiro)) d.barqueiro = b.barqueiro;
+    else e.barqueiro = "Barqueiro inválido.";
+  }
 
   if (b.instagramCliente == null || b.instagramCliente === "") d.igCliente = null;
   else {
@@ -1635,7 +1642,8 @@ async function garantirEsquemaReservas(env) {
     ["consentiu_whatsapp", "ALTER TABLE reservas ADD COLUMN consentiu_whatsapp INTEGER NOT NULL DEFAULT 0"],
     ["banana_boat", "ALTER TABLE reservas ADD COLUMN banana_boat INTEGER NOT NULL DEFAULT 0"],
     ["indicado_por", "ALTER TABLE reservas ADD COLUMN indicado_por TEXT"],
-    ["comissao_valor", "ALTER TABLE reservas ADD COLUMN comissao_valor INTEGER NOT NULL DEFAULT 0"]
+    ["comissao_valor", "ALTER TABLE reservas ADD COLUMN comissao_valor INTEGER NOT NULL DEFAULT 0"],
+    ["barqueiro", "ALTER TABLE reservas ADD COLUMN barqueiro TEXT"] // 29/11/2026: código do barqueiro escolhido (Trindade Boat)
   ];
   for (const [nome, ddl] of novas) {
     if (tem.has(nome)) continue;
@@ -1814,6 +1822,16 @@ async function criarReserva(b, env, request) {
     await garantirEsquemaPagamento(env);
   }
 
+  // Barqueiro escolhido: precisa estar ativo, com limite definido e com lugar para o grupo nesta saída.
+  let barqueiro = null;
+  if (d.barqueiro) {
+    const lista = await listarBarqueiros(env, d.data, d.hora, new Date().toISOString());
+    barqueiro = lista.find(x => x.codigo === d.barqueiro) || null;
+    if (!barqueiro) return ok({ ok: false, erros: { barqueiro: "Esse barqueiro não está disponível. Escolha outro ou \"Sem preferência\"." } }, 422);
+    if (barqueiro.vagas < d.pax) return ok({ ok: false, motivo: "barqueiro_lotado", erro: "O barco de " + barqueiro.nome + " não tem lugar para " + d.pax + " pessoas neste horário. Escolha outro barqueiro ou \"Sem preferência\"." }, 409);
+    d.obs = ("Barqueiro: " + barqueiro.nome + (d.obs ? " · " + d.obs : "")).slice(0, 560);
+  }
+
   const plano = PLANOS[d.plano];
   const criadoMs = Date.now();
   const criadoEm = new Date(criadoMs).toISOString();
@@ -1880,6 +1898,7 @@ async function criarReserva(b, env, request) {
   }
 
   await registrarIndicacao(env, id, b.indicacao, d.pax);
+  if (barqueiro) await env.DB.prepare("UPDATE reservas SET barqueiro = ?1 WHERE id = ?2").bind(barqueiro.codigo, id).run();
 
   await env.DB
     .prepare("INSERT INTO eventos (ts, tipo, origem, origem_detalhe, sessao, reserva_codigo) VALUES (?,?,?,?,?,?)")
@@ -2985,7 +3004,10 @@ async function garantirEsquemaParceiros(env) {
     "ALTER TABLE parceiros_indicadores ADD COLUMN termo_versao TEXT",
     "ALTER TABLE parceiros_indicadores ADD COLUMN termo_hash TEXT",
     "ALTER TABLE parceiros_indicadores ADD COLUMN termo_aceito_em TEXT",
-    "ALTER TABLE parceiros_indicadores ADD COLUMN termo_ip TEXT"
+    "ALTER TABLE parceiros_indicadores ADD COLUMN termo_ip TEXT",
+    // Barqueiro (29/11/2026): limite de pessoas por saída e repasse em reais por pessoa, definidos pela equipe.
+    "ALTER TABLE parceiros_indicadores ADD COLUMN barco_capacidade INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE parceiros_indicadores ADD COLUMN barco_repasse INTEGER NOT NULL DEFAULT 0"
   ]) {
     try { await env.DB.prepare(alter).run(); }
     catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
@@ -3154,9 +3176,12 @@ async function adminListarParceiros(env) {
     "(SELECT COALESCE(SUM(c.valor),0) FROM comissoes_pagas c WHERE c.parceiro_id = p.id) AS comissao_paga, " +
     "(SELECT COUNT(*) FROM reservas r WHERE r.indicado_por = p.codigo AND r.status IN " + STATUS_COM_COMISSAO + ") AS reservas_indicadas, " +
     "(SELECT COUNT(*) FROM vouchers_parceiro v WHERE v.parceiro_id = p.id) AS vouchers, " +
-    "(SELECT COALESCE(SUM(valor),0) FROM vouchers_parceiro v WHERE v.parceiro_id = p.id) AS vouchers_valor " +
+    "(SELECT COALESCE(SUM(valor),0) FROM vouchers_parceiro v WHERE v.parceiro_id = p.id) AS vouchers_valor, " +
+    "p.barco_capacidade, p.barco_repasse, " +
+    "(SELECT COALESCE(SUM(r.pax),0) FROM reservas r WHERE r.barqueiro = p.codigo AND r.status IN " + STATUS_COM_COMISSAO + ") AS barco_pessoas, " +
+    "(SELECT COALESCE(SUM(r.pax),0) FROM reservas r WHERE r.barqueiro = p.codigo AND r.status = 'confirmada' AND r.data >= ?1) AS barco_proximas " +
     "FROM parceiros_indicadores p ORDER BY CASE p.status WHEN 'pendente' THEN 0 WHEN 'ativo' THEN 1 ELSE 2 END, p.id DESC LIMIT 500"
-  ).all();
+  ).bind(hojeSP()).all();
   return ok({ ok: true, parceiros: results || [] });
 }
 
@@ -3167,6 +3192,42 @@ async function adminAtualizarParceiro(request, env, id) {
   const r = await env.DB.prepare("UPDATE parceiros_indicadores SET status = ?1, atualizado_em = ?2 WHERE id = ?3 RETURNING id")
     .bind(b.status, new Date().toISOString(), Number(id)).first();
   return r ? ok({ ok: true }) : erro("Parceiro não encontrado.", 404);
+}
+
+/* ------------------------------ barqueiros (29/11/2026) ------------------------------
+   Nos passeios de barco o cliente pode escolher o barqueiro (ou "Sem preferência"). Entram na lista os parceiros do
+   tipo Barqueiro ATIVOS com limite por saída > 0 (a equipe define no painel). Vagas = limite − pessoas das reservas
+   que ocupam vaga naquela data e hora com ele. Repasse = pessoas × barco_repasse, só das reservas confirmadas.
+   Para o público sai só código, nome e vagas (WhatsApp e Pix ficam no painel). */
+const PLANOS_COM_BARQUEIRO = ["boat"];
+async function listarBarqueiros(env, data, hora, agoraISO) {
+  await garantirEsquemaParceiros(env);
+  await garantirEsquemaReservas(env);
+  const { results } = await env.DB.prepare(
+    "SELECT p.codigo, p.nome, p.barco_capacidade AS capacidade, " +
+    "(SELECT COALESCE(SUM(r.pax),0) FROM reservas r WHERE r.barqueiro = p.codigo AND r.data = ?1 AND r.hora = ?2 AND " + contaNaVaga(3) + ") AS usado " +
+    "FROM parceiros_indicadores p WHERE p.tipo = 'Barqueiro' AND p.status = 'ativo' AND p.barco_capacidade > 0 ORDER BY p.nome"
+  ).bind(data, hora, agoraISO).all();
+  return (results || []).map(x => ({ codigo: x.codigo, nome: x.nome, vagas: Math.max(0, Number(x.capacidade) - Number(x.usado || 0)) }));
+}
+
+// GET /api/barqueiros?data=AAAA-MM-DD&hora=8.5 — público, para a escolha na reserva.
+async function barqueirosDaSaida(env, url) {
+  const data = url.searchParams.get("data") || "", hora = Number(url.searchParams.get("hora"));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !Number.isFinite(hora) || hora < 0 || hora > 23.75) return erro("Data ou hora inválida.", 422);
+  return ok({ ok: true, barqueiros: await listarBarqueiros(env, data, hora, new Date().toISOString()) });
+}
+
+// PATCH /api/admin/parceiros/:id/barco {capacidade, repasse} — limite por saída e repasse por pessoa (reais inteiros).
+async function adminBarcoDoBarqueiro(request, env, id) {
+  let b; try { b = await request.json(); } catch { return erro("Corpo inválido.", 400); }
+  const cap = Number(b && b.capacidade), rep = Number(b && b.repasse);
+  if (!Number.isInteger(cap) || cap < 0 || cap > 100) return erro("Limite de pessoas: de 0 a 100.", 422);
+  if (!Number.isInteger(rep) || rep < 0 || rep > 2000) return erro("Repasse por pessoa: de R$ 0 a R$ 2.000, sem centavos.", 422);
+  await garantirEsquemaParceiros(env);
+  const r = await env.DB.prepare("UPDATE parceiros_indicadores SET barco_capacidade = ?1, barco_repasse = ?2, atualizado_em = ?3 WHERE id = ?4 AND tipo = 'Barqueiro' RETURNING id")
+    .bind(cap, rep, new Date().toISOString(), Number(id)).first();
+  return r ? ok({ ok: true }) : erro("Barqueiro não encontrado.", 404);
 }
 
 async function adminFotoParceiro(env, id, n) {

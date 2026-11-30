@@ -67,7 +67,7 @@ const PLANOS = [
   // Horários fixos definidos pela operação em 24/10/2026: 08:30 ou 11:00 (saída 20 min depois). A
   // concentração das 11h não passa pelo horário-limite de retorno padrão (semCorteRetorno) — mesmo
   // comentário do _worker.js, que é quem vale de verdade.
-  { id:"boat",      nome:"Trindade Boat",      preco:400, voucher:60, dur:"≈ 8h", duracaoMin:480, horarios:[8.5, 11], semCorteRetorno:true,
+  { id:"boat", barqueiro:true,      nome:"Trindade Boat",      preco:400, voucher:60, dur:"≈ 8h", duracaoMin:480, horarios:[8.5, 11], semCorteRetorno:true,
     resumo:"Barco por cinco paradas na costa da Trindade, snorkel na piscina natural e almoço." },
   // 26/11/2026: trilha como no Essencial/Adventure e, no lugar do voucher, banana boat, sofá OU stand-up (escolha na reserva).
   { id:"diversao", nome:"Trindade Diversão", preco:150, voucher:0, dur:"≈ 3h", duracaoMin:180, horarios:null, brinquedo:true,
@@ -1454,7 +1454,46 @@ function desenharPax() {
   }
   const campoBrinquedo = $("#campoBrinquedo");
   if (campoBrinquedo) campoBrinquedo.hidden = !planoPor(reserva.plano).brinquedo;
+  atualizarBarqueiros();
   desenharIdades();
+}
+
+/* Barqueiro (29/11/2026): nos passeios de barco, depois de escolher data e hora, o cliente pode escolher o
+   barqueiro (ou "Sem preferência"). A lista vem de /api/barqueiros com as vagas de cada um naquela saída. */
+let chaveBarqueiros = "";
+async function atualizarBarqueiros() {
+  const campo = $("#campoBarqueiro"), sel = $("#fBarqueiro");
+  if (!campo || !sel) return;
+  const p = planoPor(reserva.plano);
+  const chave = p.barqueiro && reserva.data && reserva.hora != null ? reserva.data + "|" + reserva.hora + "|" + grupoDaReserva().pessoas : "";
+  if (!chave) { campo.hidden = true; reserva.barqueiro = ""; chaveBarqueiros = ""; return; }
+  if (chave === chaveBarqueiros) return;
+  chaveBarqueiros = chave;
+  let lista = [];
+  try {
+    const r = await fetch("/api/barqueiros?data=" + encodeURIComponent(reserva.data) + "&hora=" + encodeURIComponent(reserva.hora));
+    const j = await r.json();
+    if (j && j.ok && Array.isArray(j.barqueiros)) lista = j.barqueiros;
+  } catch (e) { lista = []; }
+  if (chave !== chaveBarqueiros) return; // o cliente trocou de horário enquanto carregava
+  const pessoas = grupoDaReserva().pessoas;
+  const anterior = reserva.barqueiro;
+  sel.textContent = "";
+  const semPref = document.createElement("option");
+  semPref.value = ""; semPref.textContent = "Sem preferência (a equipe escolhe)";
+  sel.appendChild(semPref);
+  lista.forEach(b => {
+    const o = document.createElement("option");
+    o.value = b.codigo;
+    const cabe = b.vagas >= pessoas;
+    o.textContent = b.nome + (cabe ? " · " + b.vagas + (b.vagas === 1 ? " lugar" : " lugares") : " · sem lugar para o grupo");
+    o.disabled = !cabe;
+    sel.appendChild(o);
+  });
+  const ainda = lista.find(b => b.codigo === anterior && b.vagas >= pessoas);
+  reserva.barqueiro = ainda ? anterior : "";
+  sel.value = reserva.barqueiro;
+  campo.hidden = lista.length === 0;
 }
 
 function desenharIdades() {
@@ -1475,6 +1514,7 @@ function desenharIdades() {
 }
 
 function desenharResumo() {
+  atualizarBarqueiros();
   const p = planoPor(reserva.plano);
   const g = grupoDaReserva();
   const total = totalDaReserva(p, g);
@@ -1679,6 +1719,7 @@ function mensagemWhatsApp(dados) {
       : `Pessoas: ${g.pessoas}`
   );
   if (p.brinquedo && reserva.brinquedo) linhas.push(`Atividade na água: ${reserva.brinquedo}`);
+  if (p.barqueiro && reserva.barqueiro) { const o = $("#fBarqueiro") && $("#fBarqueiro").selectedOptions[0]; if (o) linhas.push(`Barqueiro: ${o.textContent.split(" · ")[0]}`); }
   if (g.banana) linhas.push(`Adicional banana boat: ${g.banana} ${g.banana === 1 ? "pessoa" : "pessoas"} × ${BRL(BANANA_BOAT_PRECO)} = ${BRL(g.banana * BANANA_BOAT_PRECO)}`);
   linhas.push(`Total: ${BRL(total)}` + (voucher ? ` (inclui ${BRL(voucher)} de voucher nos parceiros)` : ""));
   if (p.horarioCombinado) {
@@ -2305,6 +2346,8 @@ function ligarReserva() {
     desenharPax();
     desenharResumo();
   });
+  const selBarqueiro = $("#fBarqueiro");
+  if (selBarqueiro) selBarqueiro.addEventListener("change", ev => { reserva.barqueiro = ev.target.value; desenharResumo(); });
   const selBrinquedo = $("#fBrinquedo");
   if (selBrinquedo) selBrinquedo.addEventListener("change", ev => {
     reserva.brinquedo = ev.target.value;
@@ -2397,6 +2440,7 @@ function ligarReserva() {
         idadesCriancas: gEnvio.idades.map(n => Number(n)),
         bananaBoat: gEnvio.banana,
         brinquedo: planoPor(reserva.plano).brinquedo ? reserva.brinquedo : undefined,
+        barqueiro: planoPor(reserva.plano).barqueiro && reserva.barqueiro ? reserva.barqueiro : undefined,
         indicacao: Indicacao.codigo() || undefined,
         aceiteTermos: true, termoVersao: TERMO_VERSAO_ATUAL,
         consentiuWhatsapp: !!($("#fAceiteWhatsapp") && $("#fAceiteWhatsapp").checked),
@@ -2421,7 +2465,8 @@ function ligarReserva() {
         return;
       }
       if (motivo === "chave_em_uso") { chaveEnvio = null; torrada("Não foi possível enviar agora. Tente de novo."); return; }
-      if (motivo === "sem_tempo_pagamento" || motivo === "mesmo_dia_integral" || motivo === "pagamento_indisponivel") {
+      if (motivo === "barqueiro_lotado") { chaveBarqueiros = ""; atualizarBarqueiros(); }
+      if (motivo === "sem_tempo_pagamento" || motivo === "mesmo_dia_integral" || motivo === "pagamento_indisponivel" || motivo === "barqueiro_lotado") {
         torrada((resultado.corpo && resultado.corpo.erro) || "Não deu para pagar online agora. Fale com a gente pelo WhatsApp.");
         return;
       }

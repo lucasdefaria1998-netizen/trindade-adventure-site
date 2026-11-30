@@ -607,6 +607,14 @@ function desenharListaParceiros() {
         "<div>Responsável: " + esc(p.responsavel) + " · " + esc(p.whatsapp) + (p.instagram ? " · @" + esc(p.instagram) : "") + "</div>" +
         "<div>" + (ehPessoaParceiro(p.tipo) ? "Pix do vendedor" : "Pix do repasse") + ": <b>" + esc(p.pix_chave || "—") + "</b> · termo " + (p.termo_versao ? esc(p.termo_versao) + " aceito em " + esc(dataBR(String(p.termo_aceito_em).slice(0, 10))) : "<b>não aceito</b>") + "</div>" +
         (p.descricao ? "<div>" + esc(p.descricao) + "</div>" : "") +
+        (p.tipo === "Barqueiro" ? '<div class="barco-ajuste" style="margin:8px 0;padding:10px;border:1px solid var(--line, #ccc);border-radius:8px">' +
+          "<b>Barco</b> · " + (Number(p.barco_capacidade) > 0 ? "aparece na reserva do Trindade Boat" : "<b>não aparece</b> na reserva (defina o limite)") +
+          '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:6px">' +
+          '<label style="font-size:13px">Pessoas por saída<br><input type="number" min="0" max="100" step="1" style="width:90px" id="barcoCap' + Number(p.id) + '" value="' + Number(p.barco_capacidade || 0) + '"></label>' +
+          '<label style="font-size:13px">Repasse por pessoa (R$)<br><input type="number" min="0" max="2000" step="1" style="width:110px" id="barcoRep' + Number(p.id) + '" value="' + Number(p.barco_repasse || 0) + '"></label>' +
+          '<button class="btn primary sm" data-salvar-barco="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Salvar barco</button></div>' +
+          '<div style="font-size:13px;margin-top:6px">Reservas confirmadas com ele: <b>' + Number(p.barco_pessoas || 0) + "</b> pessoas · repasse <b>" + realBR(Number(p.barco_pessoas || 0) * Number(p.barco_repasse || 0)) + "</b>" +
+          " · de hoje em diante: " + Number(p.barco_proximas || 0) + " pessoas (" + realBR(Number(p.barco_proximas || 0) * Number(p.barco_repasse || 0)) + ")</div></div>" : "") +
         (ehPessoaParceiro(p.tipo) ? "<div>Comissões (R$ 10/pessoa): <b>" + realBR(p.comissao_a_pagar) + " a pagar</b> · " + realBR(p.comissao_paga) + " pagas · " + Number(p.reservas_indicadas || 0) + " reservas confirmadas pelo QR</div>" : "") +
         '<div style="font-size:12px;color:var(--muted)">código ' + esc(p.codigo) + " · " + Number(p.escaneamentos) + " escaneamentos · " + Number(p.vouchers || 0) + " vouchers (" + realBR(p.vouchers_valor) + ") · cadastro " + esc(String(p.criado_em).slice(0, 10)) + "</div>" +
         '<div style="display:flex;gap:8px;margin-top:8px"><img alt="Foto 1 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/1" style="width:140px;height:105px;object-fit:cover;border-radius:8px">' +
@@ -630,6 +638,14 @@ $("#listaParceiros").addEventListener("click", async e => {
   if (!b) return;
   if (b.dataset.imprimir) return imprimirQr(b.dataset.nome, "Indicação de parceiro Trindade Adventure", URL_PARCEIRO(b.dataset.imprimir));
   if (b.dataset.imprimirVoucher) return imprimirQr(b.dataset.nome + " aceita o voucher da Trindade Adventure", "Leia o QR no dia do passeio para usar o seu voucher", URL_VOUCHER(b.dataset.imprimirVoucher));
+  if (b.dataset.salvarBarco) {
+    const id = b.dataset.salvarBarco;
+    const capacidade = Number($("#barcoCap" + id).value), repasse = Number($("#barcoRep" + id).value);
+    try { await api("/parceiros/" + id + "/barco", { method: "PATCH", body: JSON.stringify({ capacidade, repasse }) }); }
+    catch (err) { return aviso("Erro: " + err.message, true); }
+    aviso("Barco de " + esc(b.dataset.nome) + " salvo: " + capacidade + " pessoas por saída, R$ " + repasse + " por pessoa.");
+    return carregarParceiros();
+  }
   if (b.dataset.novoLink) {
     if (!confirm("Gerar um novo link do painel para " + b.dataset.nome + "? O link antigo deixa de funcionar.")) return;
     let r;
