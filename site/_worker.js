@@ -981,6 +981,7 @@ async function rotearAPI(request, env, url) {
   if (p === "/api/parceiro" && metodo === "GET") return parceiroPorCodigo(env, url);
   if (p === "/api/parceiros/vitrine" && metodo === "GET") return vitrineParceiros(env);
   if (p === "/api/barqueiros" && metodo === "GET") return barqueirosDaSaida(env, url);
+  if (p === "/api/clima" && metodo === "GET") return climaDeTrindade(request);
   if (p === "/api/parceiros/termo" && metodo === "GET") return termoDoParceiro();
   if (p === "/api/parceiros/publico/foto" && metodo === "GET") return fotoPublicaParceiro(env, url);
   if (p === "/api/parceiro/painel" && metodo === "GET") return painelDoParceiro(request, env);
@@ -3228,6 +3229,82 @@ async function adminBarcoDoBarqueiro(request, env, id) {
   const r = await env.DB.prepare("UPDATE parceiros_indicadores SET barco_capacidade = ?1, barco_repasse = ?2, atualizado_em = ?3 WHERE id = ?4 AND tipo = 'Barqueiro' RETURNING id")
     .bind(cap, rep, new Date().toISOString(), Number(id)).first();
   return r ? ok({ ok: true }) : erro("Barqueiro não encontrado.", 404);
+}
+
+/* ------------------------------ previsão do tempo (01/12/2026) ------------------------------
+   A Open-Meteo passou a responder "The service is overloaded" (503). O navegador agora pede a previsão aqui:
+   tenta a Open-Meteo e, se falhar, a MET Norway (api.met.no, gratuita), convertida para o MESMO formato da
+   Open-Meteo (current + daily), que é o que o app.js já entende. Fica 15 min no cache da Cloudflare, então
+   cada visita não vira uma chamada aos serviços. Coordenadas fixas (Praia do Meio): nada vem do visitante. */
+const CLIMA_LAT = -23.35356, CLIMA_LNG = -44.72641, CLIMA_CACHE_S = 900;
+const SIMBOLO_WMO = { clearsky: 0, fair: 1, partlycloudy: 2, cloudy: 3, fog: 45, lightrain: 61, rain: 63, heavyrain: 65,
+  lightrainshowers: 80, rainshowers: 81, heavyrainshowers: 82, lightrainandthunder: 95, rainandthunder: 95, heavyrainandthunder: 95,
+  lightrainshowersandthunder: 95, rainshowersandthunder: 95, heavyrainshowersandthunder: 95, drizzle: 51, lightsleet: 66, sleet: 66, snow: 71 };
+
+async function climaOpenMeteo() {
+  const u = "https://api.open-meteo.com/v1/forecast?latitude=" + CLIMA_LAT + "&longitude=" + CLIMA_LNG + "&timezone=America%2FSao_Paulo" +
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,weather_code,wind_speed_10m" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset&forecast_days=2";
+  const r = await fetch(u, { signal: AbortSignal.timeout(6000) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || !j.current || typeof j.current.temperature_2m !== "number") throw new Error("open-meteo " + r.status);
+  return j;
+}
+
+async function climaMetNorway() {
+  const r = await fetch("https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=" + CLIMA_LAT.toFixed(4) + "&lon=" + CLIMA_LNG.toFixed(4),
+    { headers: { "user-agent": "site-clima/1.0" }, signal: AbortSignal.timeout(6000) });
+  const j = await r.json().catch(() => null);
+  const serie = j && j.properties && Array.isArray(j.properties.timeseries) ? j.properties.timeseries : [];
+  if (!r.ok || !serie.length) throw new Error("met.no " + r.status);
+  // Hora local de Trindade (UTC−3, sem horário de verão).
+  const local = iso => new Date(Date.parse(iso) - 3 * 3600000).toISOString().slice(0, 16);
+  const agora = serie[0], inst = agora.data.instant.details;
+  const prox = (agora.data.next_1_hours || agora.data.next_6_hours || agora.data.next_12_hours || {}).summary || {};
+  const sim = String(prox.symbol_code || "");
+  const base = sim.replace(/_(day|night|polartwilight)$/, "");
+  const horaLocal = Number(local(agora.time).slice(11, 13));
+  const hoje = local(agora.time).slice(0, 10);
+  const doDia = serie.filter(x => local(x.time).slice(0, 10) === hoje).map(x => x.data);
+  const temps = doDia.map(x => x.instant.details.air_temperature).filter(n => typeof n === "number");
+  const uvs = doDia.map(x => x.instant.details.ultraviolet_index_clear_sky).filter(n => typeof n === "number");
+  const probs = doDia.map(x => ((x.next_1_hours || x.next_6_hours || {}).details || {}).probability_of_precipitation).filter(n => typeof n === "number");
+  const num = n => (typeof n === "number" ? Math.round(n * 10) / 10 : null);
+  return {
+    fonte: "met.no",
+    current: {
+      time: local(agora.time),
+      temperature_2m: num(inst.air_temperature),
+      apparent_temperature: num(inst.apparent_air_temperature ?? inst.air_temperature),
+      relative_humidity_2m: num(inst.relative_humidity),
+      is_day: /_night$/.test(sim) ? 0 : /_day$/.test(sim) ? 1 : (horaLocal >= 6 && horaLocal < 19 ? 1 : 0),
+      precipitation: num(((agora.data.next_1_hours || {}).details || {}).precipitation_amount),
+      weather_code: SIMBOLO_WMO[base] ?? 3,
+      wind_speed_10m: typeof inst.wind_speed === "number" ? Math.round(inst.wind_speed * 3.6) : null // m/s → km/h
+    },
+    daily: {
+      time: [hoje],
+      temperature_2m_max: [temps.length ? num(Math.max(...temps)) : null],
+      temperature_2m_min: [temps.length ? num(Math.min(...temps)) : null],
+      precipitation_probability_max: [probs.length ? Math.round(Math.max(...probs)) : null],
+      uv_index_max: [uvs.length ? num(Math.max(...uvs)) : null],
+      sunset: [null]
+    }
+  };
+}
+
+async function climaDeTrindade(request, ctx) {
+  const chave = new Request("https://cache.trindade.interno/api/clima-v1");
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (cache) { const c = await cache.match(chave); if (c) return c; }
+  let dados = null;
+  for (const fonte of [climaOpenMeteo, climaMetNorway]) {
+    try { dados = await fonte(); break; } catch (e) { console.log("[clima]", String(e && e.message || e).slice(0, 120)); }
+  }
+  if (!dados) return erro("Previsão indisponível agora.", 503);
+  const resp = new Response(JSON.stringify(dados), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=" + CLIMA_CACHE_S } });
+  if (cache) { const p = cache.put(chave, resp.clone()); if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p; }
+  return resp;
 }
 
 async function adminFotoParceiro(env, id, n) {

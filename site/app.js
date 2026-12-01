@@ -1117,11 +1117,8 @@ const Clima = {
     this.estado = "carregando"; this.erro = ""; this.pintar();
 
     const fuso = "&timezone=America%2FSao_Paulo";
-    const uPrev = "https://api.open-meteo.com/v1/forecast?"
-      + `latitude=${CFG.clima.lat}&longitude=${CFG.clima.lng}` + fuso
-      + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,weather_code,wind_speed_10m"
-      + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset"
-      + "&forecast_days=2";
+    // 01/12/2026: a previsão vem do próprio site (/api/clima), que tenta a Open-Meteo e cai para a MET Norway.
+    const uPrev = "/api/clima";
     const uMar = "https://marine-api.open-meteo.com/v1/marine?"
       + `latitude=${CFG.clima.latMar}&longitude=${CFG.clima.lngMar}` + fuso
       + "&current=wave_height,wave_period";
