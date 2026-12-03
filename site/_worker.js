@@ -552,6 +552,22 @@ async function servirPagina(request, env, url) {
   const base = await env.ASSETS.fetch(new Request(url.origin + "/", { method: "GET" }));
   if (base.status !== 200) return env.ASSETS.fetch(request);
 
+  // Cache do HTML (02/12/2026): só página pública que já foi montada uma vez; a chave leva o etag do index.html (muda a
+  // cada deploy) e o que de env muda o HTML. Falha de cache nunca derruba a página.
+  const chaveCache = chaveCacheHtml(request, env, url, base);
+  if (chaveCache) {
+    try {
+      const guardada = await caches.default.match(chaveCache);
+      if (guardada) {
+        if (base.body) base.body.cancel().catch(() => {});
+        const hh = new Headers(guardada.headers);
+        hh.set("cache-control", base.headers.get("cache-control") || "public, max-age=0, must-revalidate");
+        hh.set("x-html-cache", "HIT");
+        return new Response(guardada.body, { status: 200, headers: hh });
+      }
+    } catch (e) { /* segue sem cache */ }
+  }
+
   const html = await base.text();
   const site = lerConfigDoSite(html);
   if (!site) return env.ASSETS.fetch(request);
@@ -573,7 +589,39 @@ async function servirPagina(request, env, url) {
   }
   const avaliacoes = await lerAvaliacoes(env, url);
   if (pagina && avaliacoes.length && (secao === "inicio" || secao === "passeios")) jsonld.push(jsonLdAvaliacoes(site.origem, avaliacoes));
-  return aplicarMetadados(resposta, meta, !pagina, env, { secao, foco, hero: heroDaRota(html, secao, foco), empresa: textoDaEmpresa(site.negocio), ldEmpresa: jsonLdDaEmpresa(html, site), jsonld, avaliacoes: htmlDasAvaliacoes(avaliacoes), parceiros: site.parceiros });
+  const final = aplicarMetadados(resposta, meta, !pagina, env, { secao, foco, hero: heroDaRota(html, secao, foco), empresa: textoDaEmpresa(site.negocio), ldEmpresa: jsonLdDaEmpresa(html, site), jsonld, avaliacoes: htmlDasAvaliacoes(avaliacoes), parceiros: site.parceiros });
+  if (chaveCache && pagina && final.status === 200) {
+    try {
+      const hc = new Headers(final.headers);
+      hc.set("cache-control", "public, max-age=" + CACHE_HTML_S);
+      hc.delete("set-cookie");
+      await caches.default.put(chaveCache, new Response(final.clone().body, { status: 200, headers: hc }));
+      final.headers.set("x-html-cache", "MISS");
+    } catch (e) { /* segue sem cache */ }
+  }
+  return final;
+}
+
+/* ------------------------------ cache do HTML (02/12/2026) ------------------------------
+   O HTML das páginas públicas sai do mesmo index.html estático + site-config + avaliacoes.json: não muda entre
+   dois pedidos. Montá-lo (regex de 230 KB + HTMLRewriter) a cada visita é custo à toa; aqui a página pronta
+   fica na Cache API do Cloudflare por 5 minutos, em cada datacenter.
+   - Só GET de página que existe em site-config (404 e HEAD nunca entram). Nada de /api/*, /admin, /v/, /p/,
+     /parceiro nem /painel-parceiro: essas rotas saem antes de servirPagina e continuam sem cache.
+   - Invalida sozinho a cada deploy: a chave leva o etag do index.html. Também leva o que de env muda o HTML
+     (pagamento ligado/pausado, sitekey do Turnstile). Mudar só site/dados/avaliacoes.json já é deploy, mas o
+     etag do index.html não muda: nesse caso a lista nova aparece em até 5 minutos.
+   - Navegador e Cloudflare continuam recebendo o cache-control do index ("max-age=0, must-revalidate"); o
+     max-age de 5 min vale só para a cópia guardada. Resposta traz x-html-cache: HIT | MISS (para medir).
+   - Desligar sem deploy: variável CACHE_HTML="0". */
+const CACHE_HTML_S = 300;
+function chaveCacheHtml(request, env, url, base) {
+  if (request.method !== "GET" || (env && env.CACHE_HTML === "0")) return null;
+  if (typeof caches === "undefined" || !caches.default) return null;
+  const etag = base.headers.get("etag");
+  if (!etag) return null;
+  const impressao = [etag, pagamentoNovoAtivo(env) ? "1" : "0", (env && env.TURNSTILE_SITEKEY) || ""].join("|");
+  return new Request(url.origin + url.pathname + "?__html=" + encodeURIComponent(impressao), { method: "GET" });
 }
 
 /* Avaliações de clientes (auditoria 16/11, P1.5). Fonte única: site/dados/avaliacoes.json, uma lista de
@@ -981,9 +1029,9 @@ async function rotearAPI(request, env, url) {
   const metodo = request.method;
 
   if (p === "/api/disponibilidade" && metodo === "GET") return disponibilidade(env, url);
-  if (p === "/api/parceiros/publico" && metodo === "GET") return parceiroPublico(env, url);
+  if (p === "/api/parceiros/publico" && metodo === "GET") return parceiroPublico(env, url, request);
   if (p === "/api/parceiro" && metodo === "GET") return parceiroPorCodigo(env, url);
-  if (p === "/api/parceiros/vitrine" && metodo === "GET") return vitrineParceiros(env);
+  if (p === "/api/parceiros/vitrine" && metodo === "GET") return vitrineParceiros(env, request);
   if (p === "/api/barqueiros" && metodo === "GET") return barqueirosDaSaida(env, url);
   if (p === "/api/clima" && metodo === "GET") return climaDeTrindade(request);
   if (p === "/api/parceiros/termo" && metodo === "GET") return termoDoParceiro();
@@ -1210,7 +1258,7 @@ async function checarAdmin(request, env) {
   // Só para o desenvolvedor testar sem o Access; em produção a variável fica sem valor e este caminho morre sozinho.
   if (env.ADMIN_KEY) {
     const chave = request.headers.get("X-Admin-Key");
-    if (chave && chave === env.ADMIN_KEY) return { ok: true, email: "chave-dev" };
+    if (chave && mesmoSegredo(chave, env.ADMIN_KEY)) return { ok: true, email: "chave-dev" };
   }
   return { ok: false };
 }
@@ -1548,20 +1596,23 @@ async function disponibilidade(env, url) {
   if (conferirData(data, agoraEmTrindade().data)) return erro("Data inválida.");
 
   await garantirEsquemaReservas(env);
-  const cfg = await lerConfig(env);
 
-  const usados = await env.DB
-    .prepare(
-      "SELECT hora, COALESCE(SUM(pax),0) AS usado FROM reservas " +
-      "WHERE data = ?1 AND " + contaNaVaga(2) + " GROUP BY hora"
-    )
-    .bind(data, new Date().toISOString())
-    .all();
-
-  const bloqueios = await env.DB
-    .prepare("SELECT hora FROM bloqueios WHERE data = ?")
-    .bind(data)
-    .all();
+  // 02/12/2026: as três leituras não dependem uma da outra — saem juntas (antes eram três idas ao D1 em fila).
+  // Continuam no primário (env.DB): vaga é dado que precisa estar fresco.
+  const [cfg, usados, bloqueios] = await Promise.all([
+    lerConfig(env),
+    env.DB
+      .prepare(
+        "SELECT hora, COALESCE(SUM(pax),0) AS usado FROM reservas " +
+        "WHERE data = ?1 AND " + contaNaVaga(2) + " GROUP BY hora"
+      )
+      .bind(data, new Date().toISOString())
+      .all(),
+    env.DB
+      .prepare("SELECT hora FROM bloqueios WHERE data = ?")
+      .bind(data)
+      .all()
+  ]);
 
   const usadoPor = {};
   for (const r of usados.results) usadoPor[String(r.hora)] = Number(r.usado);
@@ -2029,7 +2080,7 @@ async function explicarRecusa(env, d, cfg, agoraISO, limiteDuplicata) {
 
    Liga só com PAGAMENTO_ONLINE="1" + ASAAS_API_KEY + ASAAS_WEBHOOK_TOKEN. Desligado, o pedido segue
    pelo WhatsApp (com a mesma conta de crianças e a mesma frase do saldo no dia). ASAAS_API_URL tem o
-   SANDBOX como padrão: em produção é preciso configurar https://api.asaas.com de propósito.
+   obrigatório (02/12/2026: sem ele o pagamento não liga): sandbox = https://api-sandbox.asaas.com, produção = https://api.asaas.com.
 
    Usa o Checkout do Asaas (POST /v3/checkouts): nome e CPF o cliente informa na própria página do
    Asaas, então o formulário do site continua sem pedir CPF. Quem confirma o pagamento, na API de
@@ -2053,8 +2104,13 @@ const PAGAMENTO = {
 const ASAAS_API_PADRAO = "https://api-sandbox.asaas.com";
 const REF_PAGAMENTO = /^[a-f0-9]{32}$/;
 
+/* 02/12/2026 (auditoria, P1): o pagamento só liga com o endereço da API do Asaas escrito de propósito
+   (ASAAS_BASE_URL ou ASAAS_API_URL). Antes, sem a variável, a cobrança ia para o SANDBOX em silêncio. */
+function asaasUrlConfigurada(env) {
+  return !!(env && (String(env.ASAAS_BASE_URL || "").trim() || String(env.ASAAS_API_URL || "").trim()));
+}
 function pagamentoOnlineAtivo(env) {
-  return !!(env && env.PAGAMENTO_ONLINE === "1" && env.ASAAS_API_KEY && env.ASAAS_WEBHOOK_TOKEN);
+  return !!(env && env.PAGAMENTO_ONLINE === "1" && env.ASAAS_API_KEY && env.ASAAS_WEBHOOK_TOKEN && asaasUrlConfigurada(env));
 }
 
 /* 29/11/2026: PAUSA do pagamento online para reservas NOVAS. O Asaas recusou o checkout ("A criação do checkout
@@ -2200,7 +2256,8 @@ const SQL_REATIVAR_QUITADA =
   "WHERE id = ?1 AND status = 'cancelada' AND pagamento_status = 'sinal_retido' AND " +
   cabeNoHorario("reservas.data", "reservas.hora", "?2", "?3");
 
-// ASAAS_BASE_URL (com ou sem /v3, ex.: https://api.asaas.com/v3) ou ASAAS_API_URL (sem /v3). Padrão: sandbox.
+// ASAAS_BASE_URL (com ou sem /v3, ex.: https://api.asaas.com/v3) ou ASAAS_API_URL (sem /v3). Sem nenhuma das duas o
+// pagamento nem liga (pagamentoOnlineAtivo); o sandbox só entra se for escrito: https://api-sandbox.asaas.com.
 function asaasBase(env) {
   return String(env.ASAAS_BASE_URL || env.ASAAS_API_URL || ASAAS_API_PADRAO).replace(/\/+$/, "").replace(/\/v3$/, "");
 }
@@ -3437,13 +3494,35 @@ function numeroDeVoucher() {
   return "V-" + s;
 }
 
-async function parceiroPublico(env, url) {
+/* D1 Sessions API (02/12/2026): leitura de EXIBIÇÃO (vitrine e ficha pública do parceiro) pode ir para uma réplica
+   de leitura quando o Lucas ligar a réplica no D1; o bookmark da sessão viaja em x-d1-bookmark (o navegador pode
+   devolvê-lo e a sessão continua de onde parou). Sem réplica ligada, ou sem withSession, o comportamento é o de
+   sempre (tudo no primário). NUNCA usar para vaga/disponibilidade, reserva, pagamento, painel, QR de indicação
+   nem voucher: essas leituras e todas as escritas ficam em env.DB (primário). */
+function dbDeExibicao(env, request) {
+  const db = env.DB;
+  if (!db || typeof db.withSession !== "function") return { db, sessao: null };
+  const marca = request && request.headers.get("x-d1-bookmark");
+  try {
+    const sessao = db.withSession(marca && /^[A-Za-z0-9._-]{8,200}$/.test(marca) ? marca : "first-unconstrained");
+    return { db: sessao, sessao };
+  } catch (e) {
+    return { db, sessao: null };
+  }
+}
+function comBookmark(resp, sessao) {
+  try { const b = sessao && sessao.getBookmark(); if (b) resp.headers.set("x-d1-bookmark", b); } catch (e) { /* sem bookmark */ }
+  return resp;
+}
+
+async function parceiroPublico(env, url, request) {
   const codigo = url.searchParams.get("c") || "";
   if (!CODIGO_PARCEIRO.test(codigo)) return erro("Parceiro não encontrado.", 404);
   await garantirEsquemaParceiros(env);
-  const p = await env.DB.prepare("SELECT nome, tipo, instagram, descricao, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
+  const { db, sessao } = dbDeExibicao(env, request);
+  const p = await db.prepare("SELECT nome, tipo, instagram, descricao, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
   if (!p || p.status === "recusado" || ehPessoa(p.tipo)) return erro("Parceiro não encontrado.", 404);
-  return ok({ ok: true, nome: p.nome, tipo: p.tipo, instagram: p.instagram, descricao: p.descricao, ativo: p.status === "ativo" });
+  return comBookmark(ok({ ok: true, nome: p.nome, tipo: p.tipo, instagram: p.instagram, descricao: p.descricao, ativo: p.status === "ativo" }), sessao);
 }
 
 /* GET /api/parceiro?codigo=<código> (auditoria 25/11, P0.1): o app.js confere ?parceiro=<código> aqui antes
@@ -3468,9 +3547,10 @@ async function parceiroPorCodigo(env, url) {
    /banana-sofa-stand-up. Só nome, categoria, descrição, Instagram e as fotos (termo do parceiro, seção 7).
    WhatsApp, responsável e chave Pix NÃO saem (seção 8: só para a parceria). Pessoas (vendedor, barqueiro) ficam de fora. */
 const VITRINE_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Banana boat, sofá e stand-up", "Comércio"]; // 26/11: Comércio entra (bancas, quiosques)
-async function vitrineParceiros(env) {
+async function vitrineParceiros(env, request) {
   await garantirEsquemaParceiros(env);
-  const { results } = await env.DB.prepare(
+  const { db, sessao } = dbDeExibicao(env, request);
+  const { results } = await db.prepare(
     "SELECT codigo, nome, tipo, descricao, instagram, comodidades, (foto2 != '') AS tem2 FROM parceiros_indicadores " +
     "WHERE status = 'ativo' AND tipo IN (?1, ?2, ?3, ?4, ?5) ORDER BY nome COLLATE NOCASE"
   ).bind(...VITRINE_TIPOS).all();
@@ -3481,7 +3561,7 @@ async function vitrineParceiros(env) {
   }));
   const resp = ok({ ok: true, parceiros });
   resp.headers.set("cache-control", "public, max-age=300");
-  return resp;
+  return comBookmark(resp, sessao);
 }
 
 async function fotoPublicaParceiro(env, url) {
@@ -4248,5 +4328,5 @@ export {
   saldoAntecedenciaH, executarTarefasPagamento, comporGrupo,
   textoTermosDe, hashTexto, validarAceiteTermos, faqPageDe,
   avaliacoesValidas, htmlDasAvaliacoes, jsonLdAvaliacoes, jsonLdDaEmpresa, textoDaEmpresa,
-  montarSerieDiaria, montarSerieHoraria, adminOrigem
+  montarSerieDiaria, montarSerieHoraria, adminOrigem, asaasUrlConfigurada
 };
