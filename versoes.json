@@ -1,22 +1,18 @@
 {
   "boot.js": {
-    "v": "20261020-s16",
-    "sha256": "4759b0358431d0b5902fc8de4ef12f4101a176cfe18784df1d897c47a54cc821"
+    "v": "20261125-pular",
+    "sha256": "5e312c9b7fe8c5ed0618658b2d2cb42fefb5e34ab167deb6d555a500a299015e"
   },
-  "app.js": {
-    "v": "20261026-telefone",
-    "sha256": "ab2ae99c64777d36673d704ea8757447d3bbeb8baee5cb72ad1346122c6e649e"
+  "app.min.js": {
+    "v": "20261202-comodidades",
+    "sha256": "26bc9edb7af298642c95f9f95d0a7b41e0927df2bf43ea061aa5ae07ecfcb3a1"
   },
   "motion.js": {
-    "v": "20261020-s15",
-    "sha256": "b7338862fd377dc04e18e53a234d34924cc59d003990d416db0fa0a73a35c14a"
+    "v": "20261116-p13",
+    "sha256": "862dc5ef0a70868fe06aba00e840dc3e9aafb1230dfec745fab7c51a7386955d"
   },
-  "pescaria-galeria.js": {
-    "v": "20261005-rotas",
-    "sha256": "fd0e859e0fbfd486f8840402c3eb610a3dbf71504af0469ef34c44c4cca9c183"
-  },
-  "estilo.css": {
-    "v": "20261024-home-nova",
-    "sha256": "6ad065213bf2e5b91e0e594047d9496a85c85310a441759457c77b2ebc413ae0"
+  "estilo.min.css": {
+    "v": "20261202-comodidades",
+    "sha256": "ee4536aa600bec46ae4601a823868c47bb4f6978491251c35c571de558014bff"
   }
 }

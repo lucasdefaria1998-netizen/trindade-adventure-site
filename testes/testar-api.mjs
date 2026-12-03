@@ -136,6 +136,8 @@ await status422("hora fora do plano (Boat às 9)", { plano: "boat", hora: 9 }, "
 await status422("hora fora do plano (Essencial 7:30)", { hora: 7.5 }, "hora");
 await status422("hora como texto", { hora: "9" }, "hora");
 await status422("plano desconhecido", { plano: "luxo" }, "plano");
+await status422("plano 'pescaria' (saiu do site em 17/11, #24)", { plano: "pescaria" }, "plano");
+await status422("plano 'fishing' (saiu do site em 17/11, #24)", { plano: "fishing" }, "plano");
 await status422("plano 'constructor'", { plano: "constructor" }, "plano");
 await status422("plano '__proto__'", { plano: "__proto__" }, "plano");
 for (const [n, v] of [["0", 0], ["1.5", 1.5], ["999", 999], ["16", 16], ["-1", -1], ["texto '2'", "2"], ["null", null]]) await status422(`pax ${n}`, { pax: v }, "pax");
@@ -354,7 +356,7 @@ const restamEm = async (dia, hora) => (await (await fetch(`${BASE}/api/disponibi
   const { execFileSync } = await import("node:child_process");
   const { fileURLToPath } = await import("node:url");
   let achados = "";
-  try { achados = execFileSync("git", ["-C", fileURLToPath(new URL("..", import.meta.url)), "grep", "-nE", "TURNSTILE_SECRET|0x4AAAA", "--", "site/app.js", "site/index.html", "site/estilo.css", "site/motion.js", "site/pescaria-galeria.js"], { encoding: "utf8" }); } catch (e) { achados = e.stdout || ""; }
+  try { achados = execFileSync("git", ["-C", fileURLToPath(new URL("..", import.meta.url)), "grep", "-nE", "TURNSTILE_SECRET|0x4AAAA", "--", "site/app.js", "site/index.html", "site/estilo.css", "site/motion.js"], { encoding: "utf8" }); } catch (e) { achados = e.stdout || ""; }
   checar("E6  segredo do Turnstile e chaves reais não aparecem no JS/HTML do site", achados.trim() === "", achados.trim());
 }
 {
@@ -413,7 +415,8 @@ const restamEm = async (dia, hora) => (await (await fetch(`${BASE}/api/disponibi
   checar("E23 resposta 403 do admin também sai com noindex e private, no-store", sem.headers.get("x-robots-tag") === "noindex, nofollow" && sem.headers.get("cache-control") === "private, no-store");
   for (const c of ["/admin", "/admin/reservas", "/admin.html"]) {
     const s = await get(c); await s.arrayBuffer();
-    checar(`E23 ${c} sem JWT → 403 (sem corpo do painel)`, s.status === 403, s.status);
+    // 24/11/2026: sem login, a página do painel leva para a tela de login (302), sem entregar nada do painel.
+    checar(`E23 ${c} sem JWT nem sessão → 302 para /admin/entrar (sem corpo do painel)`, s.status === 302 && (s.headers.get("location") || "").endsWith("/admin/entrar"), s.status);
   }
   const pag = await get("/admin", { "Cf-Access-Jwt-Assertion": jwt }); const html = await pag.text();
   checar("E23 /admin com JWT válido → entrega o painel, com noindex e private, no-store", pag.status === 200 && /<title>/i.test(html) && pag.headers.get("x-robots-tag") === "noindex, nofollow" && pag.headers.get("cache-control") === "private, no-store", `${pag.status} ${pag.headers.get("cache-control")}`);
@@ -439,7 +442,8 @@ const restamEm = async (dia, hora) => (await (await fetch(`${BASE}/api/disponibi
   const envSemAud = { DB: {}, ASSETS: { fetch: async () => new Response("painel") }, ACCESS_CERTS_URL: "http://127.0.0.1:8791/certs" };
   for (const caminho of ["/api/admin/resumo", "/admin"]) {
     const r = await w.default.fetch(new Request("http://127.0.0.1:8788" + caminho, { headers: { "Cf-Access-Jwt-Assertion": jwt } }), envSemAud);
-    checar(`E23 sem env.ACCESS_AUD, ${caminho} responde 403 mesmo com JWT válido`, r.status === 403, r.status);
+    const esperado = caminho === "/admin" ? r.status === 302 : r.status === 403;
+    checar(`E23 sem env.ACCESS_AUD, ${caminho} não entrega o painel mesmo com JWT válido (API 403, página → login)`, esperado, r.status);
   }
   const envComAud = { ...envSemAud, ACCESS_AUD: ACCESS_AUD_TESTE };
   const rOk = await w.default.fetch(new Request("http://127.0.0.1:8788/admin", { headers: { "Cf-Access-Jwt-Assertion": jwt } }), envComAud);
@@ -456,7 +460,7 @@ const restamEm = async (dia, hora) => (await (await fetch(`${BASE}/api/disponibi
   const casos = [
     ["GET pages.dev/passeios/boat?utm_source=x", `https://${P}/passeios/boat?utm_source=x`, "GET", ON, "https://trindadeadventury.com.br/passeios/boat?utm_source=x"],
     ["GET www/ → apex", "https://www.trindadeadventury.com.br/", "GET", ON, "https://trindadeadventury.com.br/"],
-    ["HEAD igual ao GET", `https://${P}/pescaria`, "HEAD", ON, "https://trindadeadventury.com.br/pescaria"],
+    ["HEAD igual ao GET", `https://${P}/pousadas`, "HEAD", ON, "https://trindadeadventury.com.br/pousadas"],
     ["POST /api/reservas no pages.dev", `https://${P}/api/reservas`, "POST", ON, null],
     ["PUT não redireciona", `https://${P}/x`, "PUT", ON, null],
     ["preview por hash", `https://abc123.${P}/`, "GET", ON, null],
@@ -528,6 +532,64 @@ const restamEm = async (dia, hora) => (await (await fetch(`${BASE}/api/disponibi
   const [c] = w.resumirRelatorioCsp({ "csp-report": { "blocked-uri": "data:image/png;base64,AAAA", "document-uri": "javascript:alert(1)", "effective-directive": "img-src\n<script>" } });
   checar("E18 resumo neutraliza data:, página inválida e caracteres de controle", c.bloqueado === "data" && c.pagina === "" && c.diretiva === "img-srcscript", JSON.stringify(c));
   checar("E18 resumo aceita lixo sem lançar erro e limita a 5 itens", w.resumirRelatorioCsp([1, null, "x", [], {}, {}, {}, {}, {}]).length <= 5 && Array.isArray(w.resumirRelatorioCsp(42)) && w.resumirRelatorioCsp({}).length === 1);
+}
+
+// ---------- /api/admin/origem — detalhamento de visitas (origem, origem_detalhe, série diária, horários de pico) ----------
+{
+  const adm = { "Cf-Access-Jwt-Assertion": criarJwtAccess(), origin: BASE };
+  exec("DELETE FROM eventos");
+  const agora = Date.now();
+  const isoMenosDias = (d, hUtc = 17, min = 0) => {
+    const dt = new Date(agora - d * 86400000);
+    dt.setUTCHours(hUtc, min, 0, 0);
+    return dt.toISOString();
+  };
+  // Eventos dentro de 90 dias (incluindo um evento de 80 dias atrás para validar recuperação retroativa) e um fora (> 95 dias)
+  const tsHoje14BRT = new Date(agora - 3600000).toISOString(); // 1h atrás
+  const tsMadrugadaUTC = isoMenosDias(2, 1, 30); // 01:30 UTC = 22:30 BRT do dia anterior
+  const ts80d = isoMenosDias(80, 17, 15);        // 17:15 UTC = 14:15 BRT, dentro dos 90 dias
+  const ts100d = isoMenosDias(100, 15, 0);       // fora da janela de 90 dias
+  exec(
+    `INSERT INTO eventos (ts, tipo, origem, origem_detalhe, sessao) VALUES ` +
+    `('${tsHoje14BRT}', 'visita', 'google', 'https://www.google.com/', 'sess-a1111111'),` +
+    `('${tsHoje14BRT}', 'visita', 'google', 'https://www.google.com/', 'sess-a1111111'),` +
+    `('${tsHoje14BRT}', 'visita', 'instagram', 'bio-link', 'sess-b2222222'),` +
+    `('${tsHoje14BRT}', 'inicio_reserva', 'instagram', 'bio-link', 'sess-b2222222'),` +
+    `('${tsMadrugadaUTC}', 'visita', 'direto', NULL, 'sess-c3333333'),` +
+    `('${ts80d}', 'visita', 'link:pousada-sol', 'qr-recepcao', 'sess-d4444444'),` +
+    `('${ts100d}', 'visita', 'outro', 'antigo', 'sess-e5555555')`
+  );
+
+  const r90 = await fetch(`${BASE}/api/admin/origem?dias=90`, { headers: adm });
+  const j90 = await jsonDe(r90);
+  checar("ORIGEM /api/admin/origem?dias=90 → 200 com novos campos de visitas", r90.status === 200 && j90.ok && Array.isArray(j90.visitasPorOrigem) && Array.isArray(j90.visitasPorOrigemDetalhe) && Array.isArray(j90.visitasPorDia) && Array.isArray(j90.visitasPorHora), `${r90.status} ${JSON.stringify(Object.keys(j90 || {}))}`);
+
+  const totOrigEv = j90.visitasPorOrigem.reduce((s, o) => s + o.eventos, 0);
+  const gOrig = j90.visitasPorOrigem.find(o => o.origem === "google");
+  const pOrig = j90.visitasPorOrigem.find(o => o.origem === "link:pousada-sol");
+  checar("ORIGEM visitasPorOrigem conta apenas tipo=visita dentro de 90d (5 eventos, exclui inicio_reserva e >90d)", totOrigEv === 5 && gOrig?.sessoes === 1 && gOrig?.eventos === 2 && pOrig?.sessoes === 1 && !j90.visitasPorOrigem.some(o => o.origem === "outro"), JSON.stringify(j90.visitasPorOrigem));
+
+  const pDet = j90.visitasPorOrigemDetalhe.find(o => o.origem === "link:pousada-sol" && o.origem_detalhe === "qr-recepcao");
+  const dDet = j90.visitasPorOrigemDetalhe.find(o => o.origem === "direto" && o.origem_detalhe === "");
+  checar("ORIGEM visitasPorOrigemDetalhe preserva origem + origem_detalhe retroativos", pDet?.eventos === 1 && dDet?.eventos === 1, JSON.stringify(j90.visitasPorOrigemDetalhe));
+
+  const totDiaEv = j90.visitasPorDia.reduce((s, r) => s + r.eventos, 0);
+  checar("ORIGEM visitasPorDia cobre >=90 dias calendário contínuos e soma 5 eventos", j90.visitasPorDia.length >= 90 && totDiaEv === 5, `len=${j90.visitasPorDia.length} sum=${totDiaEv}`);
+
+  const totHoraEv = j90.visitasPorHora.reduce((s, r) => s + r.eventos, 0);
+  checar("ORIGEM visitasPorHora devolve 24 faixas (0..23), soma 5 e converte 01:30Z → 22h BRT e 17:15Z → 14h BRT", j90.visitasPorHora.length === 24 && totHoraEv === 5 && j90.visitasPorHora[22].eventos >= 1 && j90.visitasPorHora[14].eventos >= 1, JSON.stringify({ len: j90.visitasPorHora.length, totHoraEv, h22: j90.visitasPorHora[22], h14: j90.visitasPorHora[14] }));
+
+  // Janela de 7 dias não inclui o evento de 80 dias atrás
+  const j7 = await jsonDe(await fetch(`${BASE}/api/admin/origem?dias=7`, { headers: adm }));
+  checar("ORIGEM ?dias=7 exclui evento de 80 dias atrás (soma 4 eventos)", j7.visitasPorOrigem.reduce((s, o) => s + o.eventos, 0) === 4 && !j7.visitasPorOrigem.some(o => o.origem === "link:pousada-sol"), JSON.stringify(j7.visitasPorOrigem));
+
+  // Funções puras de série diária e horária
+  const src = (await import("node:fs")).readFileSync(new URL("../site/_worker.js", import.meta.url), "utf8");
+  const w = await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
+  const sd = w.montarSerieDiaria([{ dia: "2026-11-23", sessoes: 2, eventos: 5 }], "2026-11-25", 7);
+  checar("ORIGEM montarSerieDiaria preenche 7 dias com zeros e mantém o dia com visitas", sd.length === 7 && sd[0].dia === "2026-11-19" && sd[6].dia === "2026-11-25" && sd[4].eventos === 5 && sd[5].eventos === 0, JSON.stringify(sd));
+  const sh = w.montarSerieHoraria([{ hora: 14, sessoes: 3, eventos: 7 }, { hora: 99, sessoes: 1, eventos: 1 }]);
+  checar("ORIGEM montarSerieHoraria devolve 24 horas e ignora hora inválida", sh.length === 24 && sh[14].eventos === 7 && sh[0].eventos === 0, JSON.stringify(sh[14]));
 }
 
 resumo();
