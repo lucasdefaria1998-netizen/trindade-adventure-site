@@ -703,6 +703,7 @@ const Vitrine = {
       <p class="pill">${esc(p.tipo)}</p>
       <h2 id="parceiroDetalheNome">${esc(p.nome)}</h2>
       <p class="parceira-local">Trindade · Paraty · RJ</p>
+      ${this.comodidades(p)}
       ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
       ${insta ? `<p><a class="link-texto" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener">@${esc(insta)} no Instagram</a></p>` : ""}
       <div class="caixa"><b>Como usar o voucher aqui</b><p>No balcão, leia o QR code da Trindade Adventure e digite o código da sua reserva (TA-…). O voucher da reserva é usado inteiro neste lugar.</p></div>`;
@@ -719,6 +720,12 @@ const Vitrine = {
     document.addEventListener("click", abrir);
     document.addEventListener("keydown", abrir);
   },
+  // 02/12/2026: o que o restaurante marcou no cadastro/painel (pé na areia, música ao vivo…).
+  comodidades(p) {
+    const NOMES = { pe_na_areia: "Pé na areia", cadeira_guarda_sol: "Cadeira e guarda-sol", musica_ao_vivo: "Música ao vivo", banheiro: "Banheiro", estacionamento: "Estacionamento" };
+    const l = (Array.isArray(p.comodidades) ? p.comodidades : []).filter(k => NOMES[k]);
+    return l.length ? `<ul class="parceira-comodidades" aria-label="O que oferece">${l.map(k => `<li>✓ ${NOMES[k]}</li>`).join("")}</ul>` : "";
+  },
   cartao(p) {
     const insta = /^[A-Za-z0-9._]{1,30}$/.test(p.instagram || "") ? p.instagram : "";
     const foto = Array.isArray(p.fotos) && /^\/api\/parceiros\/publico\/foto\?c=[a-z2-7]{8}&n=[12]$/.test(p.fotos[0] || "") ? p.fotos[0] : "";
@@ -728,6 +735,7 @@ const Vitrine = {
         <div class="parceira-tags"><span class="pill">${p.tipo === "Pousada" ? "Pousada parceira" : p.tipo === "Restaurante" || p.tipo === "Estacionamento" || p.tipo === "Banana boat, sofá e stand-up" ? "Voucher vale aqui" : esc(p.tipo)}</span></div>
         <h3>${esc(p.nome)}</h3>
         <p class="parceira-local">Trindade · Paraty · RJ</p>
+        ${this.comodidades(p)}
         ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
         ${insta ? `<div class="parceira-rodape"><a class="link-texto" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener">@${esc(insta)} no Instagram</a></div>` : ""}
       </div>

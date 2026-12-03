@@ -78,6 +78,87 @@ tr:last-child td{border-bottom:none}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .btn.sm{padding:4px 8px;font-size:11px}
 .btn.danger{color:var(--bad);border-color:var(--line-2)}
+/* 02/12/2026: busca por voz + dashboard */
+.busca{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.busca input{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:9px 12px;font-size:14px}
+.mic{width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface);display:grid;place-items:center;flex:none}
+.mic svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.mic.ouvindo{background:var(--bad);border-color:var(--bad)}
+.mic.ouvindo svg{stroke:#fff}
+.busca-dica{font-size:11.5px;color:var(--muted);margin:-8px 0 14px}
+.graf-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.graf svg{display:block;width:100%;height:auto;overflow:visible}
+.graf .eixo{font-family:var(--mono);font-size:10px;fill:var(--muted)}
+.graf .grade{stroke:var(--line);stroke-width:1}
+.graf rect.b{fill:var(--accent)}
+.graf rect.b:hover,.graf rect.b.ativo{fill:var(--ink)}
+.hbar{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:8px;align-items:center;font-size:12.5px;padding:3px 0;cursor:default}
+.hbar .t{height:12px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.hbar .t i{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0}
+.hbar:hover .t i{background:var(--ink)}
+.hbar .n{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.dica-graf{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;padding:6px 9px;border-radius:4px;z-index:50;white-space:nowrap}
+.seg button{padding:5px 10px;border:1px solid var(--line-2);font-size:12px;background:var(--surface)}
+.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+/* 02/12/2026: CRM de clientes */
+.funil{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.funil button{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.funil button b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.funil button span{font-size:11.5px;color:var(--muted)}
+.funil button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cli-linha{cursor:pointer}
+.cli-linha:hover td{background:var(--surface-2)}
+.cli-det td{background:var(--surface-2);padding:14px}
+.cli-det textarea{width:100%;min-height:70px;background:var(--surface);border:1px solid var(--line-2);border-radius:4px;padding:8px;font:inherit;color:var(--ink)}
+.cli-det select,.busca input,#cBusca,#cOrdem{background:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:4px;padding:6px 9px}
+@media (max-width:640px){.funil{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.funil button{flex:0 0 130px;scroll-snap-align:start}}
+.etq{display:inline-block;font-size:10.5px;font-family:var(--mono);padding:2px 7px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.etq.fechou{background:var(--ok-bg);color:var(--ok)}.etq.voltar_a_chamar{background:var(--warn-bg);color:var(--warn)}.etq.perdido{background:var(--bad-bg);color:var(--bad)}
+/* 02/12/2026: layout com menu lateral (mesmo formato do painel da Rio Injection) */
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
+.lateral{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px}
+.lateral .marca{display:flex;gap:10px;align-items:center;padding:4px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.lateral .marca i{width:36px;height:36px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px}
+.lateral .marca b{display:block;font-size:14px;letter-spacing:-.01em}
+.lateral .marca small{display:block;font-size:11px;color:var(--muted)}
+.lateral .abas{display:flex;flex-direction:column;gap:2px;border:0;margin:0;overflow:visible}
+.lateral .grupo{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:14px 10px 6px}
+.lateral .abas button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:8px;font-size:13.5px;font-weight:500;color:var(--ink-2);border:0;margin:0;white-space:normal}
+.lateral .abas button svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.lateral .abas button:hover{background:var(--surface-2);color:var(--ink)}
+.lateral .abas button[aria-current="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600;border:0}
+.lateral .abas .contador-pendentes,.lateral .abas .badge{margin-left:auto}
+.badge{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center}
+.lateral .pe{margin-top:auto;padding:14px 8px 4px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:grid;gap:8px}
+.app>.wrap{max-width:1180px;width:100%;margin:0 auto}
+header.topo{align-items:center}
+header.topo .titulos h1{font-size:22px}
+header.topo .titulos p{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.menu-lateral{display:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line-2);font-size:18px}
+.fundo-lateral{display:none}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .lateral{position:fixed;left:0;top:0;bottom:0;width:272px;z-index:60;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  .app.menu-aberto .lateral{transform:none}
+  .app.menu-aberto .fundo-lateral{display:block;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.45)}
+  .menu-lateral{display:inline-grid;place-items:center}
+}
+.periodo{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.periodo button{padding:7px 14px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);font-size:12.5px;font-weight:500}
+.periodo button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.periodo input{background:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:6px;padding:6px 8px;font-size:12.5px}
+.periodo .faixa{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.entrada-lista{display:grid;gap:10px}
+.entrada-item{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:6px;padding:12px 14px}
+.entrada-item b{font-size:15px}
+.entrada-item .meta{font-size:12.5px;color:var(--ink-2)}
+.entrada-item .quando{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.form-custo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.form-custo label{font-size:12px;color:var(--muted);display:grid;gap:4px}
+.form-custo input,.form-custo select{background:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:6px;padding:8px 9px;font-size:13px}
+.resultado-pos{color:var(--ok)}.resultado-neg{color:var(--bad)}
+@media print{.lateral,.menu-lateral,.busca,.busca-dica,.periodo,.nao-imprimir,#aviso{display:none!important}.app{display:block}}
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 .filtros select,.filtros input{background:var(--surface);border:1px solid var(--line-2);border-radius:4px;padding:6px 9px;font-size:12.5px}
 .barras{display:flex;flex-direction:column;gap:8px}
@@ -127,25 +208,47 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
 </style>
 </head>
 <body>
+<div class="app" id="app">
+<aside class="lateral" aria-label="Menu do painel">
+  <div class="marca"><i>TA</i><div><b>Trindade Adventure</b><small>Painel da operação</small></div></div>
+  <nav class="abas" role="tablist">
+    <span class="grupo">Visão geral</span>
+    <button role="tab" data-aba="dashboard" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
+    <span class="grupo">Operação</span>
+    <button role="tab" data-aba="entrada" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/></svg>Entrada <span class="badge" id="contEntrada" hidden></span></button>
+    <button role="tab" data-aba="hoje" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda de passeios</button>
+    <button role="tab" data-aba="reservas" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Lista de passeios</button>
+    <button role="tab" data-aba="clientes" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>Clientes</button>
+    <span class="grupo">Parcerias</span>
+    <button role="tab" data-aba="parceiros" data-grupo="negocios" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-7h6v7"/></svg>Parceiros <span class="contador-pendentes" id="contPendentes" hidden></span></button>
+    <button role="tab" data-aba="parceiros" data-grupo="pessoas" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7"/></svg>Vendedores, barqueiros e guias</button>
+    <span class="grupo">Financeiro</span>
+    <button role="tab" data-aba="custos" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3.2c0 4.6 10 2.3 10 7 0 2-2.2 3.3-5 3.3s-5-1.3-5-3.3"/></svg>Custos da operação</button>
+    <button role="tab" data-aba="relatorio" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 17v-3M12 17v-6M15 17v-4"/></svg>Relatório</button>
+    <span class="grupo">Mais</span>
+    <button role="tab" data-aba="origem" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Origem</button>
+    <button role="tab" data-aba="aceites" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4"/><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Aceites</button>
+    <button role="tab" data-aba="config" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
+  </nav>
+  <div class="pe"><span class="quem" id="quem"></span><button class="btn sm" id="botaoSair" type="button">Sair</button></div>
+</aside>
+<div class="fundo-lateral" id="fundoLateral"></div>
 <div class="wrap">
   <header class="topo">
-    <h1>Trindade Adventure — painel</h1>
-    <span class="quem" id="quem"></span>
-    <button class="btn sm" id="botaoSair" type="button">Sair</button>
+    <button class="menu-lateral" id="abrirMenu" type="button" aria-label="Abrir menu">☰</button>
+    <div class="titulos"><h1 id="tituloSecao">Dashboard</h1><p id="subSecao">Visão geral das vendas da Trindade Adventure</p></div>
   </header>
 
   <div id="aviso"></div>
 
-  <nav class="abas" role="tablist">
-    <button role="tab" data-aba="hoje" aria-current="true">Hoje &amp; agenda</button>
-    <button role="tab" data-aba="reservas" aria-current="false">Reservas</button>
-    <button role="tab" data-aba="origem" aria-current="false">Origem</button>
-    <button role="tab" data-aba="config" aria-current="false">Ajustes</button>
-    <button role="tab" data-aba="aceites" aria-current="false">Aceites</button>
-    <button role="tab" data-aba="parceiros" aria-current="false">Parceiros <span class="contador-pendentes" id="contPendentes" hidden></span></button>
-  </nav>
+  <div class="busca" role="search">
+    <input id="buscaGeral" type="search" placeholder="Buscar ou mandar: “reservas de sábado”, “parceiro Zé”, “abrir ajustes”…" aria-label="Buscar no painel" autocomplete="off">
+    <button class="mic" id="botaoMic" type="button" aria-label="Falar (busca por voz)" title="Falar"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  </div>
+  <p class="busca-dica" id="buscaDica">Toque no microfone e fale. Ex.: “reservas de amanhã”, “cliente Maria”, “código TA-7K2P”, “parceiros pendentes”, “voltar a chamar”, “dashboard 7 dias”.</p>
 
-  <section class="painel" id="painel-hoje">
+
+  <section class="painel" id="painel-hoje" hidden>
     <div class="aviso-pendentes" id="avisoPendentes" hidden>
       <div><b id="avisoPendentesTxt"></b><span>Aprove para o parceiro aparecer no site e o QR dele passar a valer.</span></div>
       <button class="btn primary" type="button" id="verPendentes">Ver e aprovar</button>
@@ -174,6 +277,7 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
       <label style="font-size:12px;color:var(--muted)">de <input type="date" id="fDe"></label>
       <label style="font-size:12px;color:var(--muted)">até <input type="date" id="fAte"></label>
       <button class="btn sm" id="fAplicar">Filtrar</button>
+      <span id="fTextoAviso" style="font-size:12.5px"></span>
       <button class="btn sm" id="novaReserva" style="margin-left:auto">+ Reserva manual</button>
     </div>
     <div class="card" style="padding:0">
@@ -195,6 +299,7 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
       <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Aprove para ativar o QR de indicação (quem lê vai para o site e a reserva entra em <b>Origem</b> como <code>link:parceiro-código</code>). Recusado = o QR deixa de contar. Escaneamentos = quantas vezes o QR foi lido.</p>
       <div id="novoLinkParceiro" style="margin-bottom:10px"></div>
       <div class="abas-parceiros" id="abasParceiros" role="tablist" aria-label="Categoria do parceiro"></div>
+      <p id="pTextoAviso" style="font-size:12.5px;margin:8px 0"></p>
       <div id="listaParceiros"></div>
     </div>
     <div class="card">
@@ -213,6 +318,75 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
       <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Cada linha é um voucher confirmado pelo turista no QR do balcão do parceiro (um por reserva, no dia do passeio).</p>
       <div class="scroll-x"><table id="tabelaVouchers"></table></div>
     </div>
+  </section>
+
+  <section class="painel" id="painel-clientes" hidden>
+    <div class="funil" id="cFunil"></div>
+    <div class="filtros">
+      <input id="cBusca" type="search" placeholder="Nome, telefone, e-mail ou @instagram" style="flex:1;min-width:200px">
+      <select id="cOrdem"><option value="recentes">Mais recentes</option><option value="gasto">Maior gasto</option><option value="passeios">Mais passeios</option><option value="proximo">Próximo passeio</option></select>
+      <span id="cTotal" style="font-size:12.5px;color:var(--muted)"></span>
+    </div>
+    <div class="scroll-x"><table id="tabelaClientes"></table></div>
+    <p style="font-size:11.5px;color:var(--muted)">Cliente = reservas com o mesmo telefone. A etapa começa automática (pelo que aconteceu nas reservas) e você pode mudar; a nota fica só aqui no painel.</p>
+  </section>
+
+  <section class="painel" id="painel-entrada" hidden>
+    <div class="kpis" id="eKpis"></div>
+    <div class="entrada-lista" id="entradaLista"></div>
+    <p style="font-size:11.5px;color:var(--muted);margin-top:12px">Pedidos feitos pelo site que ainda não foram confirmados. Confirme quando o pagamento entrar; o pedido sem confirmação vence sozinho e libera a vaga.</p>
+  </section>
+
+  <section class="painel" id="painel-custos" hidden>
+    <div class="periodo" data-periodo="custos"></div>
+    <div class="kpis" id="cKpis"></div>
+    <div class="card nao-imprimir">
+      <h3>Lançar custo</h3>
+      <form class="form-custo" id="formCusto">
+        <label>Data<input type="date" name="data" required></label>
+        <label>Grupo<select name="grupo" id="cGrupo"></select></label>
+        <label>Categoria<select name="categoria" id="cCategoria"></select></label>
+        <label>Descrição<input name="descricao" maxlength="200" placeholder="Ex.: diária do guia Pedro"></label>
+        <label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="0,00" required></label>
+        <button class="btn primary" type="submit">Adicionar</button>
+      </form>
+    </div>
+    <div class="card" style="padding:0"><div class="scroll-x"><table id="tabelaCustos"></table></div></div>
+    <p style="font-size:11.5px;color:var(--muted)">Comissão de vendedor e repasse de barqueiro entram sozinhos, pelas reservas confirmadas (marcados como “automático”). Tudo conta pela data do passeio.</p>
+  </section>
+
+  <section class="painel" id="painel-relatorio" hidden>
+    <div class="periodo" data-periodo="relatorio"></div>
+    <div class="kpis" id="rKpis"></div>
+    <div class="card graf"><h3>Receita por dia do passeio</h3><div id="rPorDia"></div></div>
+    <div class="graf-grade">
+      <div class="card"><h3>Por passeio</h3><div class="scroll-x"><table id="rPlanos"></table></div></div>
+      <div class="card"><h3>Custos por categoria</h3><div class="scroll-x"><table id="rCustos"></table></div></div>
+    </div>
+    <div class="card"><h3>Reservas do período por situação</h3><div id="rStatus"></div></div>
+    <div class="nao-imprimir" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="rCsv" type="button">Baixar planilha (CSV)</button><button class="btn sm" id="rImprimir" type="button">Imprimir / PDF</button></div>
+  </section>
+
+  <section class="painel" id="painel-dashboard" hidden>
+    <div class="filtros">
+      <div class="seg" role="group" aria-label="Período">
+        <button type="button" data-dias="7" aria-pressed="false">7 dias</button><button type="button" data-dias="30" aria-pressed="true">30 dias</button><button type="button" data-dias="90" aria-pressed="false">90 dias</button><button type="button" data-dias="365" aria-pressed="false">1 ano</button>
+      </div>
+    </div>
+    <div class="kpis" id="dKpis"></div>
+    <div class="card graf">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+        <h3 style="margin:0" id="dTituloDia">Vendas por dia (R$)</h3>
+        <div class="seg" role="group" aria-label="Medida"><button type="button" data-medida="receita" aria-pressed="true">Faturamento</button><button type="button" data-medida="pessoas" aria-pressed="false">Pessoas</button></div>
+      </div>
+      <div id="dPorDia"></div>
+    </div>
+    <div class="graf-grade">
+      <div class="card"><h3>Passeio mais vendido</h3><div id="dPlanos"></div></div>
+      <div class="card"><h3>Origem dos clientes</h3><div id="dOrigem"></div></div>
+    </div>
+    <div class="card"><h3>Ranking de parceiros</h3><p style="font-size:12px;color:var(--muted);margin:-6px 0 10px">Clientes trazidos pelo QR + vouchers usados no balcão. Clique no nome para abrir o parceiro.</p><div class="scroll-x"><table id="dRanking"></table></div></div>
+    <p style="font-size:11.5px;color:var(--muted)">Venda = reserva confirmada (ou no-show, que já foi pago), contada no dia em que foi feita.</p>
   </section>
 
   <section class="painel" id="painel-origem" hidden>
@@ -294,6 +468,7 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
     <button class="btn sm" id="mCancelar">Cancelar</button>
     <button class="btn primary sm" id="mSalvar">Lançar reserva</button>
   </div>
+</div>
 </dialog>
 
 <script src="/vendor/qrcode-generator-0.14.0.js"></script>
@@ -336,6 +511,8 @@ $$(".abas button").forEach(b => b.addEventListener("click", () => {
   $$(".painel").forEach(p => { p.hidden = p.id !== "painel-" + b.dataset.aba; });
   if (b.dataset.aba === "reservas") carregarReservas();
   if (b.dataset.aba === "origem") carregarOrigem();
+  if (b.dataset.aba === "dashboard") carregarDashboard();
+  if (b.dataset.aba === "clientes") carregarClientes();
   if (b.dataset.aba === "config") carregarConfig();
   if (b.dataset.aba === "aceites") carregarAceites();
   if (b.dataset.aba === "parceiros") carregarParceiros();
@@ -400,8 +577,10 @@ async function alternarBloqueio(chave, bloqueios) {
 }
 
 /* ------- RESERVAS ------- */
+let filtroReserva = "", filtroParceiro = "";
 async function carregarReservas() {
   const qs = new URLSearchParams();
+  if (filtroReserva) qs.set("limite", "500");
   const st = $("#fStatus").value; if (st) qs.set("status", st);
   if ($("#fDe").value) qs.set("de", $("#fDe").value);
   if ($("#fAte").value) qs.set("ate", $("#fAte").value);
@@ -410,6 +589,11 @@ async function carregarReservas() {
   try { d = await api("/reservas?" + qs.toString()); } catch (e) { return aviso("Erro: " + e.message, true); }
 
   const t = $("#tabelaReservas");
+  if (filtroReserva) {
+    const f = semAcento(filtroReserva).replace(/\s+/g, " ").trim(), dig = f.replace(/\D/g, "");
+    d.reservas = d.reservas.filter(r => semAcento([r.codigo, r.nome, r.email, r.instagram_cliente].join(" ")).includes(f) || (dig.length >= 4 && String(r.telefone || "").replace(/\D/g, "").includes(dig)));
+  }
+  $("#fTextoAviso").innerHTML = filtroReserva ? 'Filtrando por “' + esc(filtroReserva) + '” · <a href="#" id="fLimparTexto">limpar</a>' : "";
   if (!d.reservas.length) { t.innerHTML = '<tbody><tr><td class="vazio">Nada encontrado.</td></tr></tbody>'; return; }
 
   t.innerHTML =
@@ -436,6 +620,12 @@ async function carregarReservas() {
       aviso("Reserva atualizada.");
       carregarReservas();
     } catch (e) { aviso("Falhou: " + e.message, true); }
+  }));
+  $$("#tabelaReservas [data-excluir-teste]").forEach(btn => btn.addEventListener("click", async () => {
+    if (!confirm("Excluir de vez a reserva " + btn.dataset.codigo + "? Use só para reservas de TESTE. Não dá para desfazer.")) return;
+    try { await api("/reservas/" + btn.dataset.excluirTeste, { method: "DELETE" }); aviso("Reserva " + esc(btn.dataset.codigo) + " excluída."); }
+    catch (e) { aviso("Não excluiu: " + e.message, true); }
+    carregarReservas();
   }));
   $$("#tabelaReservas [data-pag]").forEach(btn => btn.addEventListener("click", async () => {
     const id = btn.dataset.id;
@@ -474,10 +664,16 @@ function acoesReserva(r) {
       b.push('<button class="btn sm danger" data-pag="cancelar" data-id="' + r.id + '">cancelar (regra das 12 h)</button>');
     else b.push('<button class="btn sm danger" data-acao="cancelada" data-id="' + r.id + '">cancelar</button>');
   }
+  if (!r.pagamento_status || /^(aguardando|expirad|cancelad|falha_asaas)/.test(r.pagamento_status))
+    b.push('<button class="btn sm danger" data-excluir-teste="' + r.id + '" data-codigo="' + esc(r.codigo) + '">excluir (teste)</button>');
   return '<div class="acoes">' + b.join("") + "</div>";
 }
 
 $("#fAplicar").addEventListener("click", carregarReservas);
+document.addEventListener("click", e => {
+  if (e.target.id === "fLimparTexto") { e.preventDefault(); filtroReserva = ""; carregarReservas(); }
+  if (e.target.id === "pLimparTexto") { e.preventDefault(); filtroParceiro = ""; desenharListaParceiros(); }
+});
 $("#fStatus").addEventListener("change", carregarReservas);
 
 /* ------- reserva manual ------- */
@@ -550,9 +746,11 @@ async function carregarVouchers() {
 // 25/11/2026: parceiros separados em abas por categoria. Tipos antigos (Comércio, Guia / agência, Outro) caem em "Outros".
 // 25/11/2026 (2ª rodada): uma aba para banana boat, sofá e stand-up juntos e uma só para vendedores e barqueiros.
 const ABA_PENDENTES = "Esperando aprovação";
-const ABAS_PARCEIROS = [ABA_PENDENTES, "Pousadas", "Restaurantes", "Banana boat, sofá e stand-up", "Estacionamentos", "Vendedores e barqueiros", "Outros"];
-const ABA_DO_TIPO = { "Pousada": "Pousadas", "Restaurante": "Restaurantes", "Banana boat, sofá e stand-up": "Banana boat, sofá e stand-up", "Estacionamento": "Estacionamentos", "Vendedor": "Vendedores e barqueiros", "Barqueiro": "Vendedores e barqueiros" };
-const ehPessoaParceiro = t => t === "Vendedor" || t === "Barqueiro";
+const ABA_PESSOAS_TXT = "Vendedores, barqueiros e guias";
+const ABAS_PARCEIROS = [ABA_PENDENTES, "Pousadas", "Restaurantes", "Banana boat, sofá e stand-up", "Estacionamentos", "Vendedores, barqueiros e guias", "Outros"];
+const ABA_PESSOAS = "Vendedores, barqueiros e guias";
+const ABA_DO_TIPO = { "Pousada": "Pousadas", "Restaurante": "Restaurantes", "Banana boat, sofá e stand-up": "Banana boat, sofá e stand-up", "Estacionamento": "Estacionamentos", "Vendedor": ABA_PESSOAS_TXT, "Barqueiro": ABA_PESSOAS_TXT, "Guia": ABA_PESSOAS_TXT };
+const ehPessoaParceiro = t => t === "Vendedor" || t === "Barqueiro" || t === "Guia";
 const abaDoParceiro = t => ABA_DO_TIPO[t] || "Outros";
 let abaParceiro = null; // null = escolhe sozinho: pendentes, se houver; senão Pousadas
 let ultimosParceiros = [];
@@ -560,8 +758,13 @@ function desenharAbasParceiros() {
   const cont = {};
   ultimosParceiros.forEach(p => { const a = abaDoParceiro(p.tipo); cont[a] = (cont[a] || 0) + 1; });
   cont[ABA_PENDENTES] = ultimosParceiros.filter(p => p.status === "pendente").length;
+  // 02/12/2026: o menu lateral separa "Parceiros" (negócios) de "Vendedores, barqueiros e guias" (pessoas).
+  const pessoas = modoParceiros === "pessoas";
+  $("#abasParceiros").hidden = pessoas;
+  if (pessoas) abaParceiro = ABA_PESSOAS;
+  else if (abaParceiro === ABA_PESSOAS) abaParceiro = null;
   if (!abaParceiro) abaParceiro = cont[ABA_PENDENTES] ? ABA_PENDENTES : "Pousadas";
-  $("#abasParceiros").innerHTML = ABAS_PARCEIROS.filter(a => (a !== "Outros" && a !== "Estacionamentos" && a !== ABA_PENDENTES) || cont[a]).map(a =>
+  $("#abasParceiros").innerHTML = ABAS_PARCEIROS.filter(a => a !== ABA_PESSOAS && ((a !== "Outros" && a !== "Estacionamentos" && a !== ABA_PENDENTES) || cont[a])).map(a =>
     '<button type="button" role="tab" class="btn sm' + (a === abaParceiro ? " primary" : "") + '" aria-selected="' + (a === abaParceiro) + '" data-aba-parceiro="' + a + '">' +
     esc(a) + " (" + (cont[a] || 0) + ")</button>").join(" ");
 }
@@ -590,9 +793,12 @@ async function carregarParceiros() {
 function desenharListaParceiros() {
   desenharAbasParceiros();
   const L = $("#listaParceiros");
-  const lista = abaParceiro === ABA_PENDENTES
+  const fp = semAcento(filtroParceiro).trim();
+  const lista = fp ? ultimosParceiros.filter(p => semAcento(p.nome + " " + p.codigo + " " + p.responsavel).includes(fp))
+    : abaParceiro === ABA_PENDENTES
     ? ultimosParceiros.filter(p => p.status === "pendente")
     : ultimosParceiros.filter(p => abaDoParceiro(p.tipo) === abaParceiro);
+  $("#pTextoAviso").innerHTML = fp ? 'Procurando “' + esc(filtroParceiro) + '” em todas as categorias · <a href="#" id="pLimparTexto">limpar</a>' : "";
   if (!lista.length) { L.innerHTML = '<p class="vazio">' + (abaParceiro === ABA_PENDENTES ? "Nenhum parceiro esperando aprovação." : "Nenhum parceiro nesta categoria ainda.") + "</p>"; return; }
   L.innerHTML = lista.map(p =>
     '<div class="card' + (p.status === "pendente" ? " card-pendente" : "") + '" style="display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start">' +
@@ -625,6 +831,7 @@ function desenharListaParceiros() {
         (p.status !== "pendente" ? '<button class="btn sm" data-status="pendente" data-id="' + Number(p.id) + '">Voltar a pendente</button>' : "") +
         (ehPessoaParceiro(p.tipo) && Number(p.comissao_a_pagar) > 0 ? '<button class="btn primary sm" data-pagar-comissao="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '" data-valor="' + Number(p.comissao_a_pagar) + '">Marcar comissão como paga</button>' : "") +
         '<button class="btn sm" data-novo-link="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Novo link do painel</button>' +
+        '<button class="btn sm danger" data-excluir-parceiro="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Excluir (teste)</button>' +
       "</div></div>").join("");
 }
 $("#abasParceiros").addEventListener("click", e => {
@@ -644,6 +851,13 @@ $("#listaParceiros").addEventListener("click", async e => {
     try { await api("/parceiros/" + id + "/barco", { method: "PATCH", body: JSON.stringify({ capacidade, repasse }) }); }
     catch (err) { return aviso("Erro: " + err.message, true); }
     aviso("Barco de " + esc(b.dataset.nome) + " salvo: " + capacidade + " pessoas por saída, R$ " + repasse + " por pessoa.");
+    return carregarParceiros();
+  }
+  if (b.dataset.excluirParceiro) {
+    if (!confirm("Excluir de vez o parceiro " + b.dataset.nome + "? Use só para cadastros de TESTE. O QR dele para de funcionar e não dá para desfazer.")) return;
+    try { await api("/parceiros/" + b.dataset.excluirParceiro, { method: "DELETE" }); }
+    catch (err) { return aviso("Não excluiu: " + err.message, true); }
+    aviso("Parceiro " + esc(b.dataset.nome) + " excluído.");
     return carregarParceiros();
   }
   if (b.dataset.novoLink) {
@@ -874,6 +1088,360 @@ $("#quem").textContent = "acesso por login verificado";
 
 carregarHoje();
 contarPendentes();
+
+/* =================== 02/12/2026: DASHBOARD =================== */
+let dashDias = 30, dashMedida = "receita", dashDados = null;
+const dica = document.createElement("div"); dica.className = "dica-graf"; dica.hidden = true; document.body.appendChild(dica);
+function mostrarDica(e, txt) { dica.textContent = txt; dica.hidden = false; dica.style.left = Math.min(innerWidth - dica.offsetWidth - 8, e.clientX + 12) + "px"; dica.style.top = (e.clientY - 34) + "px"; }
+document.addEventListener("pointermove", e => { if (!e.target.closest("[data-dica]")) dica.hidden = true; else mostrarDica(e, e.target.closest("[data-dica]").dataset.dica); });
+const NOME_ORIGEM = { instagram: "Instagram", google: "Google", facebook: "Facebook", direto: "Direto (digitou o site)", outro: "Outro" };
+const nomeOrigem = o => NOME_ORIGEM[o] || (o.startsWith("link:") ? "Link: " + o.slice(5) : o);
+
+async function carregarDashboard() {
+  try { dashDados = await api("/dashboard?dias=" + dashDias); } catch (e) { return aviso("Erro no dashboard: " + e.message, true); }
+  desenharDashboard();
+}
+function diasDoPeriodo(n) { const out = []; const hoje = new Date(Date.now() - 3 * 3600000); for (let i = n - 1; i >= 0; i--) out.push(new Date(hoje - i * 86400000).toISOString().slice(0, 10)); return out; }
+function desenharDashboard() {
+  const d = dashDados; if (!d) return;
+  const soma = k => d.porDia.reduce((a, x) => a + Number(x[k] || 0), 0);
+  const receita = soma("receita"), pessoas = soma("pessoas"), reservas = soma("reservas");
+  $("#dKpis").innerHTML = [["Faturamento", money(receita)], ["Pessoas", pessoas], ["Reservas", reservas], ["Ticket médio", money(reservas ? Math.round(receita / reservas) : 0)], ["Pendentes agora", d.pendentes]]
+    .map(([k, v]) => '<div class="kpi"><div class="k">' + k + '</div><div class="v">' + esc(String(v)) + "</div></div>").join("");
+  // Barras por dia (preenche os dias sem venda com zero).
+  const mapa = Object.fromEntries(d.porDia.map(x => [x.dia, x]));
+  const dias = diasDoPeriodo(Math.min(d.dias, 90)).map(dia => ({ dia, v: Number((mapa[dia] || {})[dashMedida] || 0), x: mapa[dia] || {} }));
+  const max = Math.max(1, ...dias.map(x => x.v)), W = 700, H = 200, esq = 44, base = H - 22, larg = (W - esq) / dias.length;
+  const passo = max <= 5 ? 1 : Math.pow(10, Math.floor(Math.log10(max / 4))) * ([1, 2, 5].find(m => Math.pow(10, Math.floor(Math.log10(max / 4))) * m * 4 >= max) || 10);
+  let grade = "";
+  for (let y = 0; y <= max; y += passo) { const py = base - (y / max) * (base - 8); grade += '<line class="grade" x1="' + esq + '" x2="' + W + '" y1="' + py + '" y2="' + py + '"/><text class="eixo" x="' + (esq - 6) + '" y="' + (py + 3) + '" text-anchor="end">' + (dashMedida === "receita" ? (y >= 1000 ? (y / 1000) + "k" : y) : y) + "</text>"; }
+  const cada = Math.ceil(dias.length / 8);
+  const barras = dias.map((x, i) => {
+    const h = (x.v / max) * (base - 8), bx = esq + i * larg + Math.max(1, larg * 0.15), bw = Math.max(2, larg * 0.7);
+    const txt = dataBR(x.dia) + ": " + money(x.x.receita || 0) + " · " + Number(x.x.pessoas || 0) + " pessoas · " + Number(x.x.reservas || 0) + " reservas";
+    return '<rect x="' + (esq + i * larg) + '" y="0" width="' + larg + '" height="' + base + '" fill="transparent" data-dica="' + esc(txt) + '" data-dia="' + x.dia + '" style="cursor:pointer"/>' +
+      (h > 0 ? '<path class="bb" d="M' + bx + "," + base + "V" + (base - h + Math.min(4, h)) + "q0,-" + Math.min(4, h) + " " + Math.min(4, bw / 2) + ",-" + Math.min(4, h) + "H" + (bx + bw - Math.min(4, bw / 2)) + "q" + Math.min(4, bw / 2) + ",0 " + Math.min(4, bw / 2) + "," + Math.min(4, h) + "V" + base + 'Z" fill="var(--accent)" pointer-events="none"/>' : "") +
+      (i % cada === 0 ? '<text class="eixo" x="' + (esq + i * larg + larg / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + x.dia.slice(8, 10) + "/" + x.dia.slice(5, 7) + "</text>" : "");
+  }).join("");
+  $("#dTituloDia").textContent = dashMedida === "receita" ? "Vendas por dia (R$)" : "Pessoas por dia";
+  $("#dPorDia").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc($("#dTituloDia").textContent) + '">' + grade + barras + "</svg>" +
+    '<p style="font-size:11.5px;color:var(--muted);margin-top:6px">Passe o dedo/mouse nas barras para ver o dia; clique para abrir as reservas daquele dia.</p>';
+  const hbars = (lista, rotulo, valor, detalhe) => {
+    if (!lista.length) return '<p class="vazio">Sem vendas no período.</p>';
+    const mx = Math.max(1, ...lista.map(valor));
+    return lista.map(x => '<div class="hbar" data-dica="' + esc(detalhe(x)) + '"><span>' + esc(rotulo(x)) + '</span><span class="t"><i style="width:' + (valor(x) / mx * 100).toFixed(1) + '%"></i></span><span class="n">' + esc(dashMedida === "receita" ? money(valor(x)) : String(valor(x))) + "</span></div>").join("");
+  };
+  const val = x => Number(x[dashMedida] || 0);
+  const det = x => money(x.receita) + " · " + Number(x.pessoas) + " pessoas · " + Number(x.reservas) + " reservas";
+  $("#dPlanos").innerHTML = hbars(d.porPlano, x => x.nome, val, det);
+  $("#dOrigem").innerHTML = hbars(d.porOrigem, x => nomeOrigem(x.origem), val, det);
+  $("#dRanking").innerHTML = d.parceiros.length
+    ? "<thead><tr><th>#</th><th>Parceiro</th><th>Tipo</th><th>Pessoas (QR)</th><th>Faturamento (QR)</th><th>Vouchers</th><th>Comissão</th></tr></thead><tbody>" +
+      d.parceiros.map((p, i) => "<tr><td>" + (i + 1) + '</td><td><a href="#" data-abrir-parceiro="' + esc(p.nome) + '">' + esc(p.nome) + "</a></td><td>" + esc(p.tipo) + "</td><td>" + Number(p.pessoas) + "</td><td>" + money(p.receita) + "</td><td>" + Number(p.vouchers || 0) + " (" + money(p.vouchers_valor || 0) + ")</td><td>" + money(p.comissao) + "</td></tr>").join("") + "</tbody>"
+    : '<tbody><tr><td class="vazio">Nenhum parceiro trouxe venda no período.</td></tr></tbody>';
+}
+$$("#painel-dashboard [data-dias]").forEach(b => b.addEventListener("click", () => { dashDias = Number(b.dataset.dias); $$("#painel-dashboard [data-dias]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); carregarDashboard(); }));
+$$("#painel-dashboard [data-medida]").forEach(b => b.addEventListener("click", () => { dashMedida = b.dataset.medida; $$("#painel-dashboard [data-medida]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); desenharDashboard(); }));
+$("#dPorDia").addEventListener("click", e => { const r = e.target.closest("[data-dia]"); if (r) irParaReservas({ de: r.dataset.dia, ate: r.dataset.dia }); });
+$("#dRanking").addEventListener("click", e => { const a = e.target.closest("[data-abrir-parceiro]"); if (a) { e.preventDefault(); irParaParceiro(a.dataset.abrirParceiro); } });
+
+/* =================== 02/12/2026: BUSCA (digitada ou por voz) =================== */
+function abrirAba(nome) { const b = $('.abas button[data-aba="' + nome + '"]'); if (b) b.click(); }
+function irParaReservas({ de = "", ate = "", texto = "", status = "" } = {}) {
+  $("#fDe").value = de; $("#fAte").value = ate; $("#fStatus").value = status; filtroReserva = texto;
+  abrirAba("reservas");
+}
+function irParaParceiro(texto) { filtroParceiro = texto; abrirAba("parceiros"); }
+const semAcento = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const DIAS_SEMANA = ["domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"];
+function dataFalada(t) {
+  const hoje = new Date(Date.now() - 3 * 3600000), iso = d => d.toISOString().slice(0, 10), mais = n => new Date(hoje.getTime() + n * 86400000);
+  if (/\bdepois de amanha\b/.test(t)) return iso(mais(2));
+  if (/\bamanha\b/.test(t)) return iso(mais(1));
+  if (/\bontem\b/.test(t)) return iso(mais(-1));
+  if (/\bhoje\b/.test(t)) return iso(hoje);
+  for (let i = 0; i < 7; i++) if (new RegExp("\\b" + DIAS_SEMANA[i]).test(t)) { let n = (i - hoje.getUTCDay() + 7) % 7; return iso(mais(n)); }
+  const m = t.match(/\bdia (\d{1,2})(?:[ /de]+(\d{1,2}))?\b/) || t.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+  if (m) { let mes = m[2] ? Number(m[2]) : hoje.getUTCMonth() + 1, ano = hoje.getUTCFullYear(); const d = new Date(Date.UTC(ano, mes - 1, Number(m[1]))); if (d < mais(-180)) d.setUTCFullYear(ano + 1); return iso(d); }
+  return "";
+}
+const ABAS_FALADAS = [[/\b(crm|clientes)\b/, "clientes"], [/\b(dashboard|grafico|graficos|painel de vendas|vendas)\b/, "dashboard"], [/\b(agenda|hoje)\b/, "hoje"], [/\b(ajuste|ajustes|configurac)/, "config"], [/\b(aceite|aceites|termos)\b/, "aceites"], [/\b(origem|origens)\b/, "origem"], [/\bparceiros?\b/, "parceiros"], [/\breservas?\b/, "reservas"]];
+async function interpretar(frase) {
+  const t = semAcento(frase).replace(/[.,!?]/g, " ").replace(/\s+/g, " ").trim();
+  if (!t) return;
+  $("#buscaDica").textContent = "Entendi: “" + frase + "”";
+  const codigo = frase.toUpperCase().replace(/\s+/g, "").match(/TA-?[A-Z0-9]{4}/);
+  if (codigo) return irParaReservas({ texto: codigo[0].replace(/^TA-?/, "TA-") });
+  if (/\b(dashboard|grafico|graficos)\b/.test(t) || /^(vendas|faturamento)/.test(t)) {
+    const n = t.match(/\b(7|30|90|365)\b/) || (/\bano\b/.test(t) ? [0, 365] : /\bsemana\b/.test(t) ? [0, 7] : null);
+    if (n) { dashDias = Number(n[1]); $$("#painel-dashboard [data-dias]").forEach(x => x.setAttribute("aria-pressed", String(Number(x.dataset.dias) === dashDias))); }
+    return abrirAba("dashboard");
+  }
+  if (/\bpendentes?\b/.test(t) && /\bparceir/.test(t)) return $("#verPendentes").click();
+  if (/^(abrir |abre |ver |mostrar |mostra )?(crm|clientes)$/.test(t)) return abrirAba("clientes");
+  const cli = t.match(/^(?:abrir |abre |ver |mostrar |mostra |buscar |procurar |achar )?(?:o |a )?(?:cliente|clienta)\s+(.+)$/);
+  if (cli) return irParaCliente(cli[1]);
+  if (/\b(voltar a chamar|retornar|follow)/.test(t)) { crmEtapa = "voltar_a_chamar"; return abrirAba("clientes"); }
+  if (/\b(cliente|reserva|reservas|passeios?)\b/.test(t) || dataFalada(t)) {
+    const dia = dataFalada(t);
+    const status = /\bpendentes?\b/.test(t) ? "pendente" : /\bconfirmad/.test(t) ? "confirmada" : /\bcancelad/.test(t) ? "cancelada" : "";
+    const resto = t.replace(/\b(abrir|abre|mostrar|mostra|ver|buscar|busca|procurar|procura|achar|acha|as|os|a|o|de|do|da|dia|para|pra|reservas?|cliente|passeios?|hoje|amanha|depois|ontem|pendentes?|confirmadas?|canceladas?|domingo|segunda|terca|quarta|quinta|sexta|sabado|feira|\d+(\/\d+)?)\b/g, " ").trim();
+    return irParaReservas({ de: dia, ate: dia, texto: resto, status });
+  }
+  if (/\b(parceiro|parceira|restaurante|pousada|vendedor|barqueiro|estacionamento)\b/.test(t)) {
+    const nome = t.replace(/\b(abrir|abre|mostrar|mostra|ver|buscar|busca|procurar|procura|achar|acha|o|a|do|da|parceir[oa]s?|restaurante|pousada|vendedor|barqueiro|estacionamento)\b/g, " ").trim();
+    return irParaParceiro(nome);
+  }
+  if (/^(abrir|abre|ir para|vai para|mostrar|mostra|ver)\b/.test(t)) { const a = ABAS_FALADAS.find(([re]) => re.test(t)); if (a) return abrirAba(a[1]); }
+  // Sem comando: procura primeiro um parceiro com esse nome; se não houver, procura nas reservas (nome, telefone, e-mail).
+  if (!ultimosParceiros.length) { try { ultimosParceiros = (await api("/parceiros")).parceiros || []; } catch (e) {} }
+  if (ultimosParceiros.some(p => semAcento(p.nome).includes(t))) return irParaParceiro(t);
+  if (!crm) { try { crm = await api("/clientes"); } catch (e) {} }
+  if (crm && crm.clientes.some(c => semAcento(c.nome).includes(t))) return irParaCliente(t);
+  return irParaReservas({ texto: t });
+}
+
+/* =================== 02/12/2026: CRM — CLIENTES =================== */
+const NOME_ETAPA = { novo: "Novo contato", em_conversa: "Em conversa", fechou: "Fechou (passeio marcado)", pos_venda: "Pós-venda", voltar_a_chamar: "Voltar a chamar", perdido: "Perdido" };
+let crm = null, crmEtapa = "", crmAberto = "", filtroCliente = "";
+async function carregarClientes() {
+  try { crm = await api("/clientes"); } catch (e) { return aviso("Erro nos clientes: " + e.message, true); }
+  if (filtroCliente) { $("#cBusca").value = filtroCliente; filtroCliente = ""; }
+  desenharClientes();
+}
+function desenharClientes() {
+  if (!crm) return;
+  const cont = {}; crm.clientes.forEach(c => { cont[c.etapa] = (cont[c.etapa] || 0) + 1; });
+  $("#cFunil").innerHTML = '<button type="button" data-etapa="" aria-pressed="' + (crmEtapa === "") + '"><b>' + crm.clientes.length + "</b><span>Todos</span></button>" +
+    crm.etapas.map(e => '<button type="button" data-etapa="' + e + '" aria-pressed="' + (crmEtapa === e) + '"><b>' + (cont[e] || 0) + "</b><span>" + NOME_ETAPA[e] + "</span></button>").join("");
+  const q = semAcento($("#cBusca").value).trim(), dig = q.replace(/\D/g, "");
+  let lista = crm.clientes.filter(c => (!crmEtapa || c.etapa === crmEtapa) &&
+    (!q || semAcento([c.nome, c.email, c.instagram].join(" ")).includes(q) || (dig.length >= 4 && String(c.telefone).replace(/\D/g, "").includes(dig))));
+  const ord = $("#cOrdem").value;
+  if (ord === "gasto") lista.sort((a, b) => b.gasto - a.gasto);
+  if (ord === "passeios") lista.sort((a, b) => b.passeios - a.passeios);
+  if (ord === "proximo") lista = lista.filter(c => c.proximo).sort((a, b) => a.proximo.localeCompare(b.proximo));
+  $("#cTotal").textContent = lista.length + " cliente(s) · " + money(lista.reduce((a, c) => a + c.gasto, 0)) + " em passeios";
+  const t = $("#tabelaClientes");
+  if (!lista.length) { t.innerHTML = '<tbody><tr><td class="vazio">Nenhum cliente encontrado.</td></tr></tbody>'; return; }
+  t.innerHTML = "<thead><tr><th>Cliente</th><th>Contato</th><th>Etapa</th><th>Passeios</th><th>Gasto</th><th>Último</th><th>Próximo</th><th>Origem</th></tr></thead><tbody>" +
+    lista.slice(0, 300).map(c => {
+      const ab = c.chave === crmAberto;
+      return '<tr class="cli-linha" data-cliente="' + esc(c.chave) + '"><td><b>' + esc(c.nome) + "</b>" + (c.recorrente ? ' <span class="etq fechou">recorrente</span>' : "") + (c.nota ? ' <span title="tem nota">📝</span>' : "") +
+        "</td><td>" + esc(c.telefone || "—") + (c.instagram ? '<br><span style="color:var(--gold)">@' + esc(c.instagram) + "</span>" : "") +
+        '</td><td><span class="etq ' + c.etapa + '">' + esc(NOME_ETAPA[c.etapa] || c.etapa) + "</span></td><td>" + c.passeios + " (" + c.pessoas + " pax)</td><td>" + money(c.gasto) +
+        "</td><td>" + (c.ultima ? dataBR(c.ultima) : "—") + "</td><td>" + (c.proximo ? "<b>" + dataBR(c.proximo) + "</b>" : "—") + "</td><td>" + esc(nomeOrigem(c.origem || "outro")) + "</td></tr>" +
+        (ab ? detalheCliente(c) : "");
+    }).join("") + "</tbody>";
+}
+function detalheCliente(c) {
+  const fone = String(c.telefone || "").replace(/\D/g, ""), wa = fone.length >= 10 ? "https://wa.me/" + (fone.length <= 11 ? "55" : "") + fone : "";
+  return '<tr class="cli-det"><td colspan="8"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">' +
+    "<div><b>Histórico</b><table style=\"margin-top:6px\"><tbody>" + c.reservas.map(r => "<tr><td>" + dataBR(r.data) + " " + hLabel(r.hora) + "</td><td>" + esc(r.codigo) + "</td><td>" + esc(nomePlano(r.plano)) + "</td><td>" + Number(r.pax) + " pax</td><td>" + money(r.total) + '</td><td><span class="pill ' + esc(r.status) + '">' + rotStatus(r.status) + "</span></td></tr>").join("") + "</tbody></table></div>" +
+    '<div><label style="font-size:12.5px">Etapa<br><select data-cli-etapa>' + crm.etapas.map(e => '<option value="' + e + '"' + (e === c.etapa ? " selected" : "") + ">" + NOME_ETAPA[e] + "</option>").join("") + "</select></label>" +
+    (c.etapaManual ? "" : ' <span style="font-size:11px;color:var(--muted)">(automática)</span>') +
+    '<p style="margin:10px 0 4px;font-size:12.5px">Nota da equipe' + (c.notaEm ? " · " + esc(dataBR(c.notaEm.slice(0, 10))) : "") + '</p><textarea data-cli-nota maxlength="2000" placeholder="Ex.: prefere o Boat, vem com crianças, pediu desconto em março…">' + esc(c.nota) + "</textarea>" +
+    '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn primary sm" data-cli-salvar="' + esc(c.chave) + '">Salvar</button>' +
+    (wa ? '<a class="btn sm" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") +
+    (c.email ? '<a class="btn sm" href="mailto:' + esc(c.email) + '">E-mail</a>' : "") +
+    '<button class="btn sm" data-cli-reservas="' + esc(c.nome) + '">Ver reservas</button></div></div></div></td></tr>';
+}
+$("#cFunil").addEventListener("click", e => { const b = e.target.closest("[data-etapa]"); if (b) { crmEtapa = b.dataset.etapa; desenharClientes(); } });
+$("#cBusca").addEventListener("input", desenharClientes);
+$("#cOrdem").addEventListener("change", desenharClientes);
+$("#tabelaClientes").addEventListener("click", async e => {
+  const salvar = e.target.closest("[data-cli-salvar]");
+  if (salvar) {
+    const det = salvar.closest(".cli-det"), chave = salvar.dataset.cliSalvar;
+    const etapa = det.querySelector("[data-cli-etapa]").value, nota = det.querySelector("[data-cli-nota]").value;
+    try { await api("/clientes/" + encodeURIComponent(chave), { method: "PATCH", body: JSON.stringify({ etapa, nota }) }); }
+    catch (err) { return aviso("Não salvou: " + err.message, true); }
+    const c = crm.clientes.find(x => x.chave === chave); if (c) { c.etapa = etapa; c.nota = nota; c.etapaManual = true; c.notaEm = new Date().toISOString(); }
+    aviso("Cliente atualizado."); return desenharClientes();
+  }
+  const rv = e.target.closest("[data-cli-reservas]");
+  if (rv) return irParaReservas({ texto: rv.dataset.cliReservas });
+  if (e.target.closest(".cli-det")) return;
+  const linha = e.target.closest("[data-cliente]");
+  if (linha) { crmAberto = crmAberto === linha.dataset.cliente ? "" : linha.dataset.cliente; desenharClientes(); }
+});
+function irParaCliente(texto) { filtroCliente = texto; abrirAba("clientes"); }
+$("#buscaGeral").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); interpretar(e.target.value); } });
+
+// Voz: reconhecimento do próprio navegador (Chrome, Edge, Safari) em português. Sem gravação guardada pelo site.
+const Reconhecedor = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!Reconhecedor) { $("#botaoMic").hidden = true; $("#buscaDica").textContent = "Busca por voz não disponível neste navegador (use o Chrome ou o Safari). A busca digitada funciona: aperte Enter."; }
+else {
+  let rec = null;
+  $("#botaoMic").addEventListener("click", () => {
+    if (rec) { rec.stop(); return; }
+    rec = new Reconhecedor(); rec.lang = "pt-BR"; rec.interimResults = true; rec.maxAlternatives = 1;
+    $("#botaoMic").classList.add("ouvindo"); $("#buscaDica").textContent = "Ouvindo… fale agora.";
+    rec.onresult = e => { const r = e.results[e.results.length - 1]; $("#buscaGeral").value = r[0].transcript; if (r.isFinal) interpretar(r[0].transcript); };
+    rec.onerror = e => { $("#buscaDica").textContent = e.error === "not-allowed" ? "O navegador bloqueou o microfone. Libere no cadeado da barra de endereço." : "Não entendi. Tente de novo."; };
+    rec.onend = () => { rec = null; $("#botaoMic").classList.remove("ouvindo"); };
+    rec.start();
+  });
+}
+
+/* =================== 02/12/2026: LAYOUT COM MENU LATERAL =================== */
+const TITULOS = {
+  dashboard: ["Dashboard", "Visão geral das vendas da Trindade Adventure"],
+  entrada: ["Entrada", "Pedidos novos esperando confirmação"],
+  hoje: ["Agenda de passeios", "Hoje e os próximos 7 dias, com a ocupação de cada saída"],
+  reservas: ["Lista de passeios", "Todas as reservas, com filtros"],
+  clientes: ["Clientes", "Quem já reservou, histórico e acompanhamento"],
+  parceiros: ["Parceiros", "Pousadas, restaurantes e negócios parceiros"],
+  pessoas: ["Vendedores, barqueiros e guias", "Comissões, barcos e QR de indicação"],
+  custos: ["Custos da operação", "Lançamentos de custos e repasses automáticos"],
+  relatorio: ["Relatório", "Receita, custos e resultado do período"],
+  origem: ["Origem", "De onde vêm as visitas e as reservas"],
+  aceites: ["Aceites", "Registro dos termos aceitos pelos clientes"],
+  config: ["Ajustes", "Preços, vagas, horários e segurança"]
+};
+let modoParceiros = "negocios";
+$$(".lateral .abas button").forEach(b => b.addEventListener("click", () => {
+  const chave = b.dataset.grupo === "pessoas" ? "pessoas" : b.dataset.aba;
+  const t = TITULOS[chave] || [b.textContent, ""];
+  $("#tituloSecao").textContent = t[0]; $("#subSecao").textContent = t[1];
+  $("#app").classList.remove("menu-aberto");
+  if (b.dataset.aba === "entrada") carregarEntrada();
+  if (b.dataset.aba === "custos") carregarCustos();
+  if (b.dataset.aba === "relatorio") carregarRelatorio();
+  window.scrollTo(0, 0);
+}, true)); // captura: roda antes do clique que troca o painel, para o modo dos parceiros já valer
+$$('.lateral .abas button[data-aba="parceiros"]').forEach(b => b.addEventListener("click", () => {
+  const novo = b.dataset.grupo === "pessoas" ? "pessoas" : "negocios";
+  if (novo !== modoParceiros) { modoParceiros = novo; abaParceiro = novo === "pessoas" ? ABA_PESSOAS : null; filtroParceiro = ""; }
+}, true));
+$("#abrirMenu").addEventListener("click", () => $("#app").classList.add("menu-aberto"));
+$("#fundoLateral").addEventListener("click", () => $("#app").classList.remove("menu-aberto"));
+// "Ver e aprovar" (pendentes) abre sempre a lista de parceiros com a aba dos pendentes.
+$("#verPendentes").addEventListener("click", () => { modoParceiros = "negocios"; }, true);
+
+/* ---------- período (botões tipo Rio Injection) ---------- */
+const hojeISO = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+function faixaDoPeriodo(tipo) {
+  const h = hojeISO(), [a, m] = h.split("-").map(Number), p2 = n => String(n).padStart(2, "0");
+  const fimMes = (ano, mes) => new Date(Date.UTC(ano, mes, 0)).toISOString().slice(0, 10);
+  if (tipo === "semana") { const d = new Date(h + "T12:00:00Z"), dow = (d.getUTCDay() + 6) % 7; return [new Date(d - dow * 86400000).toISOString().slice(0, 10), h]; }
+  if (tipo === "mes") return [a + "-" + p2(m) + "-01", fimMes(a, m)];
+  if (tipo === "anterior") { const ma = m === 1 ? 12 : m - 1, aa = m === 1 ? a - 1 : a; return [aa + "-" + p2(ma) + "-01", fimMes(aa, ma)]; }
+  if (tipo === "ano") return [a + "-01-01", a + "-12-31"];
+  return [h, h];
+}
+const periodos = { custos: { tipo: "mes", de: "", ate: "" }, relatorio: { tipo: "mes", de: "", ate: "" } };
+function desenharPeriodo(nome, aoMudar) {
+  const caixa = $('[data-periodo="' + nome + '"]'), p = periodos[nome];
+  if (p.tipo !== "pers") [p.de, p.ate] = faixaDoPeriodo(p.tipo);
+  caixa.innerHTML = [["hoje", "Hoje"], ["semana", "Esta semana"], ["mes", "Este mês"], ["anterior", "Mês anterior"], ["ano", "Este ano"], ["pers", "Personalizado"]]
+    .map(([k, t]) => '<button type="button" data-p="' + k + '" aria-pressed="' + (p.tipo === k) + '">' + t + "</button>").join("") +
+    (p.tipo === "pers" ? '<input type="date" data-pde value="' + p.de + '"><input type="date" data-pate value="' + p.ate + '">' : "") +
+    '<span class="faixa">' + dataBR(p.de) + " até " + dataBR(p.ate) + "</span>";
+  caixa.onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return; p.tipo = b.dataset.p; desenharPeriodo(nome, aoMudar); aoMudar(); };
+  caixa.onchange = e => { if (e.target.matches("[data-pde]")) p.de = e.target.value; if (e.target.matches("[data-pate]")) p.ate = e.target.value; desenharPeriodo(nome, aoMudar); aoMudar(); };
+}
+
+/* =================== ENTRADA: pedidos novos =================== */
+async function carregarEntrada(silencioso) {
+  let d; try { d = await api("/reservas?status=pendente&limite=200"); } catch (e) { if (!silencioso) aviso("Erro: " + e.message, true); return; }
+  const lista = d.reservas.filter(r => r.status === "pendente").sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
+  const c = $("#contEntrada"); c.textContent = lista.length; c.hidden = !lista.length;
+  if (silencioso) return;
+  const hoje = hojeISO(), deHoje = lista.filter(r => String(r.criado_em).slice(0, 10) === hoje).length;
+  $("#eKpis").innerHTML = [["Esperando confirmação", lista.length], ["Chegaram hoje", deHoje], ["Pessoas", lista.reduce((a, r) => a + Number(r.pax), 0)], ["Valor em aberto", money(lista.reduce((a, r) => a + Number(r.total || 0), 0))]]
+    .map(([k, v]) => '<div class="kpi"><div class="k">' + k + '</div><div class="v">' + esc(String(v)) + "</div></div>").join("");
+  const agora = Date.now(), ha = iso => { const m = Math.round((agora - Date.parse(iso)) / 60000); return m < 60 ? "há " + m + " min" : m < 1440 ? "há " + Math.round(m / 60) + " h" : "há " + Math.round(m / 1440) + " dias"; };
+  $("#entradaLista").innerHTML = lista.length ? lista.map(r => {
+    const fone = String(r.telefone || "").replace(/\D/g, ""), wa = fone.length >= 10 ? "https://wa.me/" + (fone.length <= 11 ? "55" : "") + fone : "";
+    return '<div class="entrada-item"><div><span class="quando">' + esc(r.codigo) + " · chegou " + ha(r.criado_em) + (r.expira_em ? " · vence " + esc(new Date(r.expira_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })) : "") + "</span><br><b>" + esc(r.nome) + '</b><div class="meta">' +
+      esc(nomePlano(r.plano)) + " · " + dataBR(r.data) + " às " + hLabel(r.hora) + " · " + textoPax(r) + " · " + money(r.total) + (r.obs ? "<br>obs: " + esc(r.obs) : "") + "</div></div>" +
+      '<div class="acoes">' + (wa ? '<a class="btn sm" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") +
+      '<button class="btn sm primary" data-entrada="confirmada" data-id="' + r.id + '">Confirmar</button><button class="btn sm danger" data-entrada="cancelada" data-id="' + r.id + '">Recusar</button></div></div>';
+  }).join("") : '<p class="vazio">Nenhum pedido esperando. 🎉</p>';
+}
+$("#entradaLista").addEventListener("click", async e => {
+  const b = e.target.closest("[data-entrada]"); if (!b) return;
+  if (b.dataset.entrada === "cancelada" && !confirm("Recusar este pedido? A vaga é liberada.")) return;
+  try { await api("/reservas/" + b.dataset.id, { method: "PATCH", body: JSON.stringify({ status: b.dataset.entrada }) }); aviso(b.dataset.entrada === "confirmada" ? "Reserva confirmada." : "Pedido recusado."); }
+  catch (err) { aviso("Falhou: " + err.message, true); }
+  carregarEntrada();
+});
+
+/* =================== CUSTOS DA OPERAÇÃO =================== */
+let categoriasCusto = null;
+async function carregarCustos() {
+  desenharPeriodo("custos", carregarCustos);
+  const p = periodos.custos;
+  let d; try { d = await api("/custos?de=" + p.de + "&ate=" + p.ate); } catch (e) { return aviso("Erro: " + e.message, true); }
+  if (!categoriasCusto) {
+    categoriasCusto = d.categorias;
+    $("#cGrupo").innerHTML = Object.keys(categoriasCusto).map(g => "<option>" + esc(g) + "</option>").join("");
+    const enche = () => { $("#cCategoria").innerHTML = categoriasCusto[$("#cGrupo").value].map(c => "<option>" + esc(c) + "</option>").join(""); };
+    $("#cGrupo").addEventListener("change", enche); enche();
+    $("#formCusto").data.value = hojeISO();
+  }
+  const soma = f => d.custos.filter(f).reduce((a, c) => a + c.valor, 0);
+  $("#cKpis").innerHTML = [["Total no período", money(soma(() => true))], ["Equipe", money(soma(c => c.grupo === "Equipe"))], ["Repasses e comissões", money(soma(c => c.grupo === "Repasses e comissões"))], ["Fixos e marketing", money(soma(c => c.grupo === "Fixos e marketing"))]]
+    .map(([k, v]) => '<div class="kpi"><div class="k">' + k + '</div><div class="v">' + v + "</div></div>").join("");
+  $("#tabelaCustos").innerHTML = d.custos.length
+    ? "<thead><tr><th>Data</th><th>Grupo</th><th>Categoria</th><th>Descrição</th><th>Valor</th><th></th></tr></thead><tbody>" + d.custos.map(c =>
+      "<tr><td>" + dataBR(c.data) + "</td><td>" + esc(c.grupo) + "</td><td>" + esc(c.categoria) + "</td><td>" + esc(c.descricao || "—") + "</td><td>" + money(c.valor) + "</td><td>" +
+      (c.auto ? '<span class="etq">automático</span>' : '<button class="btn sm danger" data-remover-custo="' + c.id + '">excluir</button>') + "</td></tr>").join("") + "</tbody>"
+    : '<tbody><tr><td class="vazio">Nenhum custo no período.</td></tr></tbody>';
+}
+$("#formCusto").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, corpo = { data: f.data.value, grupo: f.grupo.value, categoria: f.categoria.value, descricao: f.descricao.value, valor: f.valor.value };
+  try { await api("/custos", { method: "POST", body: JSON.stringify(corpo) }); } catch (err) { return aviso("Não lançou: " + err.message, true); }
+  f.descricao.value = ""; f.valor.value = ""; aviso("Custo lançado."); carregarCustos();
+});
+$("#tabelaCustos").addEventListener("click", async e => {
+  const b = e.target.closest("[data-remover-custo]"); if (!b || !confirm("Excluir este custo?")) return;
+  try { await api("/custos/" + b.dataset.removerCusto, { method: "DELETE" }); } catch (err) { return aviso("Falhou: " + err.message, true); }
+  carregarCustos();
+});
+
+/* =================== RELATÓRIO =================== */
+let relatorio = null;
+async function carregarRelatorio() {
+  desenharPeriodo("relatorio", carregarRelatorio);
+  const p = periodos.relatorio;
+  try { relatorio = await api("/relatorio?de=" + p.de + "&ate=" + p.ate); } catch (e) { return aviso("Erro: " + e.message, true); }
+  const r = relatorio, margem = r.receita ? Math.round(r.resultado / r.receita * 100) : 0;
+  $("#rKpis").innerHTML = [["Receita", money(r.receita), ""], ["Custos", money(r.custos), ""], ["Resultado", money(r.resultado), r.resultado >= 0 ? "resultado-pos" : "resultado-neg"], ["Margem", margem + "%", ""], ["Pessoas", r.pessoas, ""], ["Ticket médio", money(r.reservas ? Math.round(r.receita / r.reservas) : 0), ""]]
+    .map(([k, v, cl]) => '<div class="kpi"><div class="k">' + k + '</div><div class="v ' + cl + '">' + esc(String(v)) + "</div></div>").join("");
+  // barras por dia do passeio
+  const mapa = Object.fromEntries(r.porDia.map(x => [x.data, x]));
+  const dias = []; for (let d = new Date(p.de + "T12:00:00Z"); d.toISOString().slice(0, 10) <= p.ate && dias.length < 370; d = new Date(d.getTime() + 86400000)) dias.push(d.toISOString().slice(0, 10));
+  const max = Math.max(1, ...dias.map(d => Number((mapa[d] || {}).receita || 0))), W = 700, H = 180, base = H - 20, lw = W / Math.max(1, dias.length), cada = Math.ceil(dias.length / 10);
+  $("#rPorDia").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Receita por dia"><line class="grade" x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '"/>' + dias.map((d, i) => {
+    const v = Number((mapa[d] || {}).receita || 0), h = v / max * (base - 8);
+    return '<rect x="' + (i * lw) + '" y="0" width="' + lw + '" height="' + base + '" fill="transparent" data-dica="' + esc(dataBR(d) + ": " + money(v) + " · " + Number((mapa[d] || {}).pessoas || 0) + " pessoas") + '"/>' +
+      (h ? '<rect x="' + (i * lw + lw * .15) + '" y="' + (base - h) + '" width="' + Math.max(1.5, lw * .7) + '" height="' + h + '" rx="2" fill="var(--accent)" pointer-events="none"/>' : "") +
+      (i % cada === 0 ? '<text class="eixo" x="' + (i * lw + lw / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + d.slice(8, 10) + "/" + d.slice(5, 7) + "</text>" : "");
+  }).join("") + "</svg>";
+  $("#rPlanos").innerHTML = "<thead><tr><th>Passeio</th><th>Reservas</th><th>Pessoas</th><th>Receita</th></tr></thead><tbody>" +
+    (r.porPlano.length ? r.porPlano.map(x => "<tr><td>" + esc(x.nome) + "</td><td>" + x.reservas + "</td><td>" + x.pessoas + "</td><td>" + money(x.receita) + "</td></tr>").join("") : '<tr><td class="vazio" colspan="4">Sem passeios no período.</td></tr>') + "</tbody>";
+  $("#rCustos").innerHTML = "<thead><tr><th>Grupo</th><th>Categoria</th><th>Valor</th></tr></thead><tbody>" +
+    (r.custosPorCategoria.length ? r.custosPorCategoria.map(x => "<tr><td>" + esc(x.grupo) + "</td><td>" + esc(x.categoria) + "</td><td>" + money(x.valor) + "</td></tr>").join("") : '<tr><td class="vazio" colspan="3">Sem custos no período.</td></tr>') + "</tbody>";
+  $("#rStatus").innerHTML = r.status.length ? r.status.map(s => '<span class="pill ' + esc(s.status) + '" style="margin:0 6px 6px 0">' + rotStatus(s.status) + ": " + s.n + "</span>").join("") : '<p class="vazio">Nenhuma reserva no período.</p>';
+}
+$("#rImprimir").addEventListener("click", () => window.print());
+$("#rCsv").addEventListener("click", () => {
+  if (!relatorio) return;
+  const r = relatorio, q = v => '"' + String(v).replace(/"/g, '""') + '"', n = v => String(Number(v).toFixed(2)).replace(".", ",");
+  const linhas = [["Relatório Trindade Adventure", dataBR(r.de) + " a " + dataBR(r.ate)], [], ["Receita", n(r.receita)], ["Custos", n(r.custos)], ["Resultado", n(r.resultado)], ["Pessoas", r.pessoas], ["Reservas", r.reservas], [],
+    ["Passeio", "Reservas", "Pessoas", "Receita"], ...r.porPlano.map(x => [x.nome, x.reservas, x.pessoas, n(x.receita)]), [], ["Grupo de custo", "Categoria", "Valor"], ...r.custosPorCategoria.map(x => [x.grupo, x.categoria, n(x.valor)]),
+    [], ["Dia", "Receita", "Pessoas"], ...r.porDia.map(x => [dataBR(x.data), n(x.receita), x.pessoas])];
+  const csv = "﻿" + linhas.map(l => l.map(q).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "relatorio-trindade-" + r.de + "-a-" + r.ate + ".csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+// Abre no Dashboard (como a Rio Injection) e já mostra quantos pedidos esperam na Entrada.
+carregarEntrada(true);
+$('.lateral .abas button[data-aba="dashboard"]').click();
 </script>
 </body>
 </html>

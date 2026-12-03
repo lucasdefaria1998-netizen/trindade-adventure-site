@@ -4,15 +4,15 @@
     "sha256": "5e312c9b7fe8c5ed0618658b2d2cb42fefb5e34ab167deb6d555a500a299015e"
   },
   "app.min.js": {
-    "v": "20261126-roteiro",
-    "sha256": "73059650beb0ec11066bbca2a45688b3c239b60ee9bdbe1dc93d2b207c347617"
+    "v": "20261202-comodidades",
+    "sha256": "26bc9edb7af298642c95f9f95d0a7b41e0927df2bf43ea061aa5ae07ecfcb3a1"
   },
   "motion.js": {
     "v": "20261116-p13",
     "sha256": "862dc5ef0a70868fe06aba00e840dc3e9aafb1230dfec745fab7c51a7386955d"
   },
   "estilo.min.css": {
-    "v": "20261126-expedicao2",
-    "sha256": "77e930afbd8371642213b6872df76cf801e22a791548a3056bf47ff90df9d257"
+    "v": "20261202-comodidades",
+    "sha256": "ee4536aa600bec46ae4601a823868c47bb4f6978491251c35c571de558014bff"
   }
 }

@@ -1318,3 +1318,7 @@ html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-coluna
 .voucher-convite{margin-top:16px}
 .voucher-convite .card-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .voucher-convite .card-acoes .btn{flex:1 1 13rem;white-space:normal}
+
+/* 02/12/2026: comodidades do restaurante na vitrine */
+.parceira-comodidades{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;padding:0}
+.parceira-comodidades li{font-size:.82rem;font-weight:600;padding:3px 9px;border-radius:999px;background:#e2ede5;color:#0a3d22}

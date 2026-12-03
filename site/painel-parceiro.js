@@ -26,6 +26,7 @@
         if (!j || !j.ok) return erro((j && j.erro) || "Não foi possível abrir o painel.");
         dados = j;
         var p = j.parceiro;
+        desenharGrafico(j); mostrarComodidades(p); $("pBusca").hidden = !Rec;
         $("pTitulo").textContent = p.nome;
         var vend = p.tipo === "Vendedor" || p.tipo === "Barqueiro";
         $("pSub").textContent = (vend ? p.tipo : p.tipo + " · parceiro") + " Trindade Adventure" + (p.status === "ativo" ? " · aprovado" : p.status === "recusado" ? " · desativado" : "");
@@ -72,6 +73,74 @@
     if (b.dataset.imprimir === "voucher") imprimir(p.nome + " aceita o voucher da Trindade Adventure", "Leia o QR no dia do passeio para usar o seu voucher", location.origin + "/v/" + p.codigo);
     else imprimir("Conheça os passeios da Trindade Adventure", "Indicação de " + p.nome, location.origin + "/p/" + p.codigo);
   });
+
+  /* ---------- 02/12/2026: gráfico dos últimos 30 dias, comodidades e voz ---------- */
+  function desenharGrafico(j) {
+    var vend = j.comissoes && (j.parceiro.tipo === "Vendedor" || j.parceiro.tipo === "Barqueiro");
+    var itens = vend ? j.comissoes.lista.filter(function (c) { return c.situacao === "a_receber" || c.situacao === "paga"; }).map(function (c) { return { dia: c.data, n: c.pessoas, v: c.valor }; })
+      : j.vouchers.map(function (v) { return { dia: String(v.criado_em || v.data_passeio).slice(0, 10), n: Number(v.pessoas), v: Number(v.valor) }; });
+    var por = {}; itens.forEach(function (x) { por[x.dia] = por[x.dia] || { n: 0, v: 0 }; por[x.dia].n += x.n; por[x.dia].v += x.v; });
+    var hoje = new Date(Date.now() - 3 * 3600000), dias = [];
+    for (var i = 29; i >= 0; i--) { var d = new Date(hoje - i * 86400000).toISOString().slice(0, 10); dias.push({ dia: d, n: (por[d] || {}).n || 0, v: (por[d] || {}).v || 0 }); }
+    var max = Math.max.apply(null, [1].concat(dias.map(function (x) { return x.n; }))), W = 600, H = 150, base = H - 20, lw = W / 30;
+    var svg = dias.map(function (x, i) {
+      var h = x.n / max * (base - 6), bx = i * lw + lw * 0.15, bw = lw * 0.7;
+      return '<g class="g-dia" data-dia="' + x.dia + '" data-txt="' + esc(dataBR(x.dia) + ": " + x.n + " pessoas · " + real(x.v)) + '"><rect x="' + (i * lw) + '" y="0" width="' + lw + '" height="' + base + '" fill="transparent"/>' +
+        (h > 0 ? '<rect class="g-barra" x="' + bx + '" y="' + (base - h) + '" width="' + bw + '" height="' + h + '" rx="3"/>' : "") +
+        (i % 5 === 0 ? '<text x="' + (i * lw + lw / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + x.dia.slice(8, 10) + "/" + x.dia.slice(5, 7) + "</text>" : "") + "</g>";
+    }).join("");
+    var total = dias.reduce(function (a, x) { return a + x.n; }, 0);
+    $("pGraficoTitulo").textContent = "Últimos 30 dias";
+    $("pGraficoDica").textContent = total + (vend ? " pessoas fecharam pelo seu QR." : " pessoas usaram o voucher aqui.") + " Toque numa barra para ver o dia.";
+    $("pGraficoSvg").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc($("pGraficoTitulo").textContent) + '"><line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" class="g-base"/>' + svg + "</svg>";
+    $("pGrafico").hidden = false;
+  }
+  document.addEventListener("click", function (e) {
+    var g = e.target.closest && e.target.closest(".g-dia");
+    if (!g) return;
+    document.querySelectorAll(".g-dia.ativo").forEach(function (x) { x.classList.remove("ativo"); });
+    g.classList.add("ativo"); $("pGraficoDica").textContent = g.dataset.txt;
+  });
+  function mostrarComodidades(p) {
+    var ok = p.tipo === "Restaurante";
+    $("pComodidades").hidden = !ok;
+    if (!ok) return;
+    [].forEach.call($("pComForm").querySelectorAll("input"), function (c) { c.checked = (p.comodidades || []).indexOf(c.value) >= 0; });
+  }
+  $("pComForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var lista = [].map.call($("pComForm").querySelectorAll("input:checked"), function (c) { return c.value; });
+    $("pComMsg").textContent = "Salvando…";
+    fetch("/api/parceiro/comodidades", { method: "POST", headers: { "content-type": "application/json", "x-parceiro-token": token }, body: JSON.stringify({ comodidades: lista }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { $("pComMsg").textContent = j && j.ok ? "Salvo ✓" : (j && j.erro) || "Não salvou. Tente de novo."; })
+      .catch(function () { $("pComMsg").textContent = "Sem conexão. Tente de novo."; });
+  });
+  var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function comandoFalado(frase) {
+    var t = frase.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    $("pMicDica").textContent = "Entendi: “" + frase + "”";
+    var irPara = function (id) { var el = $(id); if (el && !el.hidden) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    if (/imprim/.test(t)) { var b = document.querySelector(/voucher|balcao/.test(t) && !$("caixaVoucher").hidden ? '[data-imprimir="voucher"]' : '[data-imprimir="indicacao"]'); if (b) b.click(); return; }
+    if (/\bqr\b|qrcode|codigo/.test(t)) return irPara("pQrs");
+    if (/atualiz|recarreg/.test(t)) return carregar();
+    if (/restaurante|tenho|ofere|areia|musica|banheiro|cadeira|estacion/.test(t)) return irPara("pComodidades");
+    if (/grafico|semana|mes|dias/.test(t)) return irPara("pGrafico");
+    if (/venda|voucher|comiss|receb|dinheiro|ganh/.test(t)) return irPara("pLista");
+    $("pMicDica").textContent = "Não entendi “" + frase + "”. Tente: “minhas vendas”, “imprimir QR”, “atualizar”.";
+  }
+  if (Rec) {
+    var ouvindo = null;
+    $("pMic").addEventListener("click", function () {
+      if (ouvindo) { ouvindo.stop(); return; }
+      ouvindo = new Rec(); ouvindo.lang = "pt-BR"; ouvindo.interimResults = false;
+      $("pMic").classList.add("ouvindo"); $("pMicDica").textContent = "Ouvindo… fale agora.";
+      ouvindo.onresult = function (e) { comandoFalado(e.results[0][0].transcript); };
+      ouvindo.onerror = function (e) { $("pMicDica").textContent = e.error === "not-allowed" ? "O navegador bloqueou o microfone. Libere no cadeado da barra de endereço." : "Não entendi. Tente de novo."; };
+      ouvindo.onend = function () { ouvindo = null; $("pMic").classList.remove("ouvindo"); };
+      ouvindo.start();
+    });
+  }
   $("pAtualizar").addEventListener("click", carregar);
   carregar();
 })();

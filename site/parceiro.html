@@ -7,8 +7,8 @@
 <meta name="description" content="Cadastro de empresas parceiras da Trindade Adventure.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/estilo.min.css?v=20261127-convite">
-<link rel="stylesheet" href="/parceiro.css?v=20261126-parabens">
+<link rel="stylesheet" href="/estilo.min.css?v=20261202-comodidades">
+<link rel="stylesheet" href="/parceiro.css?v=20261202-crm">
 </head>
 <body class="parceiro-body">
 <main class="parceiro-pagina">
@@ -108,6 +108,14 @@
         <option>Banana boat, sofá e stand-up</option>
       </select>
     </label>
+    <fieldset class="comodidades" data-so-restaurante hidden>
+      <legend>O que o restaurante oferece? <span class="opcional">marque o que tem</span></legend>
+      <label><input type="checkbox" name="comodidades" value="pe_na_areia"> Pé na areia</label>
+      <label><input type="checkbox" name="comodidades" value="cadeira_guarda_sol"> Cadeira e guarda-sol</label>
+      <label><input type="checkbox" name="comodidades" value="musica_ao_vivo"> Música ao vivo</label>
+      <label><input type="checkbox" name="comodidades" value="banheiro"> Banheiro</label>
+      <label><input type="checkbox" name="comodidades" value="estacionamento"> Estacionamento</label>
+    </fieldset>
     <label data-so-negocio>Nome do responsável
       <input name="responsavel" type="text" maxlength="80" autocomplete="name" required>
     </label>
@@ -177,6 +185,6 @@
   </section>
 </main>
 <script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
-<script src="/parceiro.js?v=20261127-folheto-pessoa" defer></script>
+<script src="/parceiro.js?v=20261202-comodidades" defer></script>
 </body>
 </html>

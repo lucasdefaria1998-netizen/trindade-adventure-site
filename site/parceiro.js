@@ -12,6 +12,14 @@
   var termoVersao = "";
   var modo = "negocio"; // "negocio" (restaurante, pousada, estacionamento), "vendedor" ou "barqueiro" (pessoas físicas que indicam os passeios)
   var ABAS = ["negocio", "vendedor", "barqueiro", "guia"];
+  // 02/12/2026: o restaurante marca com checks o que oferece (só aparece com a categoria Restaurante).
+  function mostrarComodidades() {
+    var f = document.querySelector("form"), bloco = document.querySelector("[data-so-restaurante]");
+    if (!f || !bloco || !f.elements.tipo) return;
+    var neg = !f.elements.tipo.closest("[hidden]");
+    bloco.hidden = !(neg && f.elements.tipo.value === "Restaurante");
+  }
+  document.addEventListener("change", function (e) { if (e.target && e.target.name === "tipo") mostrarComodidades(); });
   var PESSOA = { vendedor: "Vendedor", barqueiro: "Barqueiro", guia: "Guia" }; // tipo gravado para cada aba de pessoa física
 
   // Abas do cadastro (24/11/2026). Vendedor: só uma foto (de rosto), sem tipo de negócio nem responsável
@@ -52,6 +60,7 @@
     document.querySelectorAll("[data-so-pessoa]").forEach(function (el) { el.hidden = !vend; });
     document.querySelectorAll("[data-so-guia]").forEach(function (el) { el.hidden = modo !== "guia"; });
     form.elements.credenciamento.required = modo === "guia";
+    mostrarComodidades();
     form.elements.tipo.required = !vend; form.elements.responsavel.required = !vend; form.elements.foto2.required = !vend;
     form.elements.nome.autocomplete = vend ? "name" : "organization";
     mostrar("");
@@ -138,6 +147,7 @@
         convite: convite, nome: f.nome.value, tipo: vend ? PESSOA[modo] : f.tipo.value, responsavel: vend ? f.nome.value : f.responsavel.value,
         whatsapp: f.whatsapp.value, instagram: f.instagram.value, descricao: f.descricao.value, credenciamento: modo === "guia" ? f.credenciamento.value : "",
         foto1: fotos.foto1, foto2: vend ? "" : fotos.foto2,
+        comodidades: !vend && f.tipo.value === "Restaurante" ? [].map.call(form.querySelectorAll('input[name="comodidades"]:checked'), function (c) { return c.value; }) : [],
         pix: f.pix.value, aceiteTermo: f.aceiteTermo.checked === true, termoVersao: termoVersao
       })
     }).then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { return { r: r, j: j }; }); })

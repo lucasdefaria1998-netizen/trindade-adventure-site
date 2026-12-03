@@ -104,6 +104,9 @@ function comHeadersSeguranca(resp, { api = false, caminho = "" } = {}) {
     r.headers.set("content-security-policy-report-only", CSP_SITE);
     r.headers.set("reporting-endpoints", 'csp="/api/csp-report"');
   }
+  // 02/12/2026: busca por voz nos painéis — o microfone fica liberado só para o próprio site e só nessas páginas.
+  if (/^\/(admin(\/|$|\.html$)|painel-parceiro\/?$)/.test(caminho))
+    r.headers.set("permissions-policy", "geolocation=(), microphone=(self), camera=(), payment=()");
   // Painel (página e API): nunca indexado nem guardado em cache compartilhado.
   if (ehCaminhoDoPainel(caminho)) {
     r.headers.set("x-robots-tag", "noindex, nofollow");
@@ -216,6 +219,7 @@ const ROTAS_PUBLICAS = {
   "/api/parceiros/cadastro": { tipos: ["application/json"], maxBytes: 780 * 1024, limite: { max: 3, janelaS: 600 } },
   "/api/painel/entrar": { tipos: ["application/json"], maxBytes: 1024, limite: { max: 6, janelaS: 900 } },
   "/api/painel/sair": { tipos: ["application/json"], maxBytes: 256, limite: { max: 30, janelaS: 600 } },
+  "/api/parceiro/comodidades": { tipos: ["application/json"], maxBytes: 1024, limite: { max: 20, janelaS: 600 } },
   "/api/vouchers": { tipos: ["application/json"], maxBytes: 1024, limite: { max: 12, janelaS: 600 } },
   "/api/eventos": { tipos: ["application/json"], maxBytes: 2 * 1024, limite: { max: 60, janelaS: 60 } },
   // Relatórios de violação da CSP. O navegador manda sem cookie e, conforme a versão, sem Origin; o corpo do
@@ -999,6 +1003,7 @@ async function rotearAPI(request, env, url) {
     if (p === "/api/vouchers") return usarVoucher(entrada.corpo, env);
     if (p === "/api/painel/entrar") return entrarNoPainel(entrada.corpo, env);
     if (p === "/api/painel/sair") return sairDoPainel();
+    if (p === "/api/parceiro/comodidades") return comodidadesDoParceiro(request, entrada.corpo, env);
     return registrarEvento(entrada.corpo, env);
   }
 
@@ -1009,6 +1014,13 @@ async function rotearAPI(request, env, url) {
     if (recusada) return recusada;
 
     if (p === "/api/admin/resumo" && metodo === "GET") return adminResumo(env);
+    if (p === "/api/admin/dashboard" && metodo === "GET") return adminDashboard(env, url);
+    if (p === "/api/admin/clientes" && metodo === "GET") return adminClientes(env);
+    if (p === "/api/admin/custos" && metodo === "GET") return adminListarCustos(env, url);
+    if (p === "/api/admin/custos" && metodo === "POST") return adminCriarCusto(request, env, auth);
+    if (p.match(/^\/api\/admin\/custos\/\d+$/) && metodo === "DELETE") return adminRemoverCusto(env, p.split("/").pop());
+    if (p === "/api/admin/relatorio" && metodo === "GET") return adminRelatorio(env, url);
+    if (p.match(/^\/api\/admin\/clientes\/[a-z0-9@._+-]{3,120}$/) && metodo === "PATCH") return adminAnotarCliente(request, env, decodeURIComponent(p.split("/").pop()));
     if (p === "/api/admin/reservas" && metodo === "GET") return adminListarReservas(env, url);
     if (p === "/api/admin/reservas" && metodo === "POST") return adminCriarReserva(request, env);
     if (p.match(/^\/api\/admin\/reservas\/[\w-]+\/saldo$/) && metodo === "POST")
@@ -1021,6 +1033,8 @@ async function rotearAPI(request, env, url) {
       return adminReagendar(request, env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/reservas\/[\w-]+\/devolver$/) && metodo === "POST")
       return adminDevolver(request, env, p.split("/")[4]);
+    if (p.match(/^\/api\/admin\/reservas\/[\w-]+$/) && metodo === "DELETE")
+      return adminExcluirReservaTeste(env, p.split("/").pop());
     if (p.match(/^\/api\/admin\/reservas\/[\w-]+$/) && metodo === "PATCH")
       return adminAtualizarReserva(request, env, p.split("/").pop());
     if (p === "/api/admin/bloqueios" && metodo === "GET") return adminListarBloqueios(env);
@@ -1034,6 +1048,7 @@ async function rotearAPI(request, env, url) {
     if (p === "/api/admin/vouchers" && metodo === "GET") return adminListarVouchers(env);
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/comissoes\/pagar$/) && metodo === "POST") return adminPagarComissoes(env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/novo-link$/) && metodo === "POST") return adminNovoLinkParceiro(env, p.split("/")[4]);
+    if (p.match(/^\/api\/admin\/parceiros\/\d+$/) && metodo === "DELETE") return adminExcluirParceiroTeste(env, p.split("/").pop());
     if (p.match(/^\/api\/admin\/parceiros\/\d+$/) && metodo === "PATCH") return adminAtualizarParceiro(request, env, p.split("/").pop());
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/barco$/) && metodo === "PATCH") return adminBarcoDoBarqueiro(request, env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/foto\/[12]$/) && metodo === "GET") return adminFotoParceiro(env, p.split("/")[4], p.split("/")[6]);
@@ -2877,6 +2892,42 @@ async function cancelarReservaCliente(b, env) {
   return cancelarReserva(env, r);
 }
 
+/* ---------------- exclusão de cadastros de TESTE (02/12/2026) ----------------
+   Para limpar o painel. Só apaga o que nunca envolveu dinheiro: reserva com cobrança paga no Asaas ou
+   comissão já paga é recusada (409) e fica como histórico. O aceite dos termos (aceite_termos) é registro
+   jurídico imutável e não é apagado. Parceiro só sai se nenhuma reserva ou voucher aponta para ele. */
+async function adminExcluirReservaTeste(env, id) {
+  await garantirEsquemaReservas(env);
+  await garantirEsquemaPagamento(env);
+  await garantirEsquemaParceiros(env);
+  const r = await env.DB.prepare("SELECT id, codigo FROM reservas WHERE id = ?1").bind(id).first();
+  if (!r) return erro("Reserva não encontrada.", 404);
+  const paga = await env.DB.prepare("SELECT 1 FROM cobrancas WHERE reserva_id = ?1 AND status = 'paga' LIMIT 1").bind(id).first();
+  if (paga) return erro("Esta reserva tem pagamento online. Não dá para excluir; use cancelar/devolver.", 409);
+  await env.DB.prepare(SQL_CRIAR_COMISSOES_PAGAS).run();
+  const comissao = await env.DB.prepare("SELECT 1 FROM comissoes_pagas WHERE reserva_id = ?1").bind(id).first();
+  if (comissao) return erro("A comissão desta reserva já foi paga ao vendedor. Não dá para excluir.", 409);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM cobrancas WHERE reserva_id = ?1").bind(id),
+    env.DB.prepare("DELETE FROM vouchers_parceiro WHERE reserva_id = ?1").bind(id),
+    env.DB.prepare("DELETE FROM reservas WHERE id = ?1").bind(id)
+  ]);
+  return ok({ ok: true, codigo: r.codigo });
+}
+
+async function adminExcluirParceiroTeste(env, id) {
+  await garantirEsquemaReservas(env);
+  await garantirEsquemaParceiros(env);
+  const p = await env.DB.prepare("SELECT id, codigo, nome FROM parceiros_indicadores WHERE id = ?1").bind(Number(id)).first();
+  if (!p) return erro("Parceiro não encontrado.", 404);
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM reservas WHERE indicado_por = ?1 OR barqueiro = ?1").bind(p.codigo).first();
+  const v = await env.DB.prepare("SELECT COUNT(*) AS n FROM vouchers_parceiro WHERE parceiro_id = ?1").bind(p.id).first();
+  if (Number(n && n.n) || Number(v && v.n))
+    return erro("Este parceiro tem " + Number((n && n.n) || 0) + " reserva(s) e " + Number((v && v.n) || 0) + " voucher(s). Exclua as reservas de teste primeiro.", 409);
+  await env.DB.prepare("DELETE FROM parceiros_indicadores WHERE id = ?1").bind(p.id).run();
+  return ok({ ok: true, nome: p.nome });
+}
+
 async function adminCancelarReserva(env, id) {
   await garantirEsquemaReservas(env);
   const r = await env.DB.prepare("SELECT * FROM reservas WHERE id = ?1").bind(id).first();
@@ -3008,7 +3059,9 @@ async function garantirEsquemaParceiros(env) {
     "ALTER TABLE parceiros_indicadores ADD COLUMN termo_ip TEXT",
     // Barqueiro (29/11/2026): limite de pessoas por saída e repasse em reais por pessoa, definidos pela equipe.
     "ALTER TABLE parceiros_indicadores ADD COLUMN barco_capacidade INTEGER NOT NULL DEFAULT 0",
-    "ALTER TABLE parceiros_indicadores ADD COLUMN barco_repasse INTEGER NOT NULL DEFAULT 0"
+    "ALTER TABLE parceiros_indicadores ADD COLUMN barco_repasse INTEGER NOT NULL DEFAULT 0",
+    // Restaurante (02/12/2026): o que o lugar oferece, marcado com checks (lista de chaves separadas por vírgula).
+    "ALTER TABLE parceiros_indicadores ADD COLUMN comodidades TEXT NOT NULL DEFAULT ''"
   ]) {
     try { await env.DB.prepare(alter).run(); }
     catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
@@ -3088,6 +3141,8 @@ async function cadastrarParceiro(b, env, request) {
         "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'pendente', 0, ?10, ?10, ?11, ?12, ?13, ?14, ?10, ?15)"
       ).bind(codigo, v.nome, v.tipo, v.responsavel, v.whatsapp, v.instagram, v.descricao, v.foto1, v.foto2, agora, th,
         v.pix, TERMO_PARCEIRO_VERSAO, await hashTermoParceiro(), (request && request.headers.get("cf-connecting-ip")) || "").run();
+      const com = v.tipo === "Restaurante" ? limparComodidades(b.comodidades) : "";
+      if (com) await env.DB.prepare("UPDATE parceiros_indicadores SET comodidades = ?1 WHERE codigo = ?2").bind(com, codigo).run();
       // O token sai só nesta resposta (a página mostra o link do painel e os QR codes); no banco fica o hash.
       return ok({ ok: true, codigo, token, nome: v.nome }, 201);
     } catch (e) {
@@ -3416,11 +3471,12 @@ const VITRINE_TIPOS = ["Pousada", "Restaurante", "Estacionamento", "Banana boat,
 async function vitrineParceiros(env) {
   await garantirEsquemaParceiros(env);
   const { results } = await env.DB.prepare(
-    "SELECT codigo, nome, tipo, descricao, instagram, (foto2 != '') AS tem2 FROM parceiros_indicadores " +
+    "SELECT codigo, nome, tipo, descricao, instagram, comodidades, (foto2 != '') AS tem2 FROM parceiros_indicadores " +
     "WHERE status = 'ativo' AND tipo IN (?1, ?2, ?3, ?4, ?5) ORDER BY nome COLLATE NOCASE"
   ).bind(...VITRINE_TIPOS).all();
   const parceiros = (results || []).map(r => ({
     codigo: r.codigo, nome: r.nome, tipo: r.tipo, descricao: r.descricao || "", instagram: r.instagram || "",
+    comodidades: r.tipo === "Restaurante" ? listaComodidades(r.comodidades) : [],
     fotos: ["/api/parceiros/publico/foto?c=" + r.codigo + "&n=1"].concat(r.tem2 ? ["/api/parceiros/publico/foto?c=" + r.codigo + "&n=2"] : [])
   }));
   const resp = ok({ ok: true, parceiros });
@@ -3478,12 +3534,198 @@ async function usarVoucher(b, env) {
   return erro(ERRO_GENERICO, 500);
 }
 
+/* ---------------- comodidades do restaurante (02/12/2026) ----------------
+   O restaurante marca com checks o que oferece. Só chaves desta lista entram no banco. */
+const COMODIDADES = { pe_na_areia: "Pé na areia", cadeira_guarda_sol: "Cadeira e guarda-sol", musica_ao_vivo: "Música ao vivo", banheiro: "Banheiro", estacionamento: "Estacionamento" };
+function limparComodidades(lista) {
+  if (!Array.isArray(lista)) return "";
+  return Object.keys(COMODIDADES).filter(k => lista.includes(k)).join(",");
+}
+const listaComodidades = txt => String(txt || "").split(",").filter(k => COMODIDADES[k]);
+
+// POST /api/parceiro/comodidades {comodidades: [...]} — o próprio restaurante atualiza pelo painel dele (token no header).
+async function comodidadesDoParceiro(request, b, env) {
+  const t = (request.headers.get("x-parceiro-token") || "").trim().toLowerCase();
+  if (!TOKEN_PARCEIRO.test(t)) return erro("Link do painel inválido.", 403);
+  await garantirEsquemaParceiros(env);
+  const p = await env.DB.prepare("SELECT id, tipo FROM parceiros_indicadores WHERE token_hash = ?1").bind(await hashDoToken(t)).first();
+  if (!p) return erro("Link do painel inválido ou trocado. Peça um novo à Trindade Adventure.", 403);
+  if (p.tipo !== "Restaurante") return erro("Só restaurantes marcam estes itens.", 422);
+  const com = limparComodidades(b && b.comodidades);
+  await env.DB.prepare("UPDATE parceiros_indicadores SET comodidades = ?1, atualizado_em = ?2 WHERE id = ?3").bind(com, new Date().toISOString(), p.id).run();
+  return ok({ ok: true, comodidades: listaComodidades(com) });
+}
+
+/* ---------------- custos da operação e relatório (02/12/2026) ----------------
+   Custos lançados pela equipe (tabela custos_operacao) + custos que saem sozinhos das reservas:
+   comissão dos vendedores (reservas.comissao_valor) e repasse dos barqueiros (pessoas × repasse por pessoa).
+   Tudo pela DATA DO PASSEIO, para o relatório bater receita e custo do mesmo dia. Valores em centavos no banco. */
+const CATEGORIAS_CUSTO = {
+  "Equipe": ["Guias", "Diárias", "Salários", "Alimentação", "Outros da equipe"],
+  "Fixos e marketing": ["Equipamentos", "Anúncios", "Site e sistemas", "Taxas", "Impostos", "Outros fixos"],
+  "Repasses e comissões": ["Repasse avulso", "Comissão avulsa"]
+};
+const SQL_CRIAR_CUSTOS = "CREATE TABLE IF NOT EXISTS custos_operacao (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL, grupo TEXT NOT NULL, " +
+  "categoria TEXT NOT NULL, descricao TEXT NOT NULL DEFAULT '', valor_centavos INTEGER NOT NULL, criado_em TEXT NOT NULL, criado_por TEXT NOT NULL DEFAULT '')";
+function periodoDoPedido(url) {
+  const hoje = hojeSP();
+  const de = ehISO(url.searchParams.get("de")) ? url.searchParams.get("de") : hoje.slice(0, 8) + "01";
+  const ate = ehISO(url.searchParams.get("ate")) ? url.searchParams.get("ate") : hoje;
+  return de <= ate ? { de, ate } : { de: ate, ate: de };
+}
+async function custosAutomaticos(env, de, ate) {
+  await garantirEsquemaReservas(env);
+  await garantirEsquemaParceiros(env);
+  const [com, rep] = await Promise.all([
+    env.DB.prepare("SELECT r.data, r.codigo, r.comissao_valor AS valor, p.nome FROM reservas r LEFT JOIN parceiros_indicadores p ON p.codigo = r.indicado_por  WHERE r.comissao_valor > 0 AND r.status IN ('confirmada','nao_compareceu') AND r.data >= ?1 AND r.data <= ?2").bind(de, ate).all(),
+    env.DB.prepare("SELECT r.data, r.codigo, r.pax * p.barco_repasse AS valor, p.nome FROM reservas r JOIN parceiros_indicadores p ON p.codigo = r.barqueiro  WHERE p.barco_repasse > 0 AND r.status IN ('confirmada','nao_compareceu') AND r.data >= ?1 AND r.data <= ?2").bind(de, ate).all()
+  ]);
+  return [
+    ...(com.results || []).map(x => ({ auto: true, data: x.data, grupo: "Repasses e comissões", categoria: "Comissão de vendedor", descricao: (x.nome || "vendedor") + " · " + x.codigo, valor: Number(x.valor) })),
+    ...(rep.results || []).map(x => ({ auto: true, data: x.data, grupo: "Repasses e comissões", categoria: "Repasse de barqueiro", descricao: (x.nome || "barqueiro") + " · " + x.codigo, valor: Number(x.valor) }))
+  ];
+}
+async function adminListarCustos(env, url) {
+  await env.DB.prepare(SQL_CRIAR_CUSTOS).run();
+  const { de, ate } = periodoDoPedido(url);
+  const { results } = await env.DB.prepare("SELECT id, data, grupo, categoria, descricao, valor_centavos, criado_por FROM custos_operacao WHERE data >= ?1 AND data <= ?2 ORDER BY data DESC, id DESC").bind(de, ate).all();
+  const manuais = (results || []).map(x => ({ id: x.id, auto: false, data: x.data, grupo: x.grupo, categoria: x.categoria, descricao: x.descricao, valor: x.valor_centavos / 100, criado_por: x.criado_por }));
+  const autos = await custosAutomaticos(env, de, ate);
+  return ok({ ok: true, de, ate, categorias: CATEGORIAS_CUSTO, custos: [...manuais, ...autos].sort((a, b) => b.data.localeCompare(a.data)) });
+}
+async function adminCriarCusto(request, env, auth) {
+  let b; try { b = await request.json(); } catch { return erro("Corpo inválido."); }
+  const grupo = String((b && b.grupo) || ""), categoria = String((b && b.categoria) || "");
+  if (!CATEGORIAS_CUSTO[grupo] || !CATEGORIAS_CUSTO[grupo].includes(categoria)) return erro("Escolha a categoria do custo.", 422);
+  if (!ehISO(b.data)) return erro("Data inválida.", 422);
+  const valor = Math.round(Number(String(b.valor).replace(",", ".")) * 100);
+  if (!Number.isFinite(valor) || valor <= 0 || valor > 100000000) return erro("Valor inválido.", 422);
+  await env.DB.prepare(SQL_CRIAR_CUSTOS).run();
+  const r = await env.DB.prepare("INSERT INTO custos_operacao (data, grupo, categoria, descricao, valor_centavos, criado_em, criado_por) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) RETURNING id")
+    .bind(b.data, grupo, categoria, String(b.descricao || "").slice(0, 200), valor, new Date().toISOString(), String((auth && auth.email) || "").slice(0, 80)).first();
+  return ok({ ok: true, id: r.id }, 201);
+}
+async function adminRemoverCusto(env, id) {
+  await env.DB.prepare(SQL_CRIAR_CUSTOS).run();
+  const r = await env.DB.prepare("DELETE FROM custos_operacao WHERE id = ?1 RETURNING id").bind(Number(id)).first();
+  return r ? ok({ ok: true }) : erro("Custo não encontrado.", 404);
+}
+// GET /api/admin/relatorio?de=&ate= — receita (passeios realizados/confirmados no período), custos e resultado.
+async function adminRelatorio(env, url) {
+  await garantirEsquemaReservas(env);
+  await env.DB.prepare(SQL_CRIAR_CUSTOS).run();
+  const { de, ate } = periodoDoPedido(url);
+  const [porPlano, porDia, status, manuais] = await Promise.all([
+    env.DB.prepare("SELECT plano, COUNT(*) AS reservas, COALESCE(SUM(pax),0) AS pessoas, COALESCE(SUM(total),0) AS receita FROM reservas WHERE status IN ('confirmada','nao_compareceu') AND data >= ?1 AND data <= ?2 GROUP BY plano ORDER BY receita DESC").bind(de, ate).all(),
+    env.DB.prepare("SELECT data, COALESCE(SUM(total),0) AS receita, COALESCE(SUM(pax),0) AS pessoas FROM reservas WHERE status IN ('confirmada','nao_compareceu') AND data >= ?1 AND data <= ?2 GROUP BY data ORDER BY data").bind(de, ate).all(),
+    env.DB.prepare("SELECT status, COUNT(*) AS n FROM reservas WHERE data >= ?1 AND data <= ?2 GROUP BY status").bind(de, ate).all(),
+    env.DB.prepare("SELECT grupo, categoria, COALESCE(SUM(valor_centavos),0) AS centavos FROM custos_operacao WHERE data >= ?1 AND data <= ?2 GROUP BY grupo, categoria").bind(de, ate).all()
+  ]);
+  const autos = await custosAutomaticos(env, de, ate);
+  const custos = {};
+  for (const m of manuais.results || []) custos[m.grupo + "|" + m.categoria] = { grupo: m.grupo, categoria: m.categoria, valor: m.centavos / 100 };
+  for (const a of autos) { const k = a.grupo + "|" + a.categoria; custos[k] = custos[k] || { grupo: a.grupo, categoria: a.categoria, valor: 0 }; custos[k].valor += a.valor; }
+  const nomes = Object.fromEntries(Object.entries(PLANOS).map(([id, pl]) => [id, pl.nome || id]));
+  const receita = (porPlano.results || []).reduce((s, x) => s + Number(x.receita), 0);
+  const totalCustos = Object.values(custos).reduce((s, x) => s + x.valor, 0);
+  return ok({ ok: true, de, ate, receita, custos: totalCustos, resultado: receita - totalCustos,
+    pessoas: (porPlano.results || []).reduce((s, x) => s + Number(x.pessoas), 0), reservas: (porPlano.results || []).reduce((s, x) => s + Number(x.reservas), 0),
+    porPlano: (porPlano.results || []).map(x => ({ ...x, nome: nomes[x.plano] || x.plano })), porDia: porDia.results || [],
+    status: status.results || [], custosPorCategoria: Object.values(custos).sort((a, b) => b.valor - a.valor) });
+}
+
+/* ---------------- CRM: clientes (02/12/2026) ----------------
+   Cada cliente = as reservas com o mesmo telefone (só os dígitos; sem telefone, o e-mail). Nada novo é pedido
+   ao cliente: é a mesma informação das reservas, agrupada. A equipe guarda a etapa do atendimento e uma nota
+   na tabela clientes_crm (só o painel lê e escreve). */
+const ETAPAS_CRM = ["novo", "em_conversa", "fechou", "pos_venda", "voltar_a_chamar", "perdido"];
+const SQL_CRIAR_CRM = "CREATE TABLE IF NOT EXISTS clientes_crm (chave TEXT PRIMARY KEY, etapa TEXT NOT NULL DEFAULT '', nota TEXT NOT NULL DEFAULT '', atualizado_em TEXT NOT NULL)";
+const chaveCliente = r => {
+  const d = String(r.telefone || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  if (d.length >= 8) return d;
+  const e = String(r.email || "").trim().toLowerCase();
+  return e && e.length <= 120 ? e : "";
+};
+async function adminClientes(env) {
+  await garantirEsquemaReservas(env);
+  await env.DB.prepare(SQL_CRIAR_CRM).run();
+  const agoraISO = new Date().toISOString(), hoje = hojeSP();
+  const [{ results }, crm] = await Promise.all([
+    env.DB.prepare("SELECT codigo, criado_em, plano, data, hora, pax, nome, telefone, email, total, origem, instagram_cliente, status, expira_em, indicado_por FROM reservas ORDER BY criado_em DESC LIMIT 5000").all(),
+    env.DB.prepare("SELECT chave, etapa, nota, atualizado_em FROM clientes_crm").all()
+  ]);
+  const notas = Object.fromEntries((crm.results || []).map(c => [c.chave, c]));
+  const mapa = {};
+  for (const r of results || []) {
+    const k = chaveCliente(r); if (!k) continue;
+    if (r.status === "pendente" && r.expira_em && r.expira_em <= agoraISO) r.status = "expirada";
+    const c = mapa[k] || (mapa[k] = { chave: k, nome: r.nome, telefone: r.telefone || "", email: r.email || "", instagram: r.instagram_cliente || "",
+      origem: r.origem || "", reservas: [], gasto: 0, pessoas: 0, passeios: 0, ultima: "", proximo: "" });
+    if (!c.email && r.email) c.email = r.email;
+    if (!c.instagram && r.instagram_cliente) c.instagram = r.instagram_cliente;
+    c.origem = r.indicado_por ? "parceiro (QR)" : (r.origem || c.origem); // a lista vem da mais nova para a mais antiga: fica a da 1ª reserva
+    const pago = r.status === "confirmada" || r.status === "nao_compareceu";
+    if (pago) { c.gasto += Number(r.total || 0); c.pessoas += Number(r.pax || 0); c.passeios++; }
+    if (pago && r.data < hoje && r.data > c.ultima) c.ultima = r.data;
+    if (r.status === "confirmada" && r.data >= hoje && (!c.proximo || r.data < c.proximo)) c.proximo = r.data;
+    if (c.reservas.length < 30) c.reservas.push({ codigo: r.codigo, data: r.data, hora: r.hora, plano: r.plano, pax: r.pax, total: r.total, status: r.status, criado_em: r.criado_em });
+  }
+  const clientes = Object.values(mapa).map(c => {
+    const n = notas[c.chave];
+    const automatica = c.proximo ? "fechou" : c.passeios ? "pos_venda" : c.reservas.some(r => r.status === "pendente") ? "em_conversa" : "novo";
+    return { ...c, etapa: (n && n.etapa) || automatica, etapaManual: !!(n && n.etapa), nota: (n && n.nota) || "", notaEm: (n && n.atualizado_em) || "",
+      recorrente: c.passeios >= 2, ultimaReserva: c.reservas[0] ? c.reservas[0].criado_em : "" };
+  }).sort((a, b) => (b.ultimaReserva || "").localeCompare(a.ultimaReserva || ""));
+  return ok({ ok: true, etapas: ETAPAS_CRM, clientes });
+}
+async function adminAnotarCliente(request, env, chave) {
+  let b; try { b = await request.json(); } catch { return erro("Corpo inválido."); }
+  const etapa = b && b.etapa != null ? String(b.etapa) : null, nota = b && b.nota != null ? String(b.nota).slice(0, 2000) : null;
+  if (etapa !== null && etapa !== "" && !ETAPAS_CRM.includes(etapa)) return erro("Etapa inválida.", 422);
+  await env.DB.prepare(SQL_CRIAR_CRM).run();
+  const agora = new Date().toISOString();
+  await env.DB.prepare(
+    "INSERT INTO clientes_crm (chave, etapa, nota, atualizado_em) VALUES (?1, COALESCE(?2, ''), COALESCE(?3, ''), ?4) " +
+    "ON CONFLICT(chave) DO UPDATE SET etapa = COALESCE(?2, etapa), nota = COALESCE(?3, nota), atualizado_em = ?4"
+  ).bind(chave, etapa, nota, agora).run();
+  return ok({ ok: true, atualizado_em: agora });
+}
+
+/* ---------------- dashboard do painel (02/12/2026) ----------------
+   GET /api/admin/dashboard?dias=30 — vendas por dia (pela data em que a reserva foi feita, horário de Brasília),
+   passeios, origem e ranking de parceiros. "Venda" = reserva confirmada ou no-show (o passeio foi pago). */
+async function adminDashboard(env, url) {
+  await garantirEsquemaReservas(env);
+  await garantirEsquemaParceiros(env);
+  const diasBruto = Number(url.searchParams.get("dias"));
+  const dias = Number.isFinite(diasBruto) && diasBruto >= 1 ? Math.min(365, Math.floor(diasBruto)) : 30;
+  const desde = new Date(Date.now() - dias * 86400000).toISOString();
+  const [porDia, porPlano, porOrigem, indicados, vouchers, pendentes] = await Promise.all([
+    env.DB.prepare("SELECT substr(datetime(criado_em, '-3 hours'), 1, 10) AS dia, COUNT(*) AS reservas, COALESCE(SUM(pax),0) AS pessoas, COALESCE(SUM(total),0) AS receita FROM reservas WHERE status IN ('confirmada','nao_compareceu') AND criado_em > ?1 GROUP BY dia ORDER BY dia").bind(desde).all(),
+    env.DB.prepare("SELECT plano, COUNT(*) AS reservas, COALESCE(SUM(pax),0) AS pessoas, COALESCE(SUM(total),0) AS receita FROM reservas WHERE status IN ('confirmada','nao_compareceu') AND criado_em > ?1 GROUP BY plano ORDER BY receita DESC").bind(desde).all(),
+    env.DB.prepare("SELECT CASE WHEN indicado_por IS NOT NULL AND indicado_por != '' THEN 'parceiro (QR)' ELSE COALESCE(NULLIF(origem,''),'outro') END AS origem, COUNT(*) AS reservas, COALESCE(SUM(pax),0) AS pessoas, COALESCE(SUM(total),0) AS receita FROM reservas WHERE status IN ('confirmada','nao_compareceu') AND criado_em > ?1 GROUP BY 1 ORDER BY reservas DESC").bind(desde).all(),
+    env.DB.prepare("SELECT p.id, p.nome, p.tipo, COUNT(r.id) AS reservas, COALESCE(SUM(r.pax),0) AS pessoas, COALESCE(SUM(r.total),0) AS receita, COALESCE(SUM(r.comissao_valor),0) AS comissao FROM reservas r JOIN parceiros_indicadores p ON p.codigo = r.indicado_por WHERE r.status IN ('confirmada','nao_compareceu') AND r.criado_em > ?1 GROUP BY p.id").bind(desde).all(),
+    env.DB.prepare("SELECT p.id, p.nome, p.tipo, COUNT(v.id) AS vouchers, COALESCE(SUM(v.valor),0) AS vouchers_valor FROM vouchers_parceiro v JOIN parceiros_indicadores p ON p.id = v.parceiro_id WHERE v.criado_em > ?1 GROUP BY p.id").bind(desde).all(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM reservas WHERE status = 'pendente' AND (expira_em IS NULL OR expira_em > ?1)").bind(new Date().toISOString()).first()
+  ]);
+  const rank = {};
+  for (const r of indicados.results || []) rank[r.id] = { nome: r.nome, tipo: r.tipo, reservas: r.reservas, pessoas: r.pessoas, receita: r.receita, comissao: r.comissao, vouchers: 0, vouchers_valor: 0 };
+  for (const v of vouchers.results || []) {
+    rank[v.id] = rank[v.id] || { nome: v.nome, tipo: v.tipo, reservas: 0, pessoas: 0, receita: 0, comissao: 0 };
+    rank[v.id].vouchers = v.vouchers; rank[v.id].vouchers_valor = v.vouchers_valor;
+  }
+  const parceiros = Object.values(rank).sort((a, b) => (b.pessoas + b.vouchers) - (a.pessoas + a.vouchers)).slice(0, 15);
+  const nomes = Object.fromEntries(Object.entries(PLANOS).map(([id, pl]) => [id, pl.nome || id]));
+  return ok({ ok: true, dias, porDia: porDia.results || [], porPlano: (porPlano.results || []).map(x => ({ ...x, nome: nomes[x.plano] || x.plano })),
+    porOrigem: porOrigem.results || [], parceiros, pendentes: Number((pendentes && pendentes.n) || 0) });
+}
+
 // Painel do parceiro: o token vem no header (a página lê do #t=… da URL, que não vai para o servidor nem para logs).
 async function painelDoParceiro(request, env) {
   const t = (request.headers.get("x-parceiro-token") || "").trim().toLowerCase();
   if (!TOKEN_PARCEIRO.test(t)) return erro("Link do painel inválido.", 403);
   await garantirEsquemaParceiros(env);
-  const p = await env.DB.prepare("SELECT id, codigo, nome, tipo, status, escaneamentos, criado_em, pix_chave, termo_versao, termo_aceito_em FROM parceiros_indicadores WHERE token_hash = ?1").bind(await hashDoToken(t)).first();
+  const p = await env.DB.prepare("SELECT id, codigo, nome, tipo, status, escaneamentos, criado_em, pix_chave, termo_versao, termo_aceito_em, comodidades FROM parceiros_indicadores WHERE token_hash = ?1").bind(await hashDoToken(t)).first();
   if (!p) return erro("Link do painel inválido ou trocado. Peça um novo à Trindade Adventure.", 403);
   const { results } = await env.DB.prepare(
     "SELECT numero, reserva_codigo, data_passeio, plano, pessoas, valor, criado_em FROM vouchers_parceiro WHERE parceiro_id = ?1 ORDER BY id DESC LIMIT 500"
@@ -3491,7 +3733,8 @@ async function painelDoParceiro(request, env) {
   const vouchers = results || [];
   const comissoes = ehPessoa(p.tipo) ? await comissoesDoVendedor(env, p.codigo) : null;
   return ok({ ok: true, comissoes, parceiro: { codigo: p.codigo, nome: p.nome, tipo: p.tipo, status: p.status, escaneamentos: p.escaneamentos, criadoEm: p.criado_em,
-      pix: p.pix_chave || "", termoVersao: p.termo_versao || "", termoAceitoEm: p.termo_aceito_em || "" },
+      pix: p.pix_chave || "", termoVersao: p.termo_versao || "", termoAceitoEm: p.termo_aceito_em || "",
+      comodidades: listaComodidades(p.comodidades) },
     vouchers, totais: { quantidade: vouchers.length, pessoas: vouchers.reduce((a, v) => a + Number(v.pessoas), 0), valor: vouchers.reduce((a, v) => a + Number(v.valor), 0) } });
 }
 
