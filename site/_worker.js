@@ -3177,7 +3177,7 @@ async function adminGerarVagas(request, env, url) {
   if (!VAGA_PREFIXOS.includes(prefixo)) return erro("Tipo de vaga inválido (use V ou P).", 422);
   if (!Number.isInteger(qtd) || qtd < 1 || qtd > VAGAS_POR_CHAMADA) return erro("Quantidade de 1 a " + VAGAS_POR_CHAMADA + " por vez.", 422);
   await garantirEsquemaParceiros(env);
-  const { results } = await env.DB.prepare("SELECT vaga FROM parceiros_indicadores WHERE vaga LIKE ?1").bind(prefixo + "%").all();
+  const { results } = await env.DB.prepare("SELECT vaga FROM parceiros_indicadores WHERE substr(vaga, 1, 1) = ?1").bind(prefixo).all();
   let ultimo = 0;
   for (const x of results || []) { const n = Number(String(x.vaga).slice(1)); if (Number.isInteger(n) && n > ultimo) ultimo = n; }
   const agora = new Date().toISOString(), origem = url.origin, criadas = [];
