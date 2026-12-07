@@ -1045,6 +1045,8 @@ async function rotearAPI(request, env, url) {
     if (p === "/api/admin/csp" && metodo === "GET") return adminRelatoriosCsp(env);
     if (p === "/api/admin/aceites" && metodo === "GET") return adminListarAceites(env, url);
     if (p === "/api/admin/parceiros" && metodo === "GET") return adminListarParceiros(env);
+    if (p === "/api/admin/parceiros/vagas" && metodo === "GET") return adminListarVagas(env);
+    if (p === "/api/admin/parceiros/vagas" && metodo === "POST") return adminGerarVagas(request, env, url);
     if (p === "/api/admin/vouchers" && metodo === "GET") return adminListarVouchers(env);
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/comissoes\/pagar$/) && metodo === "POST") return adminPagarComissoes(env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/parceiros\/\d+\/novo-link$/) && metodo === "POST") return adminNovoLinkParceiro(env, p.split("/")[4]);
@@ -2918,8 +2920,9 @@ async function adminExcluirReservaTeste(env, id) {
 async function adminExcluirParceiroTeste(env, id) {
   await garantirEsquemaReservas(env);
   await garantirEsquemaParceiros(env);
-  const p = await env.DB.prepare("SELECT id, codigo, nome FROM parceiros_indicadores WHERE id = ?1").bind(Number(id)).first();
+  const p = await env.DB.prepare("SELECT id, codigo, nome, vaga FROM parceiros_indicadores WHERE id = ?1").bind(Number(id)).first();
   if (!p) return erro("Parceiro não encontrado.", 404);
+  if (p.vaga) return erro("Cadastro preso à vaga " + p.vaga + " (QR impresso): não se apaga.", 409);
   const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM reservas WHERE indicado_por = ?1 OR barqueiro = ?1").bind(p.codigo).first();
   const v = await env.DB.prepare("SELECT COUNT(*) AS n FROM vouchers_parceiro WHERE parceiro_id = ?1").bind(p.id).first();
   if (Number(n && n.n) || Number(v && v.n))
@@ -3061,11 +3064,14 @@ async function garantirEsquemaParceiros(env) {
     "ALTER TABLE parceiros_indicadores ADD COLUMN barco_capacidade INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE parceiros_indicadores ADD COLUMN barco_repasse INTEGER NOT NULL DEFAULT 0",
     // Restaurante (02/12/2026): o que o lugar oferece, marcado com checks (lista de chaves separadas por vírgula).
-    "ALTER TABLE parceiros_indicadores ADD COLUMN comodidades TEXT NOT NULL DEFAULT ''"
+    "ALTER TABLE parceiros_indicadores ADD COLUMN comodidades TEXT NOT NULL DEFAULT ''",
+    // QRs em branco (07/12/2026): número impresso da vaga (V01, P01…). Vazio (NULL) nos cadastros comuns.
+    "ALTER TABLE parceiros_indicadores ADD COLUMN vaga TEXT"
   ]) {
     try { await env.DB.prepare(alter).run(); }
     catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
   }
+  await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_parceiros_vaga ON parceiros_indicadores (vaga) WHERE vaga IS NOT NULL").run();
   await env.DB.prepare(SQL_CRIAR_COMISSOES_PAGAS).run();
   tabelaParceirosPronta = true;
 }
@@ -3121,11 +3127,15 @@ function validarCadastroParceiro(b) {
 }
 
 async function cadastrarParceiro(b, env, request) {
-  if (env.CONVITE_PARCEIRO && !mesmoSegredo(b.convite, env.CONVITE_PARCEIRO)) return erro("Convite inválido. Peça o QR do convite à equipe.", 403);
+  const codigoVaga = typeof b.vaga === "string" && CODIGO_PARCEIRO.test(b.vaga) ? b.vaga : "";
+  // O QR da vaga vale como convite (foi a equipe que imprimiu e entregou).
+  if (env.CONVITE_PARCEIRO && !codigoVaga && !mesmoSegredo(b.convite, env.CONVITE_PARCEIRO)) return erro("Convite inválido. Peça o QR do convite à equipe.", 403);
+  if (typeof b.vaga === "string" && b.vaga && !codigoVaga) return erro("Este QR não é de uma vaga válida.", 422);
   const r = validarCadastroParceiro(b);
   if (r.erro) return erro(r.erro, 422);
   await garantirEsquemaParceiros(env);
   const v = r.v, agora = new Date().toISOString();
+  if (codigoVaga) return ocuparVaga(env, request, b, v, codigoVaga, agora);
   // Mesmo WhatsApp + mesmo nome em 24 h = reenvio: devolve o cadastro que já existe, sem criar outro código.
   const igual = await env.DB.prepare(
     "SELECT codigo FROM parceiros_indicadores WHERE whatsapp = ?1 AND nome = ?2 AND criado_em > ?3 LIMIT 1"
@@ -3152,6 +3162,71 @@ async function cadastrarParceiro(b, env, request) {
   return erro(ERRO_GENERICO, 500);
 }
 
+/* ------------------------------ QRs em branco (07/12/2026) ------------------------------
+   A equipe gera vagas pré-numeradas (V01, V02… para vendedores; P01… para parceiros) com código real, manda os
+   QRs para a gráfica e entrega o crachá antes de o vendedor existir. A vaga é uma linha de parceiros_indicadores
+   com status 'vaga', nome "Vaga V01" e campos pessoais vazios. /p/<código> de vaga livre leva ao cadastro
+   (/parceiro?vaga=<código>); o cadastro por esse link ocupa a MESMA linha (mesmo código, o QR impresso continua
+   valendo) e fica pendente. Vaga livre ou com dono ainda não aprovado nunca grava indicação nem comissão. */
+const VAGA_PREFIXOS = ["V", "P"];
+const VAGAS_POR_CHAMADA = 50;
+
+async function adminGerarVagas(request, env, url) {
+  let b; try { b = await request.json(); } catch { return erro("Corpo inválido.", 400); }
+  const qtd = Number(b && b.quantidade), prefixo = b && b.prefixo;
+  if (!VAGA_PREFIXOS.includes(prefixo)) return erro("Tipo de vaga inválido (use V ou P).", 422);
+  if (!Number.isInteger(qtd) || qtd < 1 || qtd > VAGAS_POR_CHAMADA) return erro("Quantidade de 1 a " + VAGAS_POR_CHAMADA + " por vez.", 422);
+  await garantirEsquemaParceiros(env);
+  const { results } = await env.DB.prepare("SELECT vaga FROM parceiros_indicadores WHERE vaga LIKE ?1").bind(prefixo + "%").all();
+  let ultimo = 0;
+  for (const x of results || []) { const n = Number(String(x.vaga).slice(1)); if (Number.isInteger(n) && n > ultimo) ultimo = n; }
+  const agora = new Date().toISOString(), origem = url.origin, criadas = [];
+  for (let i = 1; i <= qtd; i++) {
+    const vaga = prefixo + String(ultimo + i).padStart(2, "0");
+    let feito = false;
+    for (let t = 0; t < 5 && !feito; t++) {
+      const codigo = codigoDeParceiro();
+      try {
+        await env.DB.prepare(
+          "INSERT INTO parceiros_indicadores (codigo, nome, tipo, responsavel, whatsapp, instagram, descricao, foto1, foto2, status, escaneamentos, criado_em, atualizado_em, vaga) " +
+          "VALUES (?1, ?2, ?3, '', '', '', '', '', '', 'vaga', 0, ?4, ?4, ?5)"
+        ).bind(codigo, "Vaga " + vaga, prefixo === "V" ? "Vendedor" : "", agora, vaga).run();
+        criadas.push({ vaga, codigo, url: origem + "/p/" + codigo });
+        feito = true;
+      } catch (e) {
+        const m = String(e && e.message);
+        if (/vaga/i.test(m) && /UNIQUE/i.test(m)) return erro("Outra geração de vagas aconteceu ao mesmo tempo. Tente de novo.", 409);
+        if (!/UNIQUE/i.test(m)) throw e; // colisão de código: sorteia outro
+      }
+    }
+    if (!feito) return erro(ERRO_GENERICO, 500);
+  }
+  return ok({ ok: true, vagas: criadas }, 201);
+}
+
+async function adminListarVagas(env) {
+  await garantirEsquemaParceiros(env);
+  const { results } = await env.DB.prepare(
+    "SELECT id, vaga, codigo, status, CASE WHEN status = 'vaga' THEN '' ELSE nome END AS dono, escaneamentos, criado_em " +
+    "FROM parceiros_indicadores WHERE vaga IS NOT NULL ORDER BY substr(vaga, 1, 1), CAST(substr(vaga, 2) AS INTEGER) LIMIT 2000"
+  ).all();
+  return ok({ ok: true, vagas: (results || []).map(x => ({ ...x, situacao: x.status === "vaga" ? "livre" : x.status === "ativo" ? "ativa" : x.status })) });
+}
+
+async function ocuparVaga(env, request, b, v, codigo, agora) {
+  const token = tokenDoParceiro(), th = await hashDoToken(token);
+  const com = v.tipo === "Restaurante" ? limparComodidades(b.comodidades) : "";
+  // Só ocupa se a vaga ainda estiver livre (atômico: dois cadastros no mesmo QR → só o primeiro entra).
+  const r = await env.DB.prepare(
+    "UPDATE parceiros_indicadores SET nome = ?2, tipo = ?3, responsavel = ?4, whatsapp = ?5, instagram = ?6, descricao = ?7, foto1 = ?8, foto2 = ?9, " +
+    "status = 'pendente', atualizado_em = ?10, token_hash = ?11, pix_chave = ?12, termo_versao = ?13, termo_hash = ?14, termo_aceito_em = ?10, termo_ip = ?15, comodidades = ?16 " +
+    "WHERE codigo = ?1 AND status = 'vaga' RETURNING codigo, vaga"
+  ).bind(codigo, v.nome, v.tipo, v.responsavel, v.whatsapp, v.instagram, v.descricao, v.foto1, v.foto2, agora, th,
+    v.pix, TERMO_PARCEIRO_VERSAO, await hashTermoParceiro(), (request && request.headers.get("cf-connecting-ip")) || "", com).first();
+  if (!r) return erro("Este QR já foi usado por outro cadastro. Fale com a equipe da Trindade Adventure.", 409);
+  return ok({ ok: true, codigo: r.codigo, token, nome: v.nome, vaga: r.vaga }, 201);
+}
+
 /* Leitura do QR: conta e manda para a home com a fonte do parceiro. Código inexistente ou recusado vai para a
    home sem fonte (nunca um erro na cara de um turista). Se o banco falhar, o turista ainda chega ao site. */
 async function irParaParceiro(env, url, codigo) {
@@ -3160,9 +3235,11 @@ async function irParaParceiro(env, url, codigo) {
     if (env.DB && CODIGO_PARCEIRO.test(codigo)) {
       await garantirEsquemaParceiros(env);
       const r = await env.DB.prepare(
-        "UPDATE parceiros_indicadores SET escaneamentos = escaneamentos + 1 WHERE codigo = ?1 AND status <> 'recusado' RETURNING codigo"
+        "UPDATE parceiros_indicadores SET escaneamentos = escaneamentos + 1 WHERE codigo = ?1 AND status <> 'recusado' RETURNING codigo, status, vaga"
       ).bind(codigo).first();
-      if (r) fonte = "?fonte=parceiro-" + codigo;
+      if (r && r.status === "vaga")
+        return comHeadersSeguranca(Response.redirect(url.origin + "/parceiro?vaga=" + codigo, 302), { caminho: url.pathname });
+      if (r && !(r.vaga && r.status !== "ativo")) fonte = "?fonte=parceiro-" + codigo;
     }
   } catch (e) { console.error("[parceiro-qr]", mascarar(e && e.message ? e.message : String(e))); }
   const resp = Response.redirect(url.origin + "/" + fonte, 302);
@@ -3176,8 +3253,8 @@ async function registrarIndicacao(env, reservaId, codigo, pessoas) {
   if (typeof codigo !== "string" || !CODIGO_PARCEIRO.test(codigo)) return;
   try {
     await garantirEsquemaParceiros(env);
-    const p = await env.DB.prepare("SELECT tipo, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
-    if (!p || p.status === "recusado") return;
+    const p = await env.DB.prepare("SELECT tipo, status, vaga FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
+    if (!p || p.status === "recusado" || p.status === "vaga" || (p.vaga && p.status !== "ativo")) return;
     const valor = ehPessoa(p.tipo) && p.status === "ativo" ? COMISSAO_VENDEDOR_POR_PESSOA * Number(pessoas || 0) : 0;
     await env.DB.prepare("UPDATE reservas SET indicado_por = ?1, comissao_valor = ?2 WHERE id = ?3").bind(codigo, valor, reservaId).run();
   } catch (e) {
@@ -3226,7 +3303,7 @@ async function adminListarParceiros(env) {
   await garantirEsquemaParceiros(env);
   await garantirEsquemaReservas(env);
   const { results } = await env.DB.prepare(
-    "SELECT p.id, p.codigo, p.nome, p.tipo, p.responsavel, p.whatsapp, p.instagram, p.descricao, p.status, p.escaneamentos, p.criado_em, p.pix_chave, p.termo_versao, p.termo_aceito_em, " +
+    "SELECT p.id, p.codigo, p.nome, p.tipo, p.responsavel, p.whatsapp, p.instagram, p.descricao, p.status, p.escaneamentos, p.criado_em, p.pix_chave, p.termo_versao, p.termo_aceito_em, p.vaga, " +
     "(SELECT COALESCE(SUM(r.comissao_valor),0) FROM reservas r WHERE r.indicado_por = p.codigo AND r.status IN " + STATUS_COM_COMISSAO + " " +
     "AND NOT EXISTS (SELECT 1 FROM comissoes_pagas c WHERE c.reserva_id = r.id)) AS comissao_a_pagar, " +
     "(SELECT COALESCE(SUM(c.valor),0) FROM comissoes_pagas c WHERE c.parceiro_id = p.id) AS comissao_paga, " +
@@ -3236,7 +3313,7 @@ async function adminListarParceiros(env) {
     "p.barco_capacidade, p.barco_repasse, " +
     "(SELECT COALESCE(SUM(r.pax),0) FROM reservas r WHERE r.barqueiro = p.codigo AND r.status IN " + STATUS_COM_COMISSAO + ") AS barco_pessoas, " +
     "(SELECT COALESCE(SUM(r.pax),0) FROM reservas r WHERE r.barqueiro = p.codigo AND r.status = 'confirmada' AND r.data >= ?1) AS barco_proximas " +
-    "FROM parceiros_indicadores p ORDER BY CASE p.status WHEN 'pendente' THEN 0 WHEN 'ativo' THEN 1 ELSE 2 END, p.id DESC LIMIT 500"
+    "FROM parceiros_indicadores p WHERE p.status <> 'vaga' ORDER BY CASE p.status WHEN 'pendente' THEN 0 WHEN 'ativo' THEN 1 ELSE 2 END, p.id DESC LIMIT 500"
   ).bind(hojeSP()).all();
   return ok({ ok: true, parceiros: results || [] });
 }
@@ -3245,6 +3322,9 @@ async function adminAtualizarParceiro(request, env, id) {
   let b; try { b = await request.json(); } catch { return erro("Corpo inválido.", 400); }
   if (!b || !PARCEIRO_STATUS.includes(b.status)) return erro("Status inválido.", 422);
   await garantirEsquemaParceiros(env);
+  const atual = await env.DB.prepare("SELECT status FROM parceiros_indicadores WHERE id = ?1").bind(Number(id)).first();
+  if (!atual) return erro("Parceiro não encontrado.", 404);
+  if (atual.status === "vaga") return erro("Vaga ainda sem dono: só muda quando o vendedor se cadastrar pelo QR dela.", 409);
   const r = await env.DB.prepare("UPDATE parceiros_indicadores SET status = ?1, atualizado_em = ?2 WHERE id = ?3 RETURNING id")
     .bind(b.status, new Date().toISOString(), Number(id)).first();
   return r ? ok({ ok: true }) : erro("Parceiro não encontrado.", 404);
@@ -3442,7 +3522,7 @@ async function parceiroPublico(env, url) {
   if (!CODIGO_PARCEIRO.test(codigo)) return erro("Parceiro não encontrado.", 404);
   await garantirEsquemaParceiros(env);
   const p = await env.DB.prepare("SELECT nome, tipo, instagram, descricao, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
-  if (!p || p.status === "recusado" || ehPessoa(p.tipo)) return erro("Parceiro não encontrado.", 404);
+  if (!p || p.status === "recusado" || p.status === "vaga" || ehPessoa(p.tipo)) return erro("Parceiro não encontrado.", 404);
   return ok({ ok: true, nome: p.nome, tipo: p.tipo, instagram: p.instagram, descricao: p.descricao, ativo: p.status === "ativo" });
 }
 
@@ -3502,7 +3582,7 @@ async function usarVoucher(b, env) {
   if (!codReserva) return erro("Digite o código da reserva como está no WhatsApp (ex.: TA-ABCD-EFGH).", 422);
   await garantirEsquemaParceiros(env);
   const p = await env.DB.prepare("SELECT id, nome, tipo, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigoParceiro).first();
-  if (!p || p.status === "recusado" || ehPessoa(p.tipo)) return erro("Parceiro não encontrado.", 404);
+  if (!p || p.status === "recusado" || p.status === "vaga" || ehPessoa(p.tipo)) return erro("Parceiro não encontrado.", 404);
   if (p.status !== "ativo") return erro("Este parceiro ainda está em aprovação pela Trindade Adventure. Fale com a equipe no WhatsApp.", 409);
   const r = await env.DB.prepare("SELECT id, codigo, plano, data, status, pax, adultos, voucher FROM reservas WHERE codigo = ?1").bind(codReserva).first();
   if (!r) return erro("Não encontramos essa reserva. Confira o código no WhatsApp da Trindade Adventure.", 404);
@@ -3741,7 +3821,8 @@ async function painelDoParceiro(request, env) {
 async function adminNovoLinkParceiro(env, id) {
   await garantirEsquemaParceiros(env);
   const token = tokenDoParceiro();
-  const r = await env.DB.prepare("UPDATE parceiros_indicadores SET token_hash = ?1, atualizado_em = ?2 WHERE id = ?3 RETURNING codigo")
+  // Vaga livre não tem dono: não ganha link de painel.
+  const r = await env.DB.prepare("UPDATE parceiros_indicadores SET token_hash = ?1, atualizado_em = ?2 WHERE id = ?3 AND status <> 'vaga' RETURNING codigo")
     .bind(await hashDoToken(token), new Date().toISOString(), Number(id)).first();
   return r ? ok({ ok: true, token, codigo: r.codigo }) : erro("Parceiro não encontrado.", 404);
 }
