@@ -1,6 +1,6 @@
 // Parceiros por QR (17/11/2026): cadastro público com 2 fotos, painel (listar, foto, aprovar/recusar) e QR /p/<código>.
 // Uso:  node testes/testar-parceiros.mjs      (wrangler pages dev em http://127.0.0.1:8788, como o testar-api.mjs)
-import { checar, resumo, BASE, iniciarServidorDeCertificados, criarJwtAccess, exec, sql, hojeSP, somaDias } from "./lib-testes.mjs";
+import { checar, resumo, BASE, iniciarServidorDeCertificados, criarJwtAccess, exec, sql, hojeSP, somaDias, post as postPublico, reservaValida } from "./lib-testes.mjs";
 await iniciarServidorDeCertificados();
 
 const FOTO = "data:image/jpeg;base64,/9j/" + "A".repeat(2000);
@@ -124,5 +124,74 @@ const pgp = await fetch(BASE + "/painel-parceiro"); const docp = await pgp.text(
 checar("PV /painel-parceiro → página do painel, noindex, sem cache", pgp.status === 200 && /noindex/.test(pgp.headers.get("x-robots-tag") || "") && /no-store/.test(pgp.headers.get("cache-control") || "") && docp.includes('id="pQrs"'));
 exec(`DELETE FROM vouchers_parceiro WHERE reserva_codigo IN ('${cod}','${cod2}','${cod3}')`);
 exec(`DELETE FROM reservas WHERE id LIKE 'teste-voucher-%'`);
+
+
+// ---------- QRs em branco (07/12/2026): vagas pré-numeradas ----------
+const admPost = (caminho, c) => fetch(BASE + "/api/admin" + caminho, { method: "POST", headers: adm, body: JSON.stringify(c) });
+checar("QB gerar vagas sem login → 401/403", [401, 403].includes((await fetch(BASE + "/api/admin/parceiros/vagas", { method: "POST", headers: { "content-type": "application/json", origin: BASE }, body: JSON.stringify({ quantidade: 1, prefixo: "V" }) })).status));
+checar("QB 51 vagas numa chamada → 422 (máximo 50)", (await admPost("/parceiros/vagas", { quantidade: 51, prefixo: "V" })).status === 422);
+checar("QB 0 vagas → 422", (await admPost("/parceiros/vagas", { quantidade: 0, prefixo: "V" })).status === 422);
+checar("QB prefixo fora de V/P → 422", (await admPost("/parceiros/vagas", { quantidade: 1, prefixo: "X" })).status === 422);
+const antesVagas = sql("SELECT vaga FROM parceiros_indicadores WHERE vaga LIKE 'V%'").map(x => Number(x.vaga.slice(1)));
+const maiorAntes = antesVagas.length ? Math.max(...antesVagas) : 0;
+const g1 = await admPost("/parceiros/vagas", { quantidade: 3, prefixo: "V" }); const jg1 = await g1.json();
+const esperado1 = [1, 2, 3].map(i => "V" + String(maiorAntes + i).padStart(2, "0"));
+checar("QB gerar 3 vagas V → 201, numeradas em sequência depois da maior que já existe", g1.status === 201 && JSON.stringify(jg1.vagas.map(v => v.vaga)) === JSON.stringify(esperado1), JSON.stringify(jg1).slice(0, 200));
+checar("QB cada vaga tem código de 8 [a-z2-7] e URL /p/<código>", jg1.vagas.every(v => /^[a-z2-7]{8}$/.test(v.codigo) && v.url.endsWith("/p/" + v.codigo)));
+const g2 = await (await admPost("/parceiros/vagas", { quantidade: 2, prefixo: "V" })).json();
+checar("QB segunda geração continua a numeração, sem repetir", JSON.stringify(g2.vagas.map(v => v.vaga)) === JSON.stringify([4, 5].map(i => "V" + String(maiorAntes + i).padStart(2, "0"))), JSON.stringify(g2.vagas));
+const todasV = sql("SELECT vaga FROM parceiros_indicadores WHERE vaga IS NOT NULL").map(x => x.vaga);
+checar("QB nenhum número de vaga repetido no banco", new Set(todasV).size === todasV.length);
+const gp = await (await admPost("/parceiros/vagas", { quantidade: 1, prefixo: "P" })).json();
+checar("QB vaga P tem numeração própria (P..)", /^P\d{2,}$/.test(gp.vagas[0].vaga), JSON.stringify(gp));
+const linhaVaga = sql("SELECT nome, status, whatsapp, foto1, pix_chave, token_hash FROM parceiros_indicadores WHERE codigo = ?", jg1.vagas[0].codigo)[0];
+checar("QB vaga nasce como 'Vaga Vnn', status vaga, sem dados pessoais", linhaVaga.nome === "Vaga " + jg1.vagas[0].vaga && linhaVaga.status === "vaga" && !linhaVaga.whatsapp && !linhaVaga.foto1 && !linhaVaga.pix_chave && !linhaVaga.token_hash, JSON.stringify(linhaVaga));
+const vgLista = await (await fetch(BASE + "/api/admin/parceiros/vagas", { headers: adm })).json();
+checar("QB lista de vagas: livre, sem dono", vgLista.vagas.some(v => v.codigo === jg1.vagas[0].codigo && v.situacao === "livre" && !v.dono));
+const vgParc = await (await fetch(BASE + "/api/admin/parceiros", { headers: adm })).json();
+checar("QB vaga livre não aparece na lista de parceiros", !vgParc.parceiros.some(p => p.codigo === jg1.vagas[0].codigo));
+
+// Vaga livre: /p/ leva ao cadastro; reserva com o código não grava venda nem comissão.
+const vA = jg1.vagas[0], vB = jg1.vagas[1];
+const qrLivre = await fetch(BASE + "/p/" + vA.codigo, { redirect: "manual" });
+checar("QB /p/ de vaga livre → 302 para /parceiro?vaga=<código>", qrLivre.status === 302 && (qrLivre.headers.get("location") || "").endsWith("/parceiro?vaga=" + vA.codigo), qrLivre.headers.get("location"));
+const dataV = somaDias(hojeSP(), 7);
+const rv = await (await postPublico("/api/reservas", { corpo: reservaValida({ data: dataV, pax: 2, indicacao: vA.codigo }) })).json();
+const linhaRv = sql("SELECT indicado_por, comissao_valor FROM reservas WHERE codigo = ?", rv.codigo)[0];
+checar("QB reserva com código de vaga livre: sem indicação e sem comissão", rv.ok && !linhaRv.indicado_por && Number(linhaRv.comissao_valor) === 0, JSON.stringify(linhaRv));
+const idVagaA = Number(sql("SELECT id FROM parceiros_indicadores WHERE codigo = ?", vA.codigo)[0].id);
+checar("QB aprovar vaga livre direto (PATCH) → 409", (await fetch(BASE + "/api/admin/parceiros/" + idVagaA, { method: "PATCH", headers: adm, body: JSON.stringify({ status: "ativo" }) })).status === 409);
+checar("QB excluir vaga → 409 (não se apaga)", (await fetch(BASE + "/api/admin/parceiros/" + idVagaA, { method: "DELETE", headers: adm })).status === 409);
+
+// Cadastro pelo QR da vaga: ocupa a mesma linha e o mesmo código, pendente.
+const nomeV = "Vendedor Vaga " + Math.random().toString(36).slice(2, 7);
+const corpoV = { nome: nomeV, tipo: "Vendedor", responsavel: "", whatsapp: "(24) 99207-3621", instagram: "", descricao: "", foto1: FOTO, foto2: "", pix: "vend@exemplo.com", aceiteTermo: true, termoVersao: termo.versao };
+const cv = await post("/api/parceiros/cadastro", { ...corpoV, vaga: vA.codigo }); const jcv = await cv.json();
+checar("QB cadastro com ?vaga → 201, mesmo código da vaga, devolve o número", cv.status === 201 && jcv.codigo === vA.codigo && jcv.vaga === vA.vaga && /^[0-9a-f]{48}$/.test(jcv.token || ""), JSON.stringify(jcv).slice(0, 160));
+const ocupada = sql("SELECT id, nome, status, vaga FROM parceiros_indicadores WHERE codigo = ?", vA.codigo);
+checar("QB a vaga virou o cadastro (uma linha só), pendente, com o número", ocupada.length === 1 && ocupada[0].nome === nomeV && ocupada[0].status === "pendente" && ocupada[0].vaga === vA.vaga, JSON.stringify(ocupada));
+checar("QB segundo cadastro no mesmo QR → 409", (await post("/api/parceiros/cadastro", { ...corpoV, nome: nomeV + " 2", vaga: vA.codigo })).status === 409);
+checar("QB cadastro com vaga inválida → 422", (await post("/api/parceiros/cadastro", { ...corpoV, nome: nomeV + " 3", vaga: "XX!" })).status === 422);
+const vgParc2 = await (await fetch(BASE + "/api/admin/parceiros", { headers: adm })).json();
+checar("QB cadastro pendente aparece na lista com o número da vaga", vgParc2.parceiros.some(p => p.codigo === vA.codigo && p.status === "pendente" && p.vaga === vA.vaga));
+const vgLista2 = await (await fetch(BASE + "/api/admin/parceiros/vagas", { headers: adm })).json();
+checar("QB lista de vagas: pendente, com o nome do dono", vgLista2.vagas.some(v => v.codigo === vA.codigo && v.situacao === "pendente" && v.dono === nomeV));
+const qrPend = await fetch(BASE + "/p/" + vA.codigo, { redirect: "manual" });
+checar("QB /p/ de vaga com dono pendente → home SEM fonte (não atribui)", qrPend.status === 302 && /\/$/.test(qrPend.headers.get("location") || ""), qrPend.headers.get("location"));
+const rp = await (await postPublico("/api/reservas", { corpo: reservaValida({ data: dataV, pax: 2, indicacao: vA.codigo }) })).json();
+const linhaRp = sql("SELECT indicado_por, comissao_valor FROM reservas WHERE codigo = ?", rp.codigo)[0];
+checar("QB reserva com vaga de dono pendente: sem venda nem comissão", rp.ok && !linhaRp.indicado_por && Number(linhaRp.comissao_valor) === 0, JSON.stringify(linhaRp));
+
+// Aprovada: volta ao fluxo normal.
+checar("QB aprovar o cadastro da vaga → 200", (await fetch(BASE + "/api/admin/parceiros/" + Number(ocupada[0].id), { method: "PATCH", headers: adm, body: JSON.stringify({ status: "ativo" }) })).status === 200);
+const qrAtivo = await fetch(BASE + "/p/" + vA.codigo, { redirect: "manual" });
+checar("QB /p/ de vaga aprovada → 302 para /?fonte=parceiro-<código> (como hoje)", qrAtivo.status === 302 && (qrAtivo.headers.get("location") || "").endsWith("/?fonte=parceiro-" + vA.codigo), qrAtivo.headers.get("location"));
+const ra = await (await postPublico("/api/reservas", { corpo: reservaValida({ data: dataV, pax: 3, indicacao: vA.codigo }) })).json();
+const linhaRa = sql("SELECT indicado_por, comissao_valor FROM reservas WHERE codigo = ?", ra.codigo)[0];
+checar("QB reserva com vaga aprovada: indicação e comissão de R$ 10 × 3", ra.ok && linhaRa.indicado_por === vA.codigo && Number(linhaRa.comissao_valor) === 30, JSON.stringify(linhaRa));
+const vgLista3 = await (await fetch(BASE + "/api/admin/parceiros/vagas", { headers: adm })).json();
+checar("QB lista de vagas: ativa", vgLista3.vagas.some(v => v.codigo === vA.codigo && v.situacao === "ativa"));
+checar("QB a outra vaga continua livre", vgLista3.vagas.some(v => v.codigo === vB.codigo && v.situacao === "livre"));
+exec(`DELETE FROM reservas WHERE codigo IN ('${rv.codigo}','${rp.codigo}','${ra.codigo}')`);
 
 resumo();
