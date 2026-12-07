@@ -7,6 +7,10 @@
   var msg = document.getElementById("msgParceiro");
   var botao = document.getElementById("enviarParceiro");
   var convite = new URLSearchParams(location.search).get("c") || "";
+  // QR em branco (07/12/2026): o crachá já impresso traz /p/<código> → /parceiro?vaga=<código>. O cadastro
+  // ocupa essa vaga e o QR impresso passa a ser o deste vendedor depois da aprovação.
+  var vaga = (new URLSearchParams(location.search).get("vaga") || "").toLowerCase();
+  if (!/^[a-z2-7]{8}$/.test(vaga)) vaga = "";
   var LIMITE = 330000;
   var fotos = { foto1: "", foto2: "" };
   var termoVersao = "";
@@ -144,7 +148,7 @@
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        convite: convite, nome: f.nome.value, tipo: vend ? PESSOA[modo] : f.tipo.value, responsavel: vend ? f.nome.value : f.responsavel.value,
+        convite: convite, vaga: vaga, nome: f.nome.value, tipo: vend ? PESSOA[modo] : f.tipo.value, responsavel: vend ? f.nome.value : f.responsavel.value,
         whatsapp: f.whatsapp.value, instagram: f.instagram.value, descricao: f.descricao.value, credenciamento: modo === "guia" ? f.credenciamento.value : "",
         foto1: fotos.foto1, foto2: vend ? "" : fotos.foto2,
         comodidades: !vend && f.tipo.value === "Restaurante" ? [].map.call(form.querySelectorAll('input[name="comodidades"]:checked'), function (c) { return c.value; }) : [],
@@ -173,7 +177,9 @@
     document.querySelector(".parceiro-abas").hidden = true;
     if (PESSOA[modo]) {
       document.getElementById("okCaixaVoucher").hidden = true;
-      document.getElementById("okTexto").textContent = "Seu QR code de indicação já está pronto. Ele passa a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).";
+      document.getElementById("okTexto").textContent = j.vaga
+        ? "Cadastro ligado ao QR " + j.vaga + " que você recebeu. Ele passa a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp)."
+        : "Seu QR code de indicação já está pronto. Ele passa a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).";
     }
     else document.getElementById("okQrVoucher").innerHTML = qr(location.origin + "/v/" + j.codigo);
     document.getElementById("okQrIndicacao").innerHTML = qr(location.origin + "/p/" + j.codigo);
