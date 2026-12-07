@@ -313,6 +313,18 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
       </div>
       <p style="font-size:12px;color:var(--muted);margin-top:8px" id="pLinkConvite"></p>
     </div>
+    <div class="card" id="cardVagas">
+      <h3>QRs em branco (vagas pré-numeradas)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Gera QRs de verdade para mandar à gráfica antes de o vendedor existir. Quem lê o QR de uma vaga <b>livre</b> cai no cadastro, que já nasce preso àquela vaga e fica <b>pendente</b>. Depois de aprovado, o QR funciona como qualquer outro. Vaga livre ou pendente não registra venda nem comissão. Vagas não se apagam (o QR pode já estar impresso).</p>
+      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+        <label style="font-size:13px">Quantidade<br><input id="vagaQtd" type="number" min="1" max="50" step="1" value="10" style="width:90px"></label>
+        <label style="font-size:13px">Tipo<br><select id="vagaPrefixo"><option value="V">V · vendedor</option><option value="P">P · parceiro</option></select></label>
+        <button class="btn primary" id="vagaGerar">Gerar QRs em branco</button>
+        <button class="btn" id="vagaBaixar">Baixar QRs (.zip)</button>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin:8px 0">O .zip traz dois SVG por vaga: com o número pequeno embaixo (V01…) e sem número.</p>
+      <div class="scroll-x"><table id="tabelaVagas"></table></div>
+    </div>
     <div class="card">
       <h3>Vouchers usados nos parceiros</h3>
       <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Cada linha é um voucher confirmado pelo turista no QR do balcão do parceiro (um por reserva, no dia do passeio).</p>
@@ -743,6 +755,79 @@ async function carregarVouchers() {
     d.vouchers.map(v => "<tr><td><b>" + esc(v.numero) + "</b></td><td>" + esc(v.parceiro) + "</td><td>" + esc(v.reserva_codigo) + "</td><td>" + esc(nomePlano(v.plano)) +
       "</td><td>" + esc(dataBR(v.data_passeio)) + "</td><td>" + Number(v.pessoas) + "</td><td>" + realBR(v.valor) + "</td></tr>").join("") + "</tbody>";
 }
+/* ------- QRs em branco (07/12/2026) ------- */
+let ultimasVagas = [];
+const SITUACAO_VAGA = { livre: "livre", pendente: "pendente", ativa: "ativa", recusado: "recusada" };
+async function carregarVagas() {
+  let d;
+  try { d = await api("/parceiros/vagas"); } catch (e) { return; }
+  ultimasVagas = d.vagas || [];
+  const t = $("#tabelaVagas");
+  if (!ultimasVagas.length) { t.innerHTML = '<tbody><tr><td class="vazio">Nenhuma vaga gerada ainda.</td></tr></tbody>'; return; }
+  t.innerHTML = "<thead><tr><th>Vaga</th><th>Situação</th><th>Dono</th><th>Escaneamentos</th><th>Link do QR</th></tr></thead><tbody>" +
+    ultimasVagas.map(v => "<tr><td><b>" + esc(v.vaga) + "</b></td><td><span class=\"pill " + (v.situacao === "ativa" ? "confirmada" : "pendente") + "\">" + esc(SITUACAO_VAGA[v.situacao] || v.situacao) + "</span></td><td>" +
+      esc(v.dono || "—") + "</td><td>" + Number(v.escaneamentos || 0) + "</td><td><a href=\"" + esc(URL_PARCEIRO(v.codigo)) + "\" target=\"_blank\" rel=\"noopener\">" + esc(URL_PARCEIRO(v.codigo)) + "</a></td></tr>").join("") + "</tbody>";
+}
+$("#vagaGerar").addEventListener("click", async () => {
+  const quantidade = Number($("#vagaQtd").value), prefixo = $("#vagaPrefixo").value;
+  if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 50) return aviso("Quantidade de 1 a 50 por vez.", true);
+  if (!confirm("Gerar " + quantidade + " QR(s) em branco do tipo " + prefixo + "? Vagas não se apagam depois.")) return;
+  try {
+    const d = await api("/parceiros/vagas", { method: "POST", body: JSON.stringify({ quantidade, prefixo }) });
+    aviso("Geradas: " + d.vagas.map(v => v.vaga).join(", ") + ". Use “Baixar QRs” para mandar à gráfica.");
+    carregarVagas();
+  } catch (e) { aviso("Erro: " + e.message, true); }
+});
+// SVG de uma vaga, desenhado a partir da matriz do qrcode-generator (sem lib nova). Com rótulo, o número vai
+// pequeno embaixo, centralizado.
+function svgDaVaga(url, rotulo) {
+  const q = qrcode(0, "M"); q.addData(url); q.make();
+  const n = q.getModuleCount(), m = 4, lado = n + 2 * m, extra = rotulo ? 6 : 0;
+  let d = "";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += "M" + (x + m) + " " + (y + m) + "h1v1h-1z";
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + lado + " " + (lado + extra) + '" width="' + lado * 10 + '" height="' + (lado + extra) * 10 + '" shape-rendering="crispEdges">' +
+    '<rect width="100%" height="100%" fill="#fff"/><path fill="#000" d="' + d + '"/>' +
+    (rotulo ? '<text x="' + lado / 2 + '" y="' + (lado + 3.2) + '" font-family="Arial, Helvetica, sans-serif" font-size="4" font-weight="700" text-anchor="middle" fill="#000">' + esc(rotulo) + "</text>" : "") + "</svg>\n";
+}
+// .zip sem compressão (método "store"), montado no navegador: só CRC-32 e os cabeçalhos.
+const TABELA_CRC = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[i] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = TABELA_CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function montarZip(arquivos) {
+  const enc = new TextEncoder(), partes = [], central = [];
+  let pos = 0;
+  for (const a of arquivos) {
+    const nome = enc.encode(a.nome), dados = enc.encode(a.texto), crc = crc32(dados);
+    const loc = new DataView(new ArrayBuffer(30));
+    loc.setUint32(0, 0x04034b50, true); loc.setUint16(4, 20, true); loc.setUint16(8, 0, true);
+    loc.setUint32(14, crc, true); loc.setUint32(18, dados.length, true); loc.setUint32(22, dados.length, true); loc.setUint16(26, nome.length, true);
+    partes.push(new Uint8Array(loc.buffer), nome, dados);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+    cen.setUint32(16, crc, true); cen.setUint32(20, dados.length, true); cen.setUint32(24, dados.length, true); cen.setUint16(28, nome.length, true); cen.setUint32(42, pos, true);
+    central.push(new Uint8Array(cen.buffer), nome);
+    pos += 30 + nome.length + dados.length;
+  }
+  const tamCentral = central.reduce((s, x) => s + x.length, 0);
+  const fim = new DataView(new ArrayBuffer(22));
+  fim.setUint32(0, 0x06054b50, true); fim.setUint16(8, arquivos.length, true); fim.setUint16(10, arquivos.length, true);
+  fim.setUint32(12, tamCentral, true); fim.setUint32(16, pos, true);
+  return new Blob([...partes, ...central, new Uint8Array(fim.buffer)], { type: "application/zip" });
+}
+$("#vagaBaixar").addEventListener("click", async () => {
+  await carregarVagas();
+  if (!ultimasVagas.length) return aviso("Gere as vagas primeiro.", true);
+  const arquivos = [];
+  for (const v of ultimasVagas) {
+    arquivos.push({ nome: "com-numero/" + v.vaga + ".svg", texto: svgDaVaga(URL_PARCEIRO(v.codigo), v.vaga) });
+    arquivos.push({ nome: "sem-numero/" + v.vaga + ".svg", texto: svgDaVaga(URL_PARCEIRO(v.codigo), "") });
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(montarZip(arquivos));
+  a.download = "qrs-em-branco-" + new Date().toISOString().slice(0, 10) + ".zip";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+
 // 25/11/2026: parceiros separados em abas por categoria. Tipos antigos (Comércio, Guia / agência, Outro) caem em "Outros".
 // 25/11/2026 (2ª rodada): uma aba para banana boat, sofá e stand-up juntos e uma só para vendedores e barqueiros.
 const ABA_PENDENTES = "Esperando aprovação";
@@ -784,6 +869,7 @@ $("#verPendentes").addEventListener("click", () => {
 async function carregarParceiros() {
   atualizarConvite();
   carregarVouchers();
+  carregarVagas();
   let d;
   try { d = await api("/parceiros"); } catch (e) { return aviso("Erro: " + e.message, true); }
   ultimosParceiros = d.parceiros || [];
@@ -802,14 +888,14 @@ function desenharListaParceiros() {
   if (!lista.length) { L.innerHTML = '<p class="vazio">' + (abaParceiro === ABA_PENDENTES ? "Nenhum parceiro esperando aprovação." : "Nenhum parceiro nesta categoria ainda.") + "</p>"; return; }
   L.innerHTML = lista.map(p =>
     '<div class="card' + (p.status === "pendente" ? " card-pendente" : "") + '" style="display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start">' +
-      (p.status === "pendente" ? '<div class="pendente-faixa" style="grid-column:1/-1"><b>Esperando aprovação</b> · ' + esc(p.tipo) + ' · cadastrado em ' + esc(dataBR(String(p.criado_em).slice(0, 10))) +
+      (p.status === "pendente" ? '<div class="pendente-faixa" style="grid-column:1/-1"><b>Esperando aprovação</b> · ' + (p.vaga ? "<b>QR " + esc(p.vaga) + "</b> · " : "") + esc(p.tipo) + ' · cadastrado em ' + esc(dataBR(String(p.criado_em).slice(0, 10))) +
         '<div class="pendente-acoes"><button class="btn primary" data-status="ativo" data-id="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Aprovar</button>' +
         '<button class="btn" data-status="recusado" data-id="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Recusar</button></div></div>' : "") +
       '<div style="display:flex;gap:10px"><div style="text-align:center"><div style="width:110px;height:110px">' + qrSvg(URL_PARCEIRO(p.codigo), 3) + "</div>" +
         '<button class="btn sm" data-imprimir="' + esc(p.codigo) + '" data-nome="' + esc(p.nome) + '" style="margin-top:6px">QR indicação</button></div>' +
         (ehPessoaParceiro(p.tipo) ? "" : '<div style="text-align:center"><div style="width:110px;height:110px">' + qrSvg(URL_VOUCHER(p.codigo), 3) + "</div>" +
         '<button class="btn sm" data-imprimir-voucher="' + esc(p.codigo) + '" data-nome="' + esc(p.nome) + '" style="margin-top:6px">QR voucher</button></div>') + "</div>" +
-      "<div><b>" + esc(p.nome) + "</b> · " + esc(p.tipo) + ' <span class="pill ' + (p.status === "ativo" ? "confirmada" : "pendente") + '">' + esc(p.status) + "</span>" +
+      "<div><b>" + esc(p.nome) + "</b>" + (p.vaga ? " · vaga <b>" + esc(p.vaga) + "</b>" : "") + " · " + esc(p.tipo) + ' <span class="pill ' + (p.status === "ativo" ? "confirmada" : "pendente") + '">' + esc(p.status) + "</span>" +
         "<div>Responsável: " + esc(p.responsavel) + " · " + esc(p.whatsapp) + (p.instagram ? " · @" + esc(p.instagram) : "") + "</div>" +
         "<div>" + (ehPessoaParceiro(p.tipo) ? "Pix do vendedor" : "Pix do repasse") + ": <b>" + esc(p.pix_chave || "—") + "</b> · termo " + (p.termo_versao ? esc(p.termo_versao) + " aceito em " + esc(dataBR(String(p.termo_aceito_em).slice(0, 10))) : "<b>não aceito</b>") + "</div>" +
         (p.descricao ? "<div>" + esc(p.descricao) + "</div>" : "") +
@@ -831,7 +917,7 @@ function desenharListaParceiros() {
         (p.status !== "pendente" ? '<button class="btn sm" data-status="pendente" data-id="' + Number(p.id) + '">Voltar a pendente</button>' : "") +
         (ehPessoaParceiro(p.tipo) && Number(p.comissao_a_pagar) > 0 ? '<button class="btn primary sm" data-pagar-comissao="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '" data-valor="' + Number(p.comissao_a_pagar) + '">Marcar comissão como paga</button>' : "") +
         '<button class="btn sm" data-novo-link="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Novo link do painel</button>' +
-        '<button class="btn sm danger" data-excluir-parceiro="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Excluir (teste)</button>' +
+        (p.vaga ? "" : '<button class="btn sm danger" data-excluir-parceiro="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Excluir (teste)</button>') +
       "</div></div>").join("");
 }
 $("#abasParceiros").addEventListener("click", e => {
