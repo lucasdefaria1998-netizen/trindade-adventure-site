@@ -41,3 +41,17 @@ html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){colo
 #climaBar{background:rgb(225 213 189 / .9)}
 @media(max-width:1040px){.js .nav{background:rgb(233 223 203 / .96)}}
 #modalTermos{background:rgb(243 237 224 / .97)}
+/* Mais cor sem escurecer (08/12): areia dourada, cartões creme quente, verde e azul mais vivos,
+   e as manchas coloridas do fundo de volta. */
+:root:root:root,:root:root[data-theme]{
+  --bg:#F0DDB4; --areia:#F0DDB4; --areia-2:#EBD3A3;
+  --surface:#FBF1DC; --papel:#FBF1DC; --surface-2:#F4E3BF;
+  --linha:#DEC48F; --line:#DEC48F; --line-2:#C9A867; --placeholder:#EAD5A8;
+  --mata:#0E7A55; --mata-escura:#0A5E41; --accent:#0E7A55; --accent-hover:#0A5E41; --accent-soft:#CFE8D6;
+  --mar:#1478A0; --agua:#1478A0; --barro:#A65F00; --gold:#A65F00; --barro-soft:#F6D9A8; --gold-soft:#F6D9A8;
+  --vidro-fundo:rgb(251 241 220 / .78); --vidro-fundo-forte:rgb(240 221 180 / .86);
+  --vidro-verde:rgb(14 122 85 / .95); --vidro-verde-hover:rgb(10 94 65 / .97);
+}
+body::before{opacity:1;background:radial-gradient(62vw 54vh at 8% 6%,rgb(20 160 120 / .16),transparent 70%),radial-gradient(54vw 52vh at 96% 34%,rgb(20 120 190 / .14),transparent 70%),radial-gradient(70vw 60vh at 46% 108%,rgb(240 150 60 / .18),transparent 70%)}
+#climaBar{background:rgb(235 211 163 / .92)}
+@media(max-width:1040px){.js .nav{background:rgb(240 221 180 / .97)}}
