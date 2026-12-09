@@ -60,9 +60,9 @@ const CFG = {
    horário-limite de retorno nem exibição de duração — PENDENTE (Lucas)
    definir duração, horários e ponto de encontro do City tour. */
 const PLANOS = [
-  { id:"essencial", nome:"Trindade Essencial", preco:80,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true,
+  { id:"essencial", nome:"Trindade Essencial", preco:80,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:true,
     resumo:"Trilha guiada até a Praia do Cachadaço, snorkel na piscina natural e a Pedra que Engole." },
-  { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true,
+  { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:true,
     resumo:"Mergulho de snorkel na piscina natural, Pedra que Engole e almoço." },
   // Horários fixos definidos pela operação em 24/10/2026: 08:30 ou 11:00 (saída 20 min depois). A
   // concentração das 11h não passa pelo horário-limite de retorno padrão (semCorteRetorno) — mesmo
@@ -70,8 +70,11 @@ const PLANOS = [
   { id:"boat", barqueiro:true,      nome:"Trindade Boat",      preco:400, voucher:60, dur:"≈ 8h", duracaoMin:480, horarios:[8.5, 11], semCorteRetorno:true,
     resumo:"Barco por cinco paradas na costa da Trindade, snorkel na piscina natural e almoço." },
   // 26/11/2026: trilha como no Essencial/Adventure e, no lugar do voucher, banana boat, sofá OU stand-up (escolha na reserva).
-  { id:"diversao", nome:"Trindade Diversão", preco:150, voucher:0, dur:"≈ 3h", duracaoMin:180, horarios:null, brinquedo:true,
+  { id:"diversao", nome:"Trindade Diversão", preco:150, voucher:0, dur:"≈ 3h", duracaoMin:180, horarios:null, brinquedo:true, voltaBarco:true,
     resumo:"Trilha guiada até a piscina natural e uma atividade na água: banana boat, sofá ou stand-up." },
+  // 08/12/2026: trilha guiada até a Cabeça do Índio (o _worker.js é quem vale).
+  { id:"cabeca-do-indio", nome:"Cabeça do Índio", preco:120, voucher:0, dur:"≈ 5h", duracaoMin:300, horarios:null,
+    resumo:"Trilha guiada até a Cabeça do Índio, a pedra em forma de rosto na costa de Trindade." },
   // City tour Paraty: sem duração, horário nem ponto de encontro definidos ainda (PENDENTE Lucas) —
   // por isso fica fora de PLANOS no _worker.js, como os demais passeios sob consulta. Aqui ele entra só
   // para aparecer como opção selecionável no passo 1 do /reservar; o envio não passa pela API, vai
@@ -87,6 +90,8 @@ const planoPor = id => PLANOS.find(p => p.id === id) || PLANOS[1];
 // Adicional banana boat (24/11/2026): R$ 50 por pessoa que vai no banana, só nos planos com bananaBoat
 // (Essencial e Adventure). O mesmo valor está no _worker.js (BANANA_BOAT_PRECO), que é quem vale.
 const BANANA_BOAT_PRECO = 50;
+// Adesão volta de barco (08/12/2026): R$ 25 por pessoa, nos planos com voltaBarco (igual ao _worker.js).
+const VOLTA_BARCO_PRECO = 25;
 
 /* Selos do passeio. O texto visível fica no HTML; o ícone é só apoio (aria-hidden).
    O selo de snorkel não entra aqui até o dono dizer em qual passeio o equipamento é incluso.
@@ -1230,6 +1235,7 @@ const reserva = {
   criancas: 0,     // até 12 anos, não pagam
   idades: [],
   banana: 0,       // pessoas no banana boat (adicional), 0 = não quer
+  volta: 0,        // pessoas que voltam de barco (adesão), 0 = voltam pela trilha
   brinquedo: "",   // Trindade Diversão: "Banana boat", "Sofá" ou "Stand-up"
   comoConheceu: "",
   instagramCliente: "",
@@ -1244,11 +1250,12 @@ function grupoDaReserva() {
   const idades = (reserva.idades || []).slice(0, criancas);
   const pessoas = pagantes + criancas;
   const banana = planoPor(reserva.plano).bananaBoat ? Math.min(pessoas, Math.max(0, reserva.banana || 0)) : 0;
-  return { pagantes, criancas, idades, pessoas, banana };
+  const volta = planoPor(reserva.plano).voltaBarco ? Math.min(pessoas, Math.max(0, reserva.volta || 0)) : 0;
+  return { pagantes, criancas, idades, pessoas, banana, volta };
 }
 
 // Total do pedido: passeio (só quem paga) + banana boat (quem vai no banana).
-const totalDaReserva = (p, g) => p.preco * g.pagantes + BANANA_BOAT_PRECO * g.banana;
+const totalDaReserva = (p, g) => p.preco * g.pagantes + BANANA_BOAT_PRECO * g.banana + VOLTA_BARCO_PRECO * (g.volta || 0);
 
 // Última leitura real de vagas vinda do backend, para a data em foco. Fica
 // null sempre que a API não respondeu — nesse caso a grade de horários volta
@@ -1457,6 +1464,13 @@ function desenharPax() {
       .map(n => `<option value="${n}">${n === 0 ? "Não, obrigado" : n + (n === 1 ? " pessoa" : " pessoas") + " · +" + BRL(n * BANANA_BOAT_PRECO)}</option>`).join("");
     selBanana.value = String(g.banana);
   }
+  const campoVolta = $("#campoVolta"), selVolta = $("#fVolta");
+  if (campoVolta && selVolta) {
+    campoVolta.hidden = !planoPor(reserva.plano).voltaBarco;
+    selVolta.innerHTML = Array.from({ length: g.pessoas + 1 }, (_, i) => i)
+      .map(n => `<option value="${n}">${n === 0 ? "Não, volto pela trilha" : n + (n === 1 ? " pessoa" : " pessoas") + " · +" + BRL(n * VOLTA_BARCO_PRECO)}</option>`).join("");
+    selVolta.value = String(g.volta);
+  }
   const campoBrinquedo = $("#campoBrinquedo");
   if (campoBrinquedo) campoBrinquedo.hidden = !planoPor(reserva.plano).brinquedo;
   atualizarBarqueiros();
@@ -1540,6 +1554,14 @@ function desenharResumo() {
     if (g.banana) {
       $("#rsBananaCalc").textContent = `Banana boat · ${BRL(BANANA_BOAT_PRECO)} × ${g.banana}`;
       $("#rsBanana").textContent = BRL(BANANA_BOAT_PRECO * g.banana);
+    }
+  }
+  const rsVolta = $("#rsVoltaLinha");
+  if (rsVolta) {
+    rsVolta.hidden = !g.volta;
+    if (g.volta) {
+      $("#rsVoltaCalc").textContent = `Volta de barco · ${BRL(VOLTA_BARCO_PRECO)} × ${g.volta}`;
+      $("#rsVolta").textContent = BRL(VOLTA_BARCO_PRECO * g.volta);
     }
   }
   $("#rsTotal").textContent = BRL(total);
@@ -1726,6 +1748,7 @@ function mensagemWhatsApp(dados) {
   if (p.brinquedo && reserva.brinquedo) linhas.push(`Atividade na água: ${reserva.brinquedo}`);
   if (p.barqueiro && reserva.barqueiro) { const o = $("#fBarqueiro") && $("#fBarqueiro").selectedOptions[0]; if (o) linhas.push(`Barqueiro: ${o.textContent.split(" · ")[0]}`); }
   if (g.banana) linhas.push(`Adicional banana boat: ${g.banana} ${g.banana === 1 ? "pessoa" : "pessoas"} × ${BRL(BANANA_BOAT_PRECO)} = ${BRL(g.banana * BANANA_BOAT_PRECO)}`);
+  if (g.volta) linhas.push(`Adesão volta de barco: ${g.volta} ${g.volta === 1 ? "pessoa" : "pessoas"} × ${BRL(VOLTA_BARCO_PRECO)} = ${BRL(g.volta * VOLTA_BARCO_PRECO)}`);
   linhas.push(`Total: ${BRL(total)}` + (voucher ? ` (inclui ${BRL(voucher)} de voucher nos parceiros)` : ""));
   if (p.horarioCombinado) {
     linhas.push(p.sinalFixo != null
@@ -1902,7 +1925,7 @@ const RetornoPagamento = {
     try {
       localStorage.setItem(this.chave(ref), JSON.stringify({
         nome: String(dados.nome || "").slice(0, 80), tel: String(dados.tel || "").slice(0, 30),
-        banana: Number(dados.banana) || 0, criancas: Number(dados.criancas) || 0, t: Date.now()
+        banana: Number(dados.banana) || 0, volta: Number(dados.volta) || 0, criancas: Number(dados.criancas) || 0, t: Date.now()
       }));
     } catch (e) { /* sem armazenamento: a mensagem sai sem nome */ }
   },
@@ -1944,6 +1967,7 @@ const RetornoPagamento = {
     if (st.hora && st.hora !== "00:00") linhas.push(`Horário: ${st.hora}`);
     if (st.pax) linhas.push(`Pessoas: ${st.pax}`);
     if (extra.banana) linhas.push(`Banana boat: ${extra.banana} ${extra.banana === 1 ? "pessoa" : "pessoas"}`);
+    if (extra.volta) linhas.push(`Volta de barco: ${extra.volta} ${extra.volta === 1 ? "pessoa" : "pessoas"}`);
     linhas.push(`Valor pago pelo site: ${BRL(st.valor)}`);
     if (Number(st.saldo) > 0) linhas.push(`Saldo no dia: ${BRL(st.saldo)}`);
     if (extra.nome) linhas.push("", `Nome: ${extra.nome}`);
@@ -2166,6 +2190,7 @@ function mostrarConfirmacao(dados) {
         `}
         <div class="linha"><span>Pessoas</span><b class="num">${g.criancas ? esc(g.pagantes + " pagam + " + g.criancas + (g.criancas === 1 ? " criança" : " crianças")) : inteiroSeguro(g.pessoas)}</b></div>
         ${g.banana ? `<div class="linha"><span>Banana boat</span><b class="num">${inteiroSeguro(g.banana)} × ${esc(BRL(BANANA_BOAT_PRECO))}</b></div>` : ""}
+        ${g.volta ? `<div class="linha"><span>Volta de barco</span><b class="num">${inteiroSeguro(g.volta)} × ${esc(BRL(VOLTA_BARCO_PRECO))}</b></div>` : ""}
         <div class="linha"><span>Total</span><b class="num">${esc(BRL(total))}</b></div>
         ${voucher ? `<div class="linha linha-ouro"><span>Voucher parceiros</span><b class="num">incluso · ${esc(BRL(voucher))}</b></div>` : ""}
       </div>
@@ -2363,6 +2388,11 @@ function ligarReserva() {
     reserva.banana = Number(ev.target.value) || 0;
     desenharResumo();
   });
+  const selVolta = $("#fVolta");
+  if (selVolta) selVolta.addEventListener("change", ev => {
+    reserva.volta = Number(ev.target.value) || 0;
+    desenharResumo();
+  });
   const boxIdades = $("#idadesCriancas");
   if (boxIdades) boxIdades.addEventListener("input", ev => {
     const i = Number(ev.target.dataset.idade);
@@ -2428,7 +2458,7 @@ function ligarReserva() {
     const o = Origem.detectar();
     const gEnvio = grupoDaReserva();
     const parceiroAtivo = Parceiro.ativo();
-    const chave = chaveDoEnvio([reserva.plano, reserva.data, reserva.hora, gEnvio.pagantes, gEnvio.criancas, gEnvio.idades.join("."), gEnvio.banana, dadosForm.tel, dadosForm.nome].join("|"));
+    const chave = chaveDoEnvio([reserva.plano, reserva.data, reserva.hora, gEnvio.pagantes, gEnvio.criancas, gEnvio.idades.join("."), gEnvio.banana, gEnvio.volta, dadosForm.tel, dadosForm.nome].join("|"));
     // Token novo do desafio anti-robô a cada envio. Sem ele (script bloqueado, rede ruim) não
     // adianta chamar o servidor: vai direto para o WhatsApp, abaixo, com a mesma aba já aberta.
     const tokenAnti = await Turnstile.token();
@@ -2444,6 +2474,7 @@ function ligarReserva() {
         pax: gEnvio.pessoas, adultos: gEnvio.pagantes, criancas: gEnvio.criancas,
         idadesCriancas: gEnvio.idades.map(n => Number(n)),
         bananaBoat: gEnvio.banana,
+        voltaBarco: gEnvio.volta,
         brinquedo: planoPor(reserva.plano).brinquedo ? reserva.brinquedo : undefined,
         barqueiro: planoPor(reserva.plano).barqueiro && reserva.barqueiro ? reserva.barqueiro : undefined,
         indicacao: Indicacao.codigo() || undefined,
@@ -2484,7 +2515,7 @@ function ligarReserva() {
     if (pgResp && pgResp.pix && typeof pgResp.pix.copiaCola === "string" && RetornoPagamento.REF.test(String(pgResp.ref))) {
       chaveEnvio = null;
       const gPix = grupoDaReserva();
-      RetornoPagamento.guardar(pgResp.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gPix.banana, criancas: gPix.criancas });
+      RetornoPagamento.guardar(pgResp.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gPix.banana, volta: gPix.volta, criancas: gPix.criancas });
       mostrarPix(pgResp);
       return;
     }
@@ -2493,7 +2524,7 @@ function ligarReserva() {
     if (linkPix && forma) {
       chaveEnvio = null;
       const gCartao = grupoDaReserva();
-      RetornoPagamento.guardar(pgResp.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gCartao.banana, criancas: gCartao.criancas });
+      RetornoPagamento.guardar(pgResp.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gCartao.banana, volta: gCartao.volta, criancas: gCartao.criancas });
       mostrarPagamento(pgResp);
       location.href = linkPix;
       return;
@@ -2503,7 +2534,7 @@ function ligarReserva() {
       else window.open(linkPix, "_blank", "noopener");
       chaveEnvio = null;
       const gEnvio = grupoDaReserva();
-      RetornoPagamento.guardar(resultado.corpo.pagamento.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gEnvio.banana, criancas: gEnvio.criancas });
+      RetornoPagamento.guardar(resultado.corpo.pagamento.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gEnvio.banana, volta: gEnvio.volta, criancas: gEnvio.criancas });
       mostrarPagamento(resultado.corpo.pagamento);
       return;
     }

@@ -61,6 +61,10 @@
   "metaPixelId": "",
   "imagemPadrao": "/assets/og-capa-mirante.jpg",
   "imagensDim": {
+    "/assets/indio-pedra-1280.jpg": [
+      1280,
+      853
+    ],
     "/assets/og-capa-mirante.jpg": [
       1200,
       630
@@ -162,6 +166,16 @@
       },
       "titulo": "Trindade Diversão: trilha e água | Trindade Adventure",
       "descricao": "Trilha guiada até a piscina natural de Trindade e uma atividade na água à escolha: banana boat, sofá ou stand-up. R$ 150 por pessoa, cerca de 3h."
+    },
+    "/passeios/cabeca-do-indio": {
+      "secao": "passeios",
+      "foco": {
+        "plano": "cabeca-do-indio"
+      },
+      "titulo": "Trilha da Cabeça do Índio em Trindade | Trindade Adventure",
+      "descricao": "Trilha guiada até a Cabeça do Índio, a pedra em forma de rosto na costa de Trindade, Paraty. R$ 120 por pessoa, cerca de 5h.",
+      "imagem": "/assets/indio-pedra-1280.jpg",
+      "imagemAlt": "A Cabeça do Índio em Trindade: pedra em forma de rosto de perfil à beira do mar"
     },
     "/historia": {
       "secao": "historia",
@@ -300,7 +314,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="/teste-claro.css?v=4">
+<link rel="stylesheet" href="/teste-claro.css?v=5" media="print" data-async>
 </head>
 <body data-js-motion="/motion.js?v=20261116-p13">
 <!-- Tela de carregamento (17/11/2026): a logo completa, com só as ondas se mexendo. Aparece na primeira página da visita
@@ -533,6 +547,7 @@
             <li>Snorkel e Pedra que Engole</li>
           </ul>
           <p class="card-adicional">Adicional: banana boat, R$ 50 por pessoa</p>
+          <p class="card-adicional">Volta de barco: + R$ 25 por pessoa</p>
           <p class="card-garantia">Cancelamento gratuito até 12 h antes da saída</p>
           <div class="card-acoes">
             <a class="btn btn-secundario" href="/passeios/essencial">Saiba mais</a>
@@ -572,6 +587,7 @@
             <li>Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</li>
           </ul>
           <p class="card-adicional">Adicional: banana boat, R$ 50 por pessoa</p>
+          <p class="card-adicional">Volta de barco: + R$ 25 por pessoa</p>
           <p class="card-garantia">Cancelamento gratuito até 12 h antes da saída</p>
           <div class="card-acoes">
             <a class="btn btn-secundario" href="/passeios/adventure">Saiba mais</a>
@@ -670,10 +686,48 @@
             <li>Snorkel e Pedra que Engole</li>
             <li>Banana boat, sofá ou stand-up (você escolhe)</li>
           </ul>
+          <p class="card-adicional">Volta de barco: + R$ 25 por pessoa</p>
           <p class="card-garantia">Cancelamento gratuito até 12 h antes da saída</p>
           <div class="card-acoes">
             <a class="btn btn-secundario" href="/passeios/diversao">Saiba mais</a>
             <a class="btn btn-primario" href="/reservar?plano=diversao">Reservar</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card-passeio" id="card-cabeca-do-indio" data-href="/passeios/cabeca-do-indio">
+        <div class="galeria" data-galeria>
+          <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do passeio Cabeça do Índio">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 3">
+              <img src="/assets/indio-pedra-640.jpg" srcset="/assets/indio-pedra-640.jpg 640w, /assets/indio-pedra-1280.jpg 1280w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1280" height="853" alt="A Cabeça do Índio em Trindade: grande pedra em forma de rosto de perfil sobre a mata, à beira do mar azul" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 3">
+              <img src="/assets/indio-perto-640.jpg" srcset="/assets/indio-perto-640.jpg 640w, /assets/indio-perto-1280.jpg 1280w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1280" height="900" alt="A Cabeça do Índio vista de perto, com as listras da pedra formando o rosto e a mata ao lado" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 3">
+              <img src="/assets/indio-vista-de-cima-640.jpg" srcset="/assets/indio-vista-de-cima-640.jpg 640w, /assets/indio-vista-de-cima-1280.jpg 1280w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 45vw, 338px" width="1280" height="960" alt="Vista do alto da trilha da Cabeça do Índio: mar calmo, duas ilhas de mata e as montanhas da costa" loading="lazy" decoding="async">
+            </figure>
+          </div>
+          <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
+          <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
+        </div>
+        <div class="galeria-indicador" aria-hidden="true">
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 3</span>
+        </div>
+        <div class="card-corpo">
+          <a class="sr" href="/passeios/cabeca-do-indio">Ver detalhes do passeio Cabeça do Índio</a>
+          <h3>Cabeça do Índio</h3>
+          <p class="card-preco"><b>R$ 120</b><span>por pessoa</span><span class="card-duracao">≈ 5h</span></p>
+          <ul class="lista-check card-inclusos">
+            <li>Guia local</li>
+            <li>Trilha até a Cabeça do Índio</li>
+            <li>Mirantes e tempo para fotos</li>
+          </ul>
+          <p class="card-garantia">Cancelamento gratuito até 12 h antes da saída</p>
+          <div class="card-acoes">
+            <a class="btn btn-secundario" href="/passeios/cabeca-do-indio">Saiba mais</a>
+            <a class="btn btn-primario" href="/reservar?plano=cabeca-do-indio">Reservar</a>
           </div>
         </div>
       </article>
@@ -898,6 +952,7 @@
     <button class="aba" role="tab" id="aba-adventure" aria-controls="roteiro-adventure" aria-selected="false" data-aba="adventure" tabindex="-1"><span class="aba-pre">Trindade </span>Adventure <span class="aba-preco">R$ 150</span></button>
     <button class="aba" role="tab" id="aba-boat" aria-controls="roteiro-boat" aria-selected="false" data-aba="boat" tabindex="-1"><span class="aba-pre">Trindade </span>Boat <span class="aba-preco">R$ 400</span></button>
     <button class="aba" role="tab" id="aba-diversao" aria-controls="roteiro-diversao" aria-selected="false" data-aba="diversao" tabindex="-1"><span class="aba-pre">Trindade </span>Diversão <span class="aba-preco">R$ 150</span></button>
+    <button class="aba" role="tab" id="aba-cabeca-do-indio" aria-controls="roteiro-cabeca-do-indio" aria-selected="false" data-aba="cabeca-do-indio" tabindex="-1">Cabeça do Índio <span class="aba-preco">R$ 120</span></button>
   </div>
 
   <div class="painel-roteiro" id="roteiro-essencial" role="tabpanel" aria-labelledby="aba-essencial" tabindex="0">
@@ -1279,6 +1334,65 @@
     </div>
   </div>
 
+  <div class="painel-roteiro" id="roteiro-cabeca-do-indio" role="tabpanel" aria-labelledby="aba-cabeca-do-indio" tabindex="0" hidden>
+    <div class="passeio-capa" data-capa="cabeca-do-indio">
+      <img class="capa-foto" src="/assets/indio-pedra-1280.jpg" srcset="/assets/indio-pedra-640.jpg 640w, /assets/indio-pedra-1280.jpg 1280w" sizes="100vw" alt="" loading="lazy" decoding="async">
+      <div class="capa-texto">
+        <p class="capa-titulo">Cabeça do Índio</p>
+        <p class="capa-linha"><b>R$ 120</b> por pessoa · ≈ 5h · trilha guiada até a pedra em forma de rosto</p>
+        <div class="capa-acoes"><a class="btn btn-claro" href="/reservar?plano=cabeca-do-indio">Reservar</a><a class="btn btn-contorno-claro" href="#detalhes-cabeca-do-indio">Ver o roteiro</a></div>
+      </div>
+    </div>
+    <span id="detalhes-cabeca-do-indio"></span>
+    <div class="roteiro">
+      <div class="roteiro-resumo">
+        <div class="galeria" data-galeria>
+          <div class="galeria-trilho" tabindex="0" role="region" aria-roledescription="carrossel" aria-label="Fotos do passeio Cabeça do Índio">
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="1 de 3">
+              <img src="/assets/indio-pedra-640.jpg" srcset="/assets/indio-pedra-640.jpg 640w, /assets/indio-pedra-1280.jpg 1280w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1280" height="853" alt="A Cabeça do Índio em Trindade: grande pedra em forma de rosto de perfil sobre a mata, à beira do mar azul" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="2 de 3">
+              <img src="/assets/indio-perto-640.jpg" srcset="/assets/indio-perto-640.jpg 640w, /assets/indio-perto-1280.jpg 1280w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1280" height="900" alt="A Cabeça do Índio vista de perto, com as listras da pedra formando o rosto e a mata ao lado" loading="lazy" decoding="async">
+            </figure>
+            <figure class="galeria-slide" aria-roledescription="slide" aria-label="3 de 3">
+              <img src="/assets/indio-vista-de-cima-640.jpg" srcset="/assets/indio-vista-de-cima-640.jpg 640w, /assets/indio-vista-de-cima-1280.jpg 1280w" sizes="(max-width: 360px) 326px, (max-width: 760px) 92vw, (max-width: 1024px) 93vw, (max-width: 1350px) 51vw, 634px" width="1280" height="960" alt="Vista do alto da trilha da Cabeça do Índio: mar calmo, duas ilhas de mata e as montanhas da costa" loading="lazy" decoding="async">
+            </figure>
+          </div>
+          <button type="button" class="galeria-seta galeria-ant" data-galeria-ant aria-label="Foto anterior" disabled><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
+          <button type="button" class="galeria-seta galeria-prox" data-galeria-prox aria-label="Próxima foto"><svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></button>
+        </div>
+        <div class="galeria-indicador" aria-hidden="true">
+          <span class="galeria-pontos"><i class="ativo"></i><i></i><i></i></span>
+          <span class="galeria-contador num"><b data-galeria-atual>1</b> / 3</span>
+        </div>
+        <div class="roteiro-info">
+          <div class="roteiro-titulo"><h2 data-titulo-foco>Cabeça do Índio</h2><p class="tour-preco"><b>R$ 120</b><span>por pessoa</span></p></div>
+          <p class="roteiro-meta">≈ 5h · saídas <span data-faixa-horarios="cabeca-do-indio" data-formato="hhmm">de 08:00 às 13:00</span></p>
+          <p>Trilha guiada pela Mata Atlântica até a Cabeça do Índio, a pedra que forma um rosto de perfil na costa de Trindade. No caminho, mirantes sobre o mar e as ilhas, com tempo para fotos.</p>
+          <div class="incluso">
+            <div><h3>Incluso</h3><ul class="lista-check">
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Guia acompanhando o grupo</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Trilha até a Cabeça do Índio</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Paradas nos mirantes para fotos</li>
+            </ul></div>
+            <div><h3>Não incluso</h3><ul class="lista-check lista-nao">
+              <li><svg class="ico" aria-hidden="true"><use href="#i-menos"/></svg>Almoço</li>
+              <li><svg class="ico" aria-hidden="true"><use href="#i-menos"/></svg>Transporte até Trindade</li>
+            </ul></div>
+          </div>
+          <ul class="selos-passeio">
+            <li><svg class="ico" aria-hidden="true"><use href="#i-selo-guia"/></svg><span>Guia local</span></li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-selo-seguranca"/></svg><span>Orientações de segurança</span></li>
+            <li data-pagamento="online"><svg class="ico" aria-hidden="true"><use href="#i-selo-pagamento"/></svg><span>Pagamento protegido</span></li>
+            <li><svg class="ico" aria-hidden="true"><use href="#i-selo-reserva"/></svg><span>Reserva digital confirmada</span></li>
+          </ul>
+          <a class="btn btn-primario btn-largo" href="/reservar?plano=cabeca-do-indio">Reservar Cabeça do Índio</a>
+          <p class="nota nota-credito">Fotos: Filipo Tardim (CC BY-SA 4.0), Vinicius Moreira Rodrigues (CC BY-SA 3.0, recortada) e Samuel Kosoba (CC BY 3.0), via Wikimedia Commons.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <section class="bloco" aria-labelledby="titulo-city-tour-roteiros">
     <header class="cabeca">
       <h2 id="titulo-city-tour-roteiros">City tour Paraty</h2>
@@ -1526,6 +1640,9 @@
           <label class="field" id="campoBanana" hidden>Banana boat <span class="hint">adicional · R$ 50 por pessoa</span>
             <select id="fBanana" name="bananaBoat"></select>
           </label>
+          <label class="field" id="campoVolta" hidden>Volta de barco <span class="hint">adesão · R$ 25 por pessoa</span>
+            <select id="fVolta" name="voltaBarco"></select>
+          </label>
           <label class="field" id="campoBrinquedo" hidden>Atividade na água <span class="hint">incluída no Trindade Diversão</span>
             <select id="fBrinquedo" name="brinquedo">
               <option value="">Escolha uma</option>
@@ -1602,6 +1719,7 @@
       <div class="linha"><span>Pessoas</span><b class="num" id="rsPax">—</b></div>
       <div class="linha linha-sep"><span id="rsCalculo">—</span><b class="num" id="rsSubtotal">—</b></div>
       <div class="linha" id="rsBananaLinha" hidden><span id="rsBananaCalc">Banana boat</span><b class="num" id="rsBanana">—</b></div>
+      <div class="linha" id="rsVoltaLinha" hidden><span id="rsVoltaCalc">Volta de barco</span><b class="num" id="rsVolta">—</b></div>
       <div class="linha linha-ouro" id="rsVoucherLinha" hidden><span>Voucher parceiros</span><b class="num" id="rsVoucher">—</b></div>
       <div class="linha linha-total"><span>Total</span><b class="num" id="rsTotal">—</b></div>
       <div class="linha"><span>A pagar</span><b class="num" id="rsSinal">—</b></div>
@@ -2149,7 +2267,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261202-comodidades" defer></script>
+<script src="/app.min.js?v=20261208-indio" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>

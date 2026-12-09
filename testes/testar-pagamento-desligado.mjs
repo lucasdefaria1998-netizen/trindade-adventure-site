@@ -159,7 +159,7 @@ for (const [nomeFlag, flag] of FLAGS) {
   for (const caminho of ["/api/disponibilidade?data=" + AMANHA, "/api/disponibilidade?data=2026-10-26", "/api/pagamento?ref=" + "a".repeat(32)]) {
     const rn = await chamar(novo, envNovo, caminho), rr = await chamar(ref, envRef, caminho);
     // 26/11/2026: o Trindade Diversão entrou em horariosPorPlano; o resto da resposta segue igual.
-    if (caminho.startsWith("/api/disponibilidade")) { try { const j = JSON.parse(rn.texto); if (j.horariosPorPlano) delete j.horariosPorPlano.diversao; rn.texto = JSON.stringify(j); } catch {} }
+    if (caminho.startsWith("/api/disponibilidade")) { try { const j = JSON.parse(rn.texto); if (j.horariosPorPlano) { delete j.horariosPorPlano.diversao; delete j.horariosPorPlano["cabeca-do-indio"]; } rn.texto = JSON.stringify(j); } catch {} }
     checar(`[${nomeFlag}] GET ${caminho}: igual ao ${REF}`, rn.status === rr.status && rn.texto === rr.texto, `${rn.status} ${rn.texto.slice(0, 200)} | ${rr.status} ${rr.texto.slice(0, 200)}`);
   }
   for (const [caminho, metodo, cab] of [["/api/asaas/webhook", "POST", { "asaas-access-token": "token-de-teste" }], ["/api/tarefas/pagamento", "POST", { "x-tarefas-token": "t" }]]) {
@@ -173,7 +173,7 @@ for (const [nomeFlag, flag] of FLAGS) {
   const lr = await chamar(ref, envRef, "/api/admin/reservas?status=todas", { cab: adm });
   const semPreco = t => JSON.parse(sortear(t)).reservas.map(r => {
     const o = { ...r, criado_em: "x", total: r.plano === "essencial" ? "x" : r.total };
-    delete o.adultos; delete o.criancas; delete o.idades_criancas; delete o.banana_boat; // banana_boat: adicional de 24/11/2026
+    delete o.adultos; delete o.criancas; delete o.idades_criancas; delete o.banana_boat; delete o.volta_barco; // banana_boat: adicional de 24/11/2026; volta_barco: adesão de 08/12/2026
     return o;
   });
   checar(`[${nomeFlag}] GET /api/admin/reservas: mesmas reservas e mesmos campos do ${REF} (sem colunas de pagamento)`, ln.status === 200 && lr.status === 200 && JSON.stringify(semPreco(ln.texto)) === JSON.stringify(semPreco(lr.texto)) && !/pagamento_|pago_centavos|saldo_link/.test(ln.texto), `${ln.texto.slice(0, 300)}`);

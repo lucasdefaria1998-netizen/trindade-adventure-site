@@ -616,7 +616,7 @@ async function carregarReservas() {
       return "<tr><td>" + dataBR(r.data) + "</td><td>" + hLabel(r.hora) + "</td><td>" + r.codigo +
         "</td><td>" + esc(r.nome) + ig + "</td><td>" + esc(r.telefone || "—") +
         (r.email ? "<br>" + esc(r.email) : "") +         "</td><td>" + esc(nomePlano(r.plano)) +
-        "</td><td>" + textoPax(r) + (Number(r.banana_boat) > 0 ? '<br><span style="color:var(--gold)">+ banana boat: ' + Number(r.banana_boat) + "</span>" : "") + "</td><td>" + money(r.total) + "</td><td>" + esc(orig) +
+        "</td><td>" + textoPax(r) + (Number(r.banana_boat) > 0 ? '<br><span style="color:var(--gold)">+ banana boat: ' + Number(r.banana_boat) + "</span>" : "") + (Number(r.volta_barco) > 0 ? '<br><span style="color:var(--gold)">+ volta de barco: ' + Number(r.volta_barco) + "</span>" : "") + "</td><td>" + money(r.total) + "</td><td>" + esc(orig) +
         '</td><td><span class="pill ' + r.status + '">' + rotStatus(r.status) + "</span>" +
         (r.pagamento_status ? '<br><span style="color:var(--muted)">' + esc(rotPagamento(r.pagamento_status)) + "</span>" : "") +
         (r.saldo_forma === "presencial" && r.saldo_centavos > 0 ? '<br><span style="color:var(--muted)">saldo ' + money(r.saldo_centavos / 100) + " no dia</span>" : "") +

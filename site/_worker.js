@@ -1279,22 +1279,26 @@ const RETORNO_LIMITE_PADRAO = "18:20";
 // Todo plano daqui tem preço fixo e horário fixo: todos seguem a regra de pagamento online 30%/100%
 // (ver PAGAMENTO, mais abaixo). O voucher já está DENTRO do preço (Adventure R$ 150 inclui R$ 60).
 const PLANOS = {
-  essencial: { nome: "Trindade Essencial", preco: 80, voucher: 0, duracaoMin: 180, horarios: null, bananaBoat: true },
-  adventure: { nome: "Trindade Adventure", preco: 150, voucher: 60, duracaoMin: 180, horarios: null, bananaBoat: true },
+  essencial: { nome: "Trindade Essencial", preco: 80, voucher: 0, duracaoMin: 180, horarios: null, bananaBoat: true, voltaBarco: true },
+  adventure: { nome: "Trindade Adventure", preco: 150, voucher: 60, duracaoMin: 180, horarios: null, bananaBoat: true, voltaBarco: true },
   // Horários fixos definidos pela operação em 24/10/2026: encontro às 8h30 OU às 11h (saída 20 min
   // depois), sem grade de hora em hora. semCorteRetorno porque a concentração das 11h + duração do
   // Boat (8h) passaria do horário-limite de retorno padrão (18:20) — o Lucas pediu o horário mesmo
   // assim, então essa lista fixa não é filtrada pela regra de retorno (ver horariosDoPlano abaixo).
   boat: { nome: "Trindade Boat", preco: 400, voucher: 60, duracaoMin: 480, horarios: [8.5, 11], semCorteRetorno: true },
   // 26/11/2026: trilha igual à do Essencial/Adventure e, no lugar do voucher, uma atividade na água à escolha.
-  diversao: { nome: "Trindade Diversão", preco: 150, voucher: 0, duracaoMin: 180, horarios: null, brinquedo: true }
+  diversao: { nome: "Trindade Diversão", preco: 150, voucher: 0, duracaoMin: 180, horarios: null, brinquedo: true, voltaBarco: true },
+  // 08/12/2026: trilha guiada até a Cabeça do Índio, R$ 120, cerca de 5 h.
+  "cabeca-do-indio": { nome: "Cabeça do Índio", preco: 120, voucher: 0, duracaoMin: 300, horarios: null }
 };
 const BRINQUEDOS = ["Banana boat", "Sofá", "Stand-up"];
 
 // Adicional banana boat (24/11/2026): só nos planos com bananaBoat: true, R$ 50 por pessoa que vai no banana
 // (o cliente escolhe quantas, de 0 até o total do grupo, crianças inclusive). Soma no total do pedido.
 const BANANA_BOAT_PRECO = 50;
-const totalDoPedido = (plano, adultos, banana) => plano.preco * adultos + BANANA_BOAT_PRECO * (banana || 0);
+// Adesão volta de barco (08/12/2026): R$ 25 por pessoa que volta de barco, nos planos com voltaBarco: true.
+const VOLTA_BARCO_PRECO = 25;
+const totalDoPedido = (plano, adultos, banana, volta) => plano.preco * adultos + BANANA_BOAT_PRECO * (banana || 0) + VOLTA_BARCO_PRECO * (volta || 0);
 
 // Produtos sem agenda no site (reserva só pelo WhatsApp): usados só para o JSON-LD TouristTrip/Offer
 // de cada página. O City tour Paraty não entra em PLANOS porque ainda não tem duração nem horário
@@ -1482,6 +1486,13 @@ function validarReserva(b, cfg, agora) {
   else if (d.pax && b.bananaBoat > d.pax) e.bananaBoat = "O banana boat não pode ter mais pessoas que o grupo.";
   else d.banana = b.bananaBoat;
 
+  // Volta de barco: número de pessoas (0 = volta pela trilha). Só nos planos que oferecem e nunca mais que o grupo.
+  if (b.voltaBarco == null || b.voltaBarco === 0 || b.voltaBarco === false) d.volta = 0;
+  else if (!Number.isInteger(b.voltaBarco) || b.voltaBarco < 0) e.voltaBarco = "Quantidade da volta de barco inválida.";
+  else if (d.plano && !PLANOS[d.plano].voltaBarco) e.voltaBarco = "Este passeio não tem volta de barco.";
+  else if (d.pax && b.voltaBarco > d.pax) e.voltaBarco = "A volta de barco não pode ter mais pessoas que o grupo.";
+  else d.volta = b.voltaBarco;
+
   const nome = typeof b.nome === "string" ? b.nome.trim() : "";
   if (nome.length >= 3 && nome.length <= 80 && !CARACTERE_DE_CONTROLE.test(nome)) d.nome = nome;
   else e.nome = "Informe o nome completo.";
@@ -1659,6 +1670,7 @@ async function garantirEsquemaReservas(env) {
     ["idades_criancas", "ALTER TABLE reservas ADD COLUMN idades_criancas TEXT"],
     ["consentiu_whatsapp", "ALTER TABLE reservas ADD COLUMN consentiu_whatsapp INTEGER NOT NULL DEFAULT 0"],
     ["banana_boat", "ALTER TABLE reservas ADD COLUMN banana_boat INTEGER NOT NULL DEFAULT 0"],
+    ["volta_barco", "ALTER TABLE reservas ADD COLUMN volta_barco INTEGER NOT NULL DEFAULT 0"], // 08/12/2026: adesão volta de barco
     ["indicado_por", "ALTER TABLE reservas ADD COLUMN indicado_por TEXT"],
     ["comissao_valor", "ALTER TABLE reservas ADD COLUMN comissao_valor INTEGER NOT NULL DEFAULT 0"],
     ["barqueiro", "ALTER TABLE reservas ADD COLUMN barqueiro TEXT"] // 29/11/2026: código do barqueiro escolhido (Trindade Boat)
@@ -1685,8 +1697,8 @@ const SQL_INSERIR_RESERVA =
   "(id, codigo, criado_em, plano, data, hora, pax, nome, telefone, email, obs, " +
   "total, voucher, origem, origem_detalhe, como_conheceu, instagram_cliente, " +
   "seguiu_instagram, status, canal, atualizado_em, expira_em, chave_idempotencia, " +
-  "adultos, criancas, idades_criancas, consentiu_whatsapp, banana_boat) " +
-  "SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,'pendente','site',?3,?20,?21,?23,?24,?25,?26,?27 " +
+  "adultos, criancas, idades_criancas, consentiu_whatsapp, banana_boat, volta_barco) " +
+  "SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,'pendente','site',?3,?20,?21,?23,?24,?25,?26,?27,?28 " +
   "WHERE NOT EXISTS (SELECT 1 FROM bloqueios WHERE data = ?5 AND (hora = ?6 OR hora IS NULL)) " +
   "AND (SELECT COALESCE(SUM(pax),0) FROM reservas WHERE data = ?5 AND hora = ?6 AND " + contaNaVaga(3) + ") + ?7 <= ?19 " +
   "AND NOT EXISTS (SELECT 1 FROM reservas WHERE telefone = ?9 AND data = ?5 AND hora = ?6 AND plano = ?4 " +
@@ -1819,7 +1831,7 @@ async function criarReserva(b, env, request) {
   let pg = null;
   if (pagamentoNovoAtivo(env) && planoPagaOnline(d.plano)) {
     // Total só de quem paga (crianças até 12 anos ficam de fora). O saldo desse total é no dia do passeio.
-    pg = calcularCobranca({ totalReais: totalDoPedido(PLANOS[d.plano], d.adultos, d.banana), data: d.data, hoje: agora.data, escolha: b.pagamento });
+    pg = calcularCobranca({ totalReais: totalDoPedido(PLANOS[d.plano], d.adultos, d.banana, d.volta), data: d.data, hoje: agora.data, escolha: b.pagamento });
     if (pg.erro) {
       if (pg.motivo) return ok({ ok: false, motivo: pg.motivo, erro: pg.erro }, 409);
       return ok({ ok: false, erros: { pagamento: pg.erro } }, 422);
@@ -1869,7 +1881,7 @@ async function criarReserva(b, env, request) {
     return erro("Muitos pedidos deste telefone hoje. Fale com a operação pelo WhatsApp.", 429);
 
   const id = crypto.randomUUID();
-  const total = totalDoPedido(plano, d.adultos, d.banana);
+  const total = totalDoPedido(plano, d.adultos, d.banana, d.volta);
   const voucher = plano.voucher * d.adultos;
   const limiteDuplicata = new Date(criadoMs - DUPLICADA_JANELA_MIN * 60000).toISOString();
   // Com pagamento online, a vaga fica segura só enquanto o link do Asaas vale (+ folga), não as 6 h do pedido.
@@ -1891,7 +1903,7 @@ async function criarReserva(b, env, request) {
           id, candidato, criadoEm, d.plano, d.data, d.hora, d.pax, d.nome, d.telefone, d.email, d.obs,
           total, voucher, d.origem, d.origemDetalhe, d.comoConheceu, d.igCliente, d.seguiu, cfg.capacidade,
           prazo, chave, limiteDuplicata, d.adultos, d.criancas, d.idades.length ? JSON.stringify(d.idades) : null,
-          consentiuWhatsapp, d.banana
+          consentiuWhatsapp, d.banana, d.volta
         ),
         env.DB.prepare(SQL_INSERIR_ACEITE).bind(id, termo.versao, termo.hash, aceitoEm, ipAceite, uaAceite)
       ]);
@@ -1935,7 +1947,7 @@ async function criarReserva(b, env, request) {
 
   return respostaDaReserva({
     codigo, plano, data: d.data, hora: d.hora, pax: d.pax, adultos: d.adultos, criancas: d.criancas, idades: d.idades,
-    banana: d.banana, nome: d.nome, telefone: d.telefone, email: d.email, obs: d.obs,
+    banana: d.banana, volta: d.volta, nome: d.nome, telefone: d.telefone, email: d.email, obs: d.obs,
     total, voucher, origem: d.origem, origemDetalhe: d.origemDetalhe, comoConheceu: d.comoConheceu,
     igCliente: d.igCliente, seguiu: d.seguiu
   }, cfg, Math.max(0, cfg.capacidade - Number(uso.usado || 0)));
@@ -1961,7 +1973,7 @@ async function repetirReserva(env, r, d, cfg, agoraISO) {
   const criancasGravadas = r.criancas == null ? 0 : Number(r.criancas);
   const igual = r.plano === d.plano && r.data === d.data && Number(r.hora) === d.hora && Number(r.pax) === d.pax
     && adultosGravados === d.adultos && criancasGravadas === d.criancas && r.telefone === d.telefone
-    && Number(r.banana_boat || 0) === d.banana;
+    && Number(r.banana_boat || 0) === d.banana && Number(r.volta_barco || 0) === d.volta;
   if (!igual) return ok({ ok: false, motivo: "chave_em_uso", erro: "Esta chave já foi usada em outro pedido." }, 409);
   if (!(await aceiteDaVersaoAtual(env, r.id))) {
     return ok({
@@ -1973,7 +1985,7 @@ async function repetirReserva(env, r, d, cfg, agoraISO) {
   if (r.pagamento_modalidade) return repetirPagamento(env, r, Math.max(0, cfg.capacidade - Number(uso.usado || 0)));
   return respostaDaReserva({
     codigo: r.codigo, plano: PLANOS[r.plano], data: r.data, hora: Number(r.hora), pax: Number(r.pax),
-    adultos: adultosGravados, criancas: criancasGravadas, idades: idadesGravadas(r), banana: Number(r.banana_boat || 0),
+    adultos: adultosGravados, criancas: criancasGravadas, idades: idadesGravadas(r), banana: Number(r.banana_boat || 0), volta: Number(r.volta_barco || 0),
     nome: r.nome, telefone: r.telefone,
     email: r.email, obs: r.obs, total: Number(r.total), voucher: Number(r.voucher), origem: r.origem, origemDetalhe: r.origem_detalhe,
     comoConheceu: r.como_conheceu, igCliente: r.instagram_cliente, seguiu: Number(r.seguiu_instagram)
@@ -2534,13 +2546,14 @@ async function avisarEquipe(env, assunto, linhas) {
 }
 const BRL_AVISO = centavos => "R$ " + (Number(centavos) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 async function linhasDaReserva(env, reservaId) {
-  const r = await env.DB.prepare("SELECT codigo, plano, data, hora, pax, nome, telefone, banana_boat FROM reservas WHERE id = ?1").bind(reservaId).first();
+  const r = await env.DB.prepare("SELECT codigo, plano, data, hora, pax, nome, telefone, banana_boat, volta_barco FROM reservas WHERE id = ?1").bind(reservaId).first();
   if (!r) return { r: null, linhas: ["Reserva " + reservaId] };
   return { r, linhas: [
     "Código: " + r.codigo,
     "Passeio: " + (PLANOS[r.plano] ? PLANOS[r.plano].nome : r.plano),
     "Data: " + String(r.data).split("-").reverse().join("/") + " · " + horaLabel(Number(r.hora)),
-    "Pessoas: " + r.pax + (Number(r.banana_boat) > 0 ? " (banana boat: " + r.banana_boat + ")" : ""),
+    "Pessoas: " + r.pax + (Number(r.banana_boat) > 0 ? " (banana boat: " + r.banana_boat + ")" : "") +
+      (Number(r.volta_barco) > 0 ? " (volta de barco: " + r.volta_barco + ")" : ""),
     "Cliente: " + r.nome + " · WhatsApp " + r.telefone
   ] };
 }
@@ -2969,6 +2982,8 @@ function montarMensagem(d) {
       : ""),
     ...(Number(d.banana) > 0 ? ["Adicional banana boat: " + d.banana + (Number(d.banana) === 1 ? " pessoa" : " pessoas") +
       " × R$ " + BANANA_BOAT_PRECO + " = R$ " + d.banana * BANANA_BOAT_PRECO] : []),
+    ...(Number(d.volta) > 0 ? ["Adesão volta de barco: " + d.volta + (Number(d.volta) === 1 ? " pessoa" : " pessoas") +
+      " × R$ " + VOLTA_BARCO_PRECO + " = R$ " + d.volta * VOLTA_BARCO_PRECO] : []),
     "Total: R$ " + d.total + (d.voucher ? " (inclui R$ " + d.voucher + " de voucher nos parceiros)" : ""),
     "Pagamento para confirmar (100%): R$ " + d.total + " via Pix",
     "",
@@ -4010,12 +4025,12 @@ async function adminResumo(env) {
 const SQL_LISTAR_RESERVAS =
   "SELECT id, codigo, criado_em, plano, data, hora, pax, nome, telefone, email, obs, " +
   "total, voucher, origem, origem_detalhe, como_conheceu, instagram_cliente, " +
-  "seguiu_instagram, status, canal, expira_em, adultos, criancas, idades_criancas, banana_boat FROM reservas WHERE data >= ? AND data <= ?";
+  "seguiu_instagram, status, canal, expira_em, adultos, criancas, idades_criancas, banana_boat, volta_barco FROM reservas WHERE data >= ? AND data <= ?";
 // Com o pagamento online ligado: + modalidade, situação do pagamento e quanto já entrou (centavos).
 const SQL_LISTAR_RESERVAS_COM_PAGAMENTO =
   "SELECT id, codigo, criado_em, plano, data, hora, pax, nome, telefone, email, obs, " +
   "total, voucher, origem, origem_detalhe, como_conheceu, instagram_cliente, " +
-  "seguiu_instagram, status, canal, expira_em, adultos, criancas, idades_criancas, banana_boat, pagamento_modalidade, pagamento_status, " +
+  "seguiu_instagram, status, canal, expira_em, adultos, criancas, idades_criancas, banana_boat, volta_barco, pagamento_modalidade, pagamento_status, " +
   "(SELECT COALESCE(SUM(c.valor_centavos),0) FROM cobrancas c WHERE c.reserva_id = reservas.id AND c.status = 'paga') AS pago_centavos, " +
   "(SELECT c.link FROM cobrancas c WHERE c.reserva_id = reservas.id AND c.tipo = 'saldo' AND c.status = 'aguardando' AND c.expira_em > ?3 ORDER BY c.criado_em DESC LIMIT 1) AS saldo_link, " +
   "(SELECT c.expira_em FROM cobrancas c WHERE c.reserva_id = reservas.id AND c.tipo = 'saldo' AND c.status = 'aguardando' AND c.expira_em > ?3 ORDER BY c.criado_em DESC LIMIT 1) AS saldo_link_expira_em " +
