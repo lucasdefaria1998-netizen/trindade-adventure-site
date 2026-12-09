@@ -29,3 +29,15 @@ body::before{opacity:.35}
 #inicio>.hero::before{background:linear-gradient(180deg,rgb(8 12 10 / .55) 0,rgb(8 12 10 / .12) 120px,rgb(8 12 10 / 0) 28%,rgb(8 12 10 / .12) 56%,rgb(8 12 10 / .6) 85%,var(--bg) 100%)}
 html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){color:#f2eee5}
 .btn-claro,.nav .nav-cta,.btn-claro *{color:#fff!important}
+/* Tons de areia (08/12): menos branco. Fundo areia, cartões areia clara, bordas bege. */
+:root:root:root,:root:root[data-theme]{
+  --bg:#E9DFCB; --areia:#E9DFCB; --areia-2:#E1D5BD;
+  --surface:#F3EDE0; --papel:#F3EDE0; --surface-2:#E1D5BD;
+  --linha:#CDBF9F; --line:#CDBF9F; --line-2:#B3A27C; --placeholder:#DCCFB4;
+  --accent-soft:#D9E0CF; --barro-soft:#E8D4B8; --gold-soft:#E8D4B8;
+  --vidro-fundo:rgb(243 237 224 / .75); --vidro-fundo-hover:rgb(243 237 224 / .9);
+  --vidro-fundo-forte:rgb(233 223 203 / .85);
+}
+#climaBar{background:rgb(225 213 189 / .9)}
+@media(max-width:1040px){.js .nav{background:rgb(233 223 203 / .96)}}
+#modalTermos{background:rgb(243 237 224 / .97)}
