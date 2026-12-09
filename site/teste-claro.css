@@ -1,0 +1,31 @@
+/* TESTE (08/12/2026): versão clara do site, só para avaliar. Carregada por último no index.html;
+   reaproveita os tokens do tema claro original (areia + verde-mata). Para desfazer: apagar este
+   arquivo e a linha <link ... teste-claro.css> do index.html. */
+:root:root:root,:root:root[data-theme]{
+  --bg:#F5F1E8; --surface:#FFFFFF; --surface-2:#EFE9DC;
+  --areia:#F5F1E8; --areia-2:#EFE9DC; --papel:#FFFFFF;
+  --tinta:#1B1A17; --tinta-2:#3D3A33; --apagado:#5C574C;
+  --ink:#1B1A17; --ink-2:#3D3A33; --muted:#5C574C;
+  --linha:#DDD5C3; --line:#DDD5C3; --line-2:#B9AE8E; --ponto:#8A8170; --placeholder:#E7E0D0;
+  --mata:#0B4F3A; --mata-escura:#083B2B; --mar:#1F6F8B; --barro:#8A5A00; --barro-soft:#F3E3D3;
+  --accent:#0B4F3A; --accent-hover:#083B2B; --accent-ink:#FFFFFF; --accent-soft:#E3ECE6;
+  --gold:#8A5A00; --gold-soft:#F3E3D3; --agua:#1F6F8B; --wa-icone:#0E7A4A;
+  --ok:#0d6b38; --warn:#7d6019; --bad:#8f3524;
+  --sombra:0 4px 12px rgb(0 0 0 / .12);
+  --logo-green:#0B4F3A; --logo-sand:#6f6449;
+  --vidro-fundo:rgb(255 255 255 / .7); --vidro-fundo-hover:rgb(255 255 255 / .85);
+  --vidro-fundo-forte:rgb(245 241 232 / .82); --vidro-borda:rgb(27 26 23 / .12);
+  --vidro-verde:rgb(11 79 58 / .94); --vidro-verde-hover:rgb(8 59 43 / .96);
+  --vidro-sombra:0 10px 28px -16px rgb(0 0 0 / .25);
+  --vidro-aresta:inset 0 1px 0 rgb(255 255 255 / .6); --vidro-profundo:0 24px 44px -32px rgb(0 0 0 / .3);
+  color-scheme:light;
+}
+body::before{opacity:.35}
+#climaBar{background:rgb(245 241 232 / .85)}
+.topbar::before{border-bottom-color:rgb(27 26 23 / .08)}
+@media(max-width:1040px){.js .nav{background:rgb(245 241 232 / .95)}}
+#modalTermos{background:rgb(255 255 255 / .96)}
+/* A abertura continua sobre a foto, com texto claro e degradê escuro (fica como está). */
+#inicio>.hero::before{background:linear-gradient(180deg,rgb(8 12 10 / .55) 0,rgb(8 12 10 / .12) 120px,rgb(8 12 10 / 0) 28%,rgb(8 12 10 / .12) 56%,rgb(8 12 10 / .6) 85%,var(--bg) 100%)}
+html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){color:#f2eee5}
+.btn-claro,.nav .nav-cta,.btn-claro *{color:#fff!important}
