@@ -11,22 +11,14 @@
 /* Painel da operação. Página interna, atrás do Cloudflare Access (login por
    e-mail). Não é indexada e não tem link a partir do site público. */
 :root{
-  --bg:#f4f0e6; --surface:#fbf9f3; --surface-2:#ece6d7; --line:#ddd5c0; --line-2:#c9bfa4;
-  --ink:#1c2a20; --ink-2:#41503f; --muted:#6b7768;
-  --accent:#0d6b38; --accent-ink:#fbf9f3;
-  --ok:#0d6b38; --ok-bg:#e2ede5; --warn:#8a6a1e; --warn-bg:#f3ead3;
-  --bad:#8f3524; --bad-bg:#f3e0da; --gold:#7a6a45;
+  color-scheme:light;
+  --bg:#F0DDB4; --surface:#FBF1DC; --surface-2:#F4E3BF; --line:#DEC48F; --line-2:#C9A96A;
+  --ink:#2A2114; --ink-2:#4A3D28; --muted:#6E5F45;
+  --accent:#0E7A55; --accent-ink:#ffffff;
+  --ok:#0E7A55; --ok-bg:#DCEEDD; --warn:#A65F00; --warn-bg:#F8E2B8;
+  --bad:#A33A22; --bad-bg:#F6D9CE; --gold:#8A6A2E;
   --display:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#08150e; --surface:#0e1d14; --surface-2:#16291d; --line:#1d3122; --line-2:#2b4531;
-    --ink:#e9e3d4; --ink-2:#c2bca9; --muted:#93a08f;
-    --accent:#35b06a; --accent-ink:#05170d;
-    --ok:#4cbb7e; --ok-bg:#10281a; --warn:#d3ad63; --warn-bg:#251f12;
-    --bad:#dd8e78; --bad-bg:#2a1813; --gold:#c9b98f;
-  }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--display);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
