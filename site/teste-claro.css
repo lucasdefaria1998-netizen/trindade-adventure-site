@@ -55,3 +55,4 @@ html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){colo
 body::before{opacity:1;background:radial-gradient(62vw 54vh at 8% 6%,rgb(20 160 120 / .16),transparent 70%),radial-gradient(54vw 52vh at 96% 34%,rgb(20 120 190 / .14),transparent 70%),radial-gradient(70vw 60vh at 46% 108%,rgb(240 150 60 / .18),transparent 70%)}
 #climaBar{background:rgb(235 211 163 / .92)}
 @media(max-width:1040px){.js .nav{background:rgb(240 221 180 / .97)}}
+.nota-credito{font-size:12px}
