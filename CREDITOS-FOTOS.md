@@ -19,3 +19,5 @@ Originais baixados (fora do deploy): `/workspace/mamangua/*-orig.jpg`; metadados
 
 Todas as outras fotos do site são da equipe Trindade Adventure, dos parceiros (Pousada Hymbé, Casa de
 Madeira, Restaurante Hymbé) ou da Voar Parapente (fotos do voo, crédito já na página /voo-de-parapente).
+
+Fotos de drone da equipe (Drive do Lucas, pasta Trindade Adventure > drone > fotos): `hero-enseada-v3-*` e `og-v3.jpg` (DJI_0451, Trindade) e `foto-costa-trindade-v3-*` (DJI_0957, Trindade). Recortadas, redimensionadas e convertidas para WebP/JPG; EXIF e GPS removidos.

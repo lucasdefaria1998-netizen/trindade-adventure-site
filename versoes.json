@@ -1,11 +1,11 @@
 {
   "boot.js": {
-    "v": "20261020-s16",
-    "sha256": "4759b0358431d0b5902fc8de4ef12f4101a176cfe18784df1d897c47a54cc821"
+    "v": "20261210-tema-claro",
+    "sha256": "143ebb2c5743c8f4c611d7a3e0e84b399d1491c3d4ec55354d5fa8a8711d8ca2"
   },
   "app.js": {
-    "v": "20261026-telefone",
-    "sha256": "ab2ae99c64777d36673d704ea8757447d3bbeb8baee5cb72ad1346122c6e649e"
+    "v": "20261210-tema-claro",
+    "sha256": "f91d1107c9a5995b4a783ead8c04e1bff149bde2135c18bddb0189d3655c23fb"
   },
   "motion.js": {
     "v": "20261020-s15",
@@ -16,7 +16,7 @@
     "sha256": "fd0e859e0fbfd486f8840402c3eb610a3dbf71504af0469ef34c44c4cca9c183"
   },
   "estilo.css": {
-    "v": "20261024-home-nova",
-    "sha256": "6ad065213bf2e5b91e0e594047d9496a85c85310a441759457c77b2ebc413ae0"
+    "v": "20261210-tema-claro",
+    "sha256": "9f30de68bdaaa81c081f52f423d5542401fe01c6329b0a3a44aff0c3e1a4b934"
   }
 }
