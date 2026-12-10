@@ -1,7 +1,7 @@
 /* ===========================================================================
    Trindade Adventure — sistema visual
-   Verde da Mata Atlântica sobre areia clara. Um único arquivo: tokens, base,
-   componentes e páginas, nessa ordem. A hierarquia vem do espaço, do tamanho
+   Verde da Mata Atlântica sobre fundo claro (o site é sempre claro: não há tema
+   escuro). Um único arquivo: tokens, base, componentes e páginas, nessa ordem. A hierarquia vem do espaço, do tamanho
    do texto e de um traço fino; cor forte só no que é ação.
    =========================================================================== */
 
@@ -10,23 +10,25 @@
   --green-900:#062a16; --green-800:#0a4526; --green-700:#0d6b38; --green-400:#35b06a; --green-200:#a9d6ba;
   --lima:#d5efad;
 
-  --bg:#f4f0e6;
-  --surface:#fbf9f3;
-  --surface-2:#ece6d7;
-  --ink:#12251a;
-  --ink-2:#34443a;
-  --muted:#56655a;
-  --line:#e0d9c7;
-  --line-2:#cbc0a4;
+  --bg:#f6faf6;
+  --surface:#ffffff;
+  --surface-2:#eaf3ec;
+  --ink:#10261a;
+  --ink-2:#2c4535;
+  --muted:#4b6354;
+  --line:#d5e5d9;
+  --line-2:#a7c2af;
+  --line-ui:#6f9080; /* borda de campo e botão: 3:1 sobre o fundo (WCAG 1.4.11) */
   --accent:var(--green-700);
   --accent-hover:var(--green-800);
-  --accent-ink:#fbf9f3;
-  --accent-soft:#e1ebe2;
+  --accent-ink:#ffffff;
+  --accent-soft:#e1f0e5;
   --gold:#6f5f3a;
-  --gold-soft:#efe6d1;
+  --gold-soft:#f4efe0;
   --agua:#1d6a84;
   --ok:#0d6b38; --warn:#7d6019; --bad:#8f3524;
   --sombra:0 18px 40px -22px rgb(6 42 22 / .35);
+  color-scheme:light;
 
   --logo-green:var(--green-700); --logo-sand:#6f6449;
 
@@ -41,30 +43,6 @@
   --topo:72px;
 }
 
-/* O tema escuro é definido duas vezes de propósito: uma para quem não escolheu
-   nada (segue o sistema) e outra para a escolha explícita no botão. */
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#08150e; --surface:#0e1d14; --surface-2:#16291d;
-    --ink:#ece6d7; --ink-2:#c8c2af; --muted:#9aa696; --line:#1f3325; --line-2:#2e4a35;
-    --accent:var(--green-400); --accent-hover:var(--green-200); --accent-ink:#05170d; --accent-soft:#12301f;
-    --gold:#d3c197; --gold-soft:#2a2416; --agua:#7cc6de;
-    --ok:#4cbb7e; --warn:#d3ad63; --bad:#e39a85;
-    --sombra:0 18px 40px -22px rgb(0 0 0 / .7);
-    --logo-green:var(--green-400); --logo-sand:#c9b98f;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#08150e; --surface:#0e1d14; --surface-2:#16291d;
-  --ink:#ece6d7; --ink-2:#c8c2af; --muted:#9aa696; --line:#1f3325; --line-2:#2e4a35;
-  --accent:var(--green-400); --accent-hover:var(--green-200); --accent-ink:#05170d; --accent-soft:#12301f;
-  --gold:#d3c197; --gold-soft:#2a2416; --agua:#7cc6de;
-  --ok:#4cbb7e; --warn:#d3ad63; --bad:#e39a85;
-  --sombra:0 18px 40px -22px rgb(0 0 0 / .7);
-  --logo-green:var(--green-400); --logo-sand:#c9b98f;
-  color-scheme:dark;
-}
 
 /* ---------- base ---------- */
 *,*::before,*::after{box-sizing:border-box}
@@ -95,7 +73,7 @@ fieldset{min-width:0;border:0;padding:0;margin:0}
 .btn .ico{width:18px;height:18px}
 .btn-primario{background:var(--accent);color:var(--accent-ink)}
 .btn-primario:hover{background:var(--accent-hover)}
-.btn-secundario{border-color:var(--line-2);color:var(--ink)}
+.btn-secundario{border-color:var(--line-ui);color:var(--ink)}
 .btn-secundario:hover{border-color:var(--ink-2);background:var(--surface)}
 .btn-claro{background:var(--lima);color:#123b2c}
 .btn-claro:hover{background:#fff}
@@ -157,7 +135,7 @@ html:not(.js) #climaBar{display:none}
 .nav .so-menu{display:none}
 .icon-btn{width:44px;height:44px;border-radius:999px;display:grid;place-items:center;color:var(--ink-2);flex:none}
 .icon-btn:hover{background:var(--surface-2);color:var(--ink)}
-.menu-toggle{display:none;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line-2);font-size:14.5px;font-weight:500}
+.menu-toggle{display:none;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line-ui);font-size:14.5px;font-weight:500}
 .menu-toggle-icone{position:relative;width:16px;height:10px}
 .menu-toggle-icone i{position:absolute;left:0;right:0;height:1.6px;border-radius:2px;background:currentColor;transition:transform .35s var(--ease),top .35s var(--ease)}
 .menu-toggle-icone i:first-child{top:0}
@@ -261,7 +239,7 @@ main{max-width:var(--wrap);margin:0 auto;padding:clamp(12px,2vw,24px) var(--gutt
 .tour-media img{width:100%;height:100%;object-fit:cover;transition:transform .9s var(--ease)}
 .tour-media img.foco-62{object-position:50% 62%}
 .sprite-oculto{position:absolute}
-.tag{position:absolute;top:14px;left:14px;padding:5px 12px;border-radius:999px;background:rgb(251 249 243 / .94);color:#12251a;font-size:13px;font-weight:500}
+.tag{position:absolute;top:14px;left:14px;padding:5px 12px;border-radius:999px;background:rgb(255 255 255 / .94);color:#10261a;font-size:13px;font-weight:500}
 .tour-corpo{display:flex;flex-direction:column;gap:10px;flex:1;padding:22px 24px 24px}
 .tour h3{font-size:22px;letter-spacing:-.025em}
 .tour-desc{font-size:15px;color:var(--ink-2)}
@@ -396,7 +374,7 @@ main{max-width:var(--wrap);margin:0 auto;padding:clamp(12px,2vw,24px) var(--gutt
 .media{position:relative;overflow:hidden;background:var(--surface-2)}
 .media img{width:100%;height:100%;object-fit:cover}
 .mg-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
-  background:rgb(251 249 243 / .92);color:#12251a;font-size:22px;line-height:1;box-shadow:0 2px 8px rgb(0 0 0 / .15)}
+  background:rgb(255 255 255 / .92);color:#10261a;font-size:22px;line-height:1;box-shadow:0 2px 8px rgb(0 0 0 / .15)}
 .mg-nav:hover{background:#fff}
 .mg-nav.prev{left:12px} .mg-nav.next{right:12px}
 .mg-cont{position:absolute;bottom:12px;right:12px;padding:3px 10px;border-radius:999px;background:rgb(6 30 20 / .72);color:#fff;font-size:12.5px}
@@ -515,7 +493,7 @@ html:not(.js) #formReserva{display:none}
 .passo-extra{margin-top:16px;font-size:14px;color:var(--muted)}
 
 .planos-opcoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.plano-opcao{position:relative;display:flex;flex-direction:column;gap:4px;padding:16px 18px;min-height:112px;text-align:left;border:1px solid var(--line-2);border-radius:var(--r);background:var(--bg);transition:border-color .2s,background-color .2s,box-shadow .2s}
+.plano-opcao{position:relative;display:flex;flex-direction:column;gap:4px;padding:16px 18px;min-height:112px;text-align:left;border:1px solid var(--line-ui);border-radius:var(--r);background:var(--bg);transition:border-color .2s,background-color .2s,box-shadow .2s}
 .plano-opcao:hover{border-color:var(--accent)}
 .plano-opcao[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
 .plano-opcao[aria-pressed="true"]::after{content:"";position:absolute;top:14px;right:14px;width:20px;height:20px;border-radius:50%;
@@ -534,10 +512,10 @@ html:not(.js) #formReserva{display:none}
 .passo-opcional[open]>summary{margin-bottom:16px}
 
 .outra-data{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
-.outra-data input{min-height:42px;padding:8px 10px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);font-size:15px}
+.outra-data input{min-height:42px;padding:8px 10px;border:1px solid var(--line-ui);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);font-size:15px}
 .datas-rolagem{overflow-x:auto;margin:0 -24px;padding:2px 24px 8px;scroll-padding-inline:24px;scroll-snap-type:x proximity;scrollbar-width:thin}
 .datas{display:flex;gap:8px;width:max-content}
-.data-btn{display:grid;gap:1px;min-width:66px;padding:10px 8px;text-align:center;border:1px solid var(--line-2);border-radius:var(--r);background:var(--bg);scroll-snap-align:start;transition:border-color .2s,background-color .2s}
+.data-btn{display:grid;gap:1px;min-width:66px;padding:10px 8px;text-align:center;border:1px solid var(--line-ui);border-radius:var(--r);background:var(--bg);scroll-snap-align:start;transition:border-color .2s,background-color .2s}
 .data-btn:hover{border-color:var(--accent)}
 .data-btn .dsem,.data-btn .mes{font-size:12.5px;color:var(--muted)}
 .data-btn .dia{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
@@ -545,7 +523,7 @@ html:not(.js) #formReserva{display:none}
 .data-btn[aria-pressed="true"] .dsem,.data-btn[aria-pressed="true"] .mes{color:inherit;opacity:.85}
 
 .horarios{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
-.hslot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:74px;padding:10px 8px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--bg);transition:border-color .2s,background-color .2s,transform .25s var(--ease)}
+.hslot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:74px;padding:10px 8px;border:1px solid var(--line-ui);border-radius:var(--r);background:var(--bg);transition:border-color .2s,background-color .2s,transform .25s var(--ease)}
 .hslot b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
 .hslot .saida{font-size:12.5px;color:var(--muted)}
 .hslot:hover:not(:disabled){border-color:var(--accent)}
@@ -559,7 +537,7 @@ html:not(.js) #formReserva{display:none}
 .campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:14px}
 label.field{display:flex;flex-direction:column;gap:6px;font-size:14.5px;font-weight:500;color:var(--ink)}
 .hint{font-weight:400;color:var(--muted)}
-.field input,.field select,.field textarea{width:100%;min-height:48px;padding:11px 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);font-size:16px;font-weight:400}
+.field input,.field select,.field textarea{width:100%;min-height:48px;padding:11px 14px;border:1px solid var(--line-ui);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);font-size:16px;font-weight:400}
 .field textarea{min-height:0;resize:vertical}
 .field input::placeholder,.field textarea::placeholder{color:var(--muted);opacity:1}
 .field input:focus,.field select:focus,.field textarea:focus,.outra-data input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
@@ -692,7 +670,7 @@ html[data-motion="running"] .rec{animation:pisca 1.8s infinite}
 .fg-thumb:hover{opacity:1}
 .fg-thumb[aria-pressed="true"]{opacity:1;border-color:var(--accent)}
 .fg-nota{padding:0 24px 22px;font-size:13.5px;color:var(--muted)}
-.fg-lightbox{width:min(1100px,94vw);max-width:94vw;height:min(900px,94dvh);max-height:94dvh;padding:0;border:0;border-radius:var(--r-lg);background:#071b15;color:#f4f0e6;overflow:hidden}
+.fg-lightbox{width:min(1100px,94vw);max-width:94vw;height:min(900px,94dvh);max-height:94dvh;padding:0;border:0;border-radius:var(--r-lg);background:#071b15;color:#f6faf6;overflow:hidden}
 .fg-lightbox::backdrop{background:rgb(1 10 8 / .9)}
 .fg-light-inner{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .fg-light-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px}
@@ -830,8 +808,8 @@ html[data-motion="paused"] *,html[data-motion="paused"] *::before,html[data-moti
    pede menos transparência no sistema também fica com o sólido. A opacidade do
    vidro é alta de propósito: o texto continua passando no contraste AA. */
 :root{
-  --vidro:rgb(251 249 243 / .62);
-  --vidro-forte:rgb(251 249 243 / .8);
+  --vidro:rgb(255 255 255 / .66);
+  --vidro-forte:rgb(255 255 255 / .84);
   --vidro-borda:rgb(255 255 255 / .7);
   --vidro-brilho:inset 0 1px 0 rgb(255 255 255 / .75);
   --vidro-sombra:0 10px 32px -18px rgb(6 42 22 / .35);
@@ -840,20 +818,6 @@ html[data-motion="paused"] *,html[data-motion="paused"] *::before,html[data-moti
   --vidro-claro:rgb(255 255 255 / .14);
   --vidro-claro-borda:rgb(255 255 255 / .32);
   --mancha-1:rgb(53 176 106 / .16); --mancha-2:rgb(213 239 173 / .55); --mancha-3:rgb(29 106 132 / .12);
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --vidro:rgb(14 29 20 / .58); --vidro-forte:rgb(14 29 20 / .78);
-    --vidro-borda:rgb(255 255 255 / .09); --vidro-brilho:inset 0 1px 0 rgb(255 255 255 / .07);
-    --vidro-sombra:0 12px 36px -18px rgb(0 0 0 / .7); --vidro-hover:rgb(255 255 255 / .08);
-    --mancha-1:rgb(53 176 106 / .16); --mancha-2:rgb(124 198 222 / .08); --mancha-3:rgb(13 107 56 / .22);
-  }
-}
-:root[data-theme="dark"]{
-  --vidro:rgb(14 29 20 / .58); --vidro-forte:rgb(14 29 20 / .78);
-  --vidro-borda:rgb(255 255 255 / .09); --vidro-brilho:inset 0 1px 0 rgb(255 255 255 / .07);
-  --vidro-sombra:0 12px 36px -18px rgb(0 0 0 / .7); --vidro-hover:rgb(255 255 255 / .08);
-  --mancha-1:rgb(53 176 106 / .16); --mancha-2:rgb(124 198 222 / .08); --mancha-3:rgb(13 107 56 / .22);
 }
 
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -894,10 +858,10 @@ html[data-motion="paused"] *,html[data-motion="paused"] *::before,html[data-moti
   .data-btn[aria-pressed="true"],.hslot[aria-pressed="true"]{background:var(--accent)}
 
   /* selos e controles sobre foto */
-  .tag{background:rgb(251 249 243 / .72);border:1px solid rgb(255 255 255 / .6);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%)}
+  .tag{background:rgb(255 255 255 / .72);border:1px solid rgb(255 255 255 / .6);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%)}
   .parada figcaption,.consulta-fotos figcaption,.mg-cont,.fg-counter,.fg-expand,.fg-arrow{
     background:rgb(6 30 20 / .5);border:1px solid var(--vidro-claro-borda);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-  .mg-nav{background:rgb(251 249 243 / .7);border:1px solid rgb(255 255 255 / .7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .mg-nav{background:rgb(255 255 255 / .7);border:1px solid rgb(255 255 255 / .7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 
   /* abertura: os números viram uma placa de vidro sobre a foto */
   .hero-fatos{padding:18px 22px;border:1px solid var(--vidro-claro-borda);border-radius:var(--r);background:var(--vidro-claro);
@@ -936,10 +900,6 @@ html[data-motion="paused"] *,html[data-motion="paused"] *::before,html[data-moti
   .plano-opcao:hover,.data-btn:hover,.hslot:hover:not(:disabled){box-shadow:var(--vidro-brilho),0 8px 20px -14px rgb(6 42 22 / .5)}
   html[data-motion="running"] .data-btn:hover,html[data-motion="running"] .hslot:hover:not(:disabled){transform:translateY(-2px)}
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .btn-claro:hover{box-shadow:0 10px 26px -14px rgb(213 239 173 / .5)}
-}
-:root[data-theme="dark"] .btn-claro:hover{box-shadow:0 10px 26px -14px rgb(213 239 173 / .5)}
 
 
 /* Voo de parapente (produção 20261021) */

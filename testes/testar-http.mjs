@@ -83,7 +83,7 @@ for (const c of arquivosFalsos) {
 
 // ---------- TESTE 4 — arquivos válidos ----------
 for (const [c, tipo, cache] of [
-  ["/assets/og-v2.jpg", "image/jpeg", "immutable"],
+  ["/assets/og-v3.jpg", "image/jpeg", "immutable"],
   ["/assets/piscina-v2-800.webp", "image/webp", "immutable"],
   ["/vendor/lenis-1.3.11.min.js", "javascript", "immutable"],
   ["/app.js?v=20261005-rotas", "javascript", "max-age=31536000, immutable"],
@@ -236,7 +236,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     return falta.length ? falta.join("; ") : "";
   };
   for (const [caminho, status, cache] of [["/", 200, "public, max-age=0, must-revalidate"], ["/passeios/boat", 200, "public, max-age=0, must-revalidate"],
-    ["/nao-existe", 404, "no-cache"], ["/app.js?v=20261020-s06", 200, "public, max-age=31536000, immutable"], ["/assets/og-v2-800.webp", 200, "public, max-age=31536000, immutable"],
+    ["/nao-existe", 404, "no-cache"], ["/app.js?v=20261020-s06", 200, "public, max-age=31536000, immutable"], ["/assets/hero-enseada-v3-800.webp", 200, "public, max-age=31536000, immutable"],
     ["/arquivo-que-nao-existe.js", 404, "no-cache"], ["/favicon.svg", 200, "public, max-age=604800"]]) {
     const r = await pegar(caminho); await r.arrayBuffer();
     checar(`E7  ${caminho} → ${status}, HSTS/XFO/nosniff/Referrer/Permissions e nenhum ACAO`, r.status === status && !cabecalhosOk(r), `${r.status} ${cabecalhosOk(r)}`);
@@ -365,7 +365,9 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   // qualidade da fonte, sem recompressão agressiva, para não degradar fotos de terceiros creditadas.
   const excecoes = [
     "lugar-trilha-720.webp", "pousada-madeira-2-720.webp", "trilha-v2-1024.webp",
-    "mamangua-vista-pico-1600.webp", "mamangua-barco-1600.webp", "mamangua-pao-de-acucar-1600.webp"
+    "mamangua-vista-pico-1600.webp", "mamangua-barco-1600.webp", "mamangua-pao-de-acucar-1600.webp",
+    // capa da home (foto de drone, 10/12/2026): a variante de 1600 px (tela retina) tem teto de 250 KB, as demais ficam < 150 KB.
+    "hero-enseada-v3-1600.webp"
   ];
   checar("E14 nenhum WebP acima de 150 KiB além das exceções justificadas (folhagem densa, q50; fotos do Mamanguá, 1600px)", pesadas.every(n => excecoes.includes(n)), pesadas.join(", "));
   const dims = { "lugar-trilha-720.webp": [720, 960], "pousada-madeira-1-720.webp": [720, 704], "pousada-madeira-2-720.webp": [720, 880], "pousada-madeira-4-720.webp": [720, 918], "trilha-v2-1024.webp": [1024, 768], "trilha-v2-800.webp": [800, 600] };
@@ -597,9 +599,9 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const home = await (await pegar("/")).text();
   checar("E16 / carrega /boot.js?v= sem defer/async, antes do CSS", /<script src="\/boot\.js\?v=[^"]+"><\/script>/.test(home) && home.indexOf("/boot.js?v=") < home.indexOf('/estilo.css?v='));
   checar("E16 / mantém o preload da fonte como <link rel=preload as=style> (ativado pelo boot.js)", /<link rel="preload" as="style" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Archivo[^"]*">/.test(home));
-  const boot = await pegar("/boot.js?v=20261020-s16"); const bootJs = await boot.text();
-  checar("E16 /boot.js responde 200 como JavaScript com tema, movimento e ativação da fonte", boot.status === 200 && /javascript/.test(boot.headers.get("content-type") || "") &&
-    bootJs.includes("trindade.tema") && bootJs.includes("trindade.motion") && bootJs.includes("data-motion") && bootJs.includes("l.rel = 'stylesheet'"), boot.status);
+  const boot = await pegar("/boot.js?v=20261210-tema-claro"); const bootJs = await boot.text();
+  checar("E16 /boot.js responde 200 como JavaScript com movimento e ativação da fonte (sem tema escuro)", boot.status === 200 && /javascript/.test(boot.headers.get("content-type") || "") &&
+    !bootJs.includes("data-theme") && bootJs.includes("trindade.motion") && bootJs.includes("data-motion") && bootJs.includes("l.rel = 'stylesheet'"), boot.status);
   const app = readFileSync(new URL("../site/app.js", import.meta.url), "utf8");
   checar("E16 app.js: nenhum style= em template (valores dinâmicos pelo CSSOM)", !/style="/.test(app) && app.includes('style.setProperty("--capacity-ratio"') && app.includes("el.style.background = el.dataset.cor"));
   const css = readFileSync(new URL("../site/estilo.css", import.meta.url), "utf8");
@@ -622,7 +624,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("E18 HEAD /passeios/boat também leva a CSP Report-Only", head.headers.get("content-security-policy-report-only") === esperada);
   checar("E18 a política tem tile.openstreetmap.org sem curinga e nenhum unsafe-* em lugar nenhum", esperada.includes("https://tile.openstreetmap.org") && !esperada.includes("*.tile") && !/unsafe-/.test(esperada));
   checar("E18 script-src só com 'self' e o Turnstile (sem inline/eval/hashes)", /script-src 'self' https:\/\/challenges\.cloudflare\.com(;|$)/.test(esperada));
-  for (const c of ["/app.js?v=20261020-s16", "/estilo.css?v=20261020-s16", "/assets/og-v2-800.webp", "/manifest.json", "/sitemap.xml", "/api/disponibilidade?data=2030-01-01", "/admin", "/passeios/"]) {
+  for (const c of ["/app.js?v=20261020-s16", "/estilo.css?v=20261020-s16", "/assets/hero-enseada-v3-800.webp", "/manifest.json", "/sitemap.xml", "/api/disponibilidade?data=2030-01-01", "/admin", "/passeios/"]) {
     const r = await pegar(c); await r.arrayBuffer();
     checar(`E18 ${c} (não é página do site) não leva a CSP do site`, !r.headers.has("content-security-policy-report-only") || r.headers.get("content-security-policy-report-only") === "" , r.headers.get("content-security-policy-report-only"));
   }
@@ -799,8 +801,8 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   // Hero: 2 CTAs (Reservar e WhatsApp), imagem sem loading=lazy e com fetchpriority=high.
   const blocoHero = doc.slice(pontos.hero, pontos.cartoes);
   checar("E26 hero: 2 CTAs (Reservar meu passeio e Tirar dúvida no WhatsApp)", blocoHero.includes(">Reservar meu passeio<") && blocoHero.includes("Tirar dúvida no WhatsApp"));
-  checar("E26 hero: foto da enseada (og-v2, a capa de antes da home nova), sem loading=lazy, com fetchpriority=high", /<img[^>]*og-v2-800\.webp[^>]*fetchpriority="high"/.test(blocoHero) && !/<img[^>]*og-v2[^>]*loading="lazy"/.test(blocoHero) && !/parapente/i.test(blocoHero));
-  checar("E26 preload da capa aponta para a mesma foto do hero (og-v2)", /<link rel="preload" as="image" href="\/assets\/og-v2-800\.webp"/.test(doc));
+  checar("E26 hero: foto da enseada (hero-enseada-v3, a capa de antes da home nova), sem loading=lazy, com fetchpriority=high", /<img[^>]*hero-enseada-v3-800\.webp[^>]*fetchpriority="high"/.test(blocoHero) && !/<img[^>]*hero-enseada-v3[^>]*loading="lazy"/.test(blocoHero) && !/parapente/i.test(blocoHero));
+  checar("E26 preload da capa aponta para a mesma foto do hero (hero-enseada-v3)", /<link rel="preload" as="image" href="\/assets\/hero-enseada-v3-800\.webp"/.test(doc));
 
   // Câmeras: fora do menu e do rodapé (a rota continua existindo).
   checar("E26 \"Câmeras\" saiu do menu e do rodapé (rota /cameras continua existindo)", !doc.includes('data-rota="cameras"') && !/<li><a href="\/cameras">/.test(doc) && SITE.paginas["/cameras"]);
@@ -823,6 +825,23 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("E26 parapente em /passeios: cartão com \"Reservar voo\" e \"Ver detalhes\"", passeiosDoc.includes(">Reservar voo<") && /href="\/voo-de-parapente">Ver detalhes</.test(passeiosDoc) && passeiosDoc.includes('href="/reservar?plano=parapente"'));
 
   checar("E26 /creditos-das-fotos → 200 com a tabela de créditos", (await pegar("/creditos-das-fotos")).status === 200);
+}
+
+// ---------- ETAPA 30 — site sempre claro (dez/2026): sem tema escuro, sem botão de tema ----------
+{
+  const doc = await (await pegar("/")).text();
+  const css = readFileSync(new URL("../site/estilo.css", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../site/admin.html", import.meta.url), "utf8");
+  const p404 = readFileSync(new URL("../site/404.html", import.meta.url), "utf8");
+  const appJs = readFileSync(new URL("../site/app.js", import.meta.url), "utf8");
+  const manifesto = JSON.parse(readFileSync(new URL("../site/manifest.json", import.meta.url), "utf8"));
+  checar("E30 estilo.css: sem prefers-color-scheme:dark nem [data-theme] e com color-scheme:light", !/prefers-color-scheme\s*:\s*dark/.test(css) && !css.includes("data-theme") && /color-scheme:light/.test(css));
+  checar("E30 admin.html e 404.html: sem tema escuro", !/prefers-color-scheme\s*:\s*dark/.test(admin + p404) && !(admin + p404).includes("data-theme") && !p404.includes("trindade.tema"));
+  checar("E30 home sem botão de alternar tema; app.js sem data-theme", !doc.includes("btnTema") && !doc.includes("Alternar tema") && !appJs.includes("data-theme") && !appJs.includes("btnTema"));
+  checar("E30 theme-color único e claro (#f6faf6) na home e no 404; manifest alinhado", (doc.match(/<meta name="theme-color"/g) || []).length === 1 && doc.includes('<meta name="theme-color" content="#f6faf6">') && p404.includes('<meta name="theme-color" content="#f6faf6">') && manifesto.theme_color === "#f6faf6" && manifesto.background_color === "#f6faf6");
+  checar("E30 <meta name=color-scheme content=light> na home, 404 e painel", [doc, p404, admin].every(d => d.includes('<meta name="color-scheme" content="light">')));
+  const v404 = attr(p404, /estilo\.css\?v=([A-Za-z0-9._-]+)/), vHome = attr(doc, /estilo\.css\?v=([A-Za-z0-9._-]+)/);
+  checar("E30 404.html usa o mesmo ?v= de estilo.css da home (cache immutable não serve CSS velho)", v404 && v404 === vHome, `${v404} × ${vHome}`);
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram${falhas ? ` — ${falhas} FALHA(S)` : ""}.\n`);

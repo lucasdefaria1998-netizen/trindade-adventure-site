@@ -6,8 +6,8 @@
 <title>Trindade Adventure | Experiências em Trindade, Paraty</title>
 <meta name="description" content="Descubra passeios, trilhas, praias e hospedagens em Trindade, Paraty — RJ. Veja roteiros, preços e horários e reserve sua experiência com a Trindade Adventure.">
 <link rel="canonical" href="https://trindadeadventury.com.br/">
-<meta name="theme-color" content="#0d6b38" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#08150e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6faf6">
+<meta name="color-scheme" content="light">
 <!-- Sitekey PÚBLICA do Turnstile (desafio anti-robô da reserva). O valor abaixo é a chave de teste da Cloudflare;
      em produção o _worker.js troca pelo env.TURNSTILE_SITEKEY do projeto. -->
 <meta name="turnstile-sitekey" content="1x00000000000000000000AA">
@@ -27,14 +27,14 @@
 <meta property="og:title" content="Trindade Adventure | Experiências em Trindade, Paraty">
 <meta property="og:description" content="Descubra passeios, trilhas, praias e hospedagens em Trindade, Paraty — RJ. Veja roteiros, preços e horários e reserve sua experiência com a Trindade Adventure.">
 <meta property="og:url" content="https://trindadeadventury.com.br/">
-<meta property="og:image" content="https://trindadeadventury.com.br/assets/og-v2.jpg">
+<meta property="og:image" content="https://trindadeadventury.com.br/assets/og-v3.jpg">
 <meta property="og:image:alt" content="Enseada de Trindade vista do alto, com a Mata Atlântica descendo até a praia">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Trindade Adventure | Experiências em Trindade, Paraty">
 <meta name="twitter:description" content="Descubra passeios, trilhas, praias e hospedagens em Trindade, Paraty — RJ. Veja roteiros, preços e horários e reserve sua experiência com a Trindade Adventure.">
-<meta name="twitter:image" content="https://trindadeadventury.com.br/assets/og-v2.jpg">
+<meta name="twitter:image" content="https://trindadeadventury.com.br/assets/og-v3.jpg">
 
 <!-- Tabela de páginas e dados da empresa — fonte única.
      paginas: cada endereço público do site. "secao" é a seção do index.html
@@ -51,9 +51,9 @@
 <script type="application/json" id="site-config">
 {
   "origem": "https://trindadeadventury.com.br",
-  "imagemPadrao": "/assets/og-v2.jpg",
+  "imagemPadrao": "/assets/og-v3.jpg",
   "imagensDim": {
-    "/assets/og-v2.jpg": [
+    "/assets/og-v3.jpg": [
       1200,
       630
     ],
@@ -221,7 +221,7 @@
 
 <!-- Antes do primeiro desenho: marca o JavaScript e a preferência de
      movimento, para a abertura não piscar nem animar quem pediu para parar. -->
-<script src="/boot.js?v=20261020-s16"></script>
+<script src="/boot.js?v=20261210-tema-claro"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -230,8 +230,8 @@
      na fonte do sistema, com métricas parecidas. -->
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&display=swap"></noscript>
-<link rel="stylesheet" href="/estilo.css?v=20261024-home-nova">
-<link rel="preload" as="image" href="/assets/og-v2-800.webp" imagesrcset="/assets/og-v2-480.webp 480w, /assets/og-v2-800.webp 800w, /assets/og-v2-1200.webp 1200w" imagesizes="(max-width: 720px) 100vw, 1240px" fetchpriority="high">
+<link rel="stylesheet" href="/estilo.css?v=20261210-tema-claro">
+<link rel="preload" as="image" href="/assets/hero-enseada-v3-800.webp" imagesrcset="/assets/hero-enseada-v3-480.webp 480w, /assets/hero-enseada-v3-800.webp 800w, /assets/hero-enseada-v3-1200.webp 1200w, /assets/hero-enseada-v3-1600.webp 1600w" imagesizes="(max-width: 720px) 100vw, 1240px" fetchpriority="high">
 
 <!-- Dados estruturados (schema.org) para o Google: quem é a empresa, onde fica
      o ponto de encontro e o preço de cada roteiro com agenda. Só entra aqui o
@@ -246,7 +246,7 @@
   "name": "Trindade Adventure",
   "description": "Trilhas guiadas e passeios de barco em Trindade, Paraty — RJ, com guia local e grupos de até 15 pessoas por reserva.",
   "url": "https://trindadeadventury.com.br/",
-  "image": "https://trindadeadventury.com.br/assets/og-v2.jpg",
+  "image": "https://trindadeadventury.com.br/assets/og-v3.jpg",
   "telephone": "+5524992073621",
   "email": "contato@trindadeadventury.com.br",
   "taxID": "64.565.826/0001-80",
@@ -361,9 +361,6 @@
       <a class="nav-cta" href="/reservar" data-rota="reservar">Reservar</a>
     </nav>
 
-    <button class="icon-btn" id="btnTema" type="button" aria-label="Alternar tema claro e escuro" title="Alternar tema">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
-    </button>
     <button class="menu-toggle" id="btnMenu" type="button" aria-expanded="false" aria-controls="menuPrincipal">
       <span class="menu-toggle-rotulo">Menu</span>
       <span class="menu-toggle-icone" aria-hidden="true"><i></i><i></i></span>
@@ -400,7 +397,7 @@
 <section class="secao" id="inicio" data-secao="inicio">
   <div class="hero">
     <figure class="hero-foto">
-      <img src="/assets/og-v2-800.webp" srcset="/assets/og-v2-480.webp 480w, /assets/og-v2-800.webp 800w, /assets/og-v2-1200.webp 1200w" sizes="(max-width: 720px) 100vw, 1240px" width="1200" height="630" alt="Enseada de Trindade vista do alto, com a Mata Atlântica descendo até a praia" fetchpriority="high" decoding="async">
+      <img src="/assets/hero-enseada-v3-800.webp" srcset="/assets/hero-enseada-v3-480.webp 480w, /assets/hero-enseada-v3-800.webp 800w, /assets/hero-enseada-v3-1200.webp 1200w, /assets/hero-enseada-v3-1600.webp 1600w" sizes="(max-width: 720px) 100vw, 1240px" width="1200" height="630" alt="Enseada de Trindade vista de drone, com a vila, a praia e a Mata Atlântica descendo até o mar" fetchpriority="high" decoding="async">
     </figure>
     <div class="hero-texto">
       <h1 data-titulo class="hero-titulo" aria-label="Passeios saindo de Trindade, de hora em hora, a partir de R$ 70."><span class="hero-linha" aria-hidden="true"><span>Passeios</span></span><span class="hero-linha" aria-hidden="true"><span>saindo de <em>Trindade.</em></span></span></h1>
@@ -465,7 +462,7 @@
       </article>
 
       <article class="tour" data-revelar>
-        <div class="tour-media"><img src="/assets/foto-costa-trindade-480.webp" srcset="/assets/foto-costa-trindade-480.webp 480w, /assets/foto-costa-trindade-720.webp 720w" sizes="(max-width: 720px) 92vw, (max-width: 1100px) 46vw, 300px" width="720" height="756" alt="Costa de Trindade, com a mata descendo até o mar" loading="lazy" decoding="async"></div>
+        <div class="tour-media"><img src="/assets/foto-costa-trindade-v3-480.webp" srcset="/assets/foto-costa-trindade-v3-480.webp 480w, /assets/foto-costa-trindade-v3-720.webp 720w, /assets/foto-costa-trindade-v3-960.webp 960w" sizes="(max-width: 720px) 92vw, (max-width: 1100px) 46vw, 300px" width="720" height="756" alt="Costa de Trindade vista de drone, com a mata descendo até o mar azul" loading="lazy" decoding="async"></div>
         <div class="tour-corpo">
           <h3>Trindade Boat</h3>
           <p class="tour-preco"><b>R$ 400</b><span>por pessoa</span></p>
@@ -641,7 +638,7 @@
   <div class="painel-roteiro" id="roteiro-boat" role="tabpanel" aria-labelledby="aba-boat" tabindex="0" hidden>
     <div class="roteiro">
       <div class="roteiro-resumo">
-        <div class="roteiro-foto"><img src="/assets/foto-costa-trindade-720.webp" srcset="/assets/foto-costa-trindade-480.webp 480w, /assets/foto-costa-trindade-720.webp 720w" sizes="(max-width: 860px) 92vw, 600px" width="720" height="756" alt="Costa de Trindade ao entardecer, com a mata descendo até o mar" loading="lazy" decoding="async"></div>
+        <div class="roteiro-foto"><img src="/assets/foto-costa-trindade-v3-720.webp" srcset="/assets/foto-costa-trindade-v3-480.webp 480w, /assets/foto-costa-trindade-v3-720.webp 720w, /assets/foto-costa-trindade-v3-960.webp 960w" sizes="(max-width: 860px) 92vw, 600px" width="720" height="756" alt="Costa de Trindade vista de drone, com a mata descendo até o mar azul" loading="lazy" decoding="async"></div>
         <div class="roteiro-info">
           <div class="roteiro-titulo"><h2 data-titulo-foco>Trindade Boat</h2><p class="tour-preco"><b>R$ 400</b><span>por pessoa</span></p></div>
           <p class="roteiro-meta">≈ 8h · encontro às 8h30 ou às 11h (saída 20 min depois)</p>
@@ -1280,7 +1277,7 @@
     <p>Os pedidos de reserva ficam num banco de dados na Cloudflare, a mesma empresa que hospeda o site. Só a equipe da operação acessa, com login. Guardamos pelo tempo necessário para atender a reserva e cumprir obrigações legais, e você pode pedir a exclusão antes disso.</p>
 
     <h2>O que fica no seu navegador</h2>
-    <p>O site <b>não cria cookies</b>. Ele usa o armazenamento local do seu navegador para guardar: o código aleatório e a origem da primeira visita (usados nas estatísticas acima), a sua preferência de tema claro ou escuro e de animações, e a última leitura de tempo e mar, por 15 minutos. Você pode apagar tudo isso limpando os dados do site no navegador.</p>
+    <p>O site <b>não cria cookies</b>. Ele usa o armazenamento local do seu navegador para guardar: o código aleatório e a origem da primeira visita (usados nas estatísticas acima), a sua preferência de animações, e a última leitura de tempo e mar, por 15 minutos. Você pode apagar tudo isso limpando os dados do site no navegador.</p>
 
     <h2>Serviços de terceiros</h2>
     <p>Para funcionar, as páginas carregam a fonte do texto do Google Fonts, a previsão de tempo e mar da Open-Meteo (consultada com as coordenadas fixas de Trindade, nunca a sua localização) e o mapa do OpenStreetMap. Como em qualquer acesso à internet, esses serviços recebem o endereço IP do seu aparelho. O WhatsApp e o Instagram só entram em cena quando você clica num link para eles.</p>
@@ -1459,7 +1456,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.js?v=20261026-telefone" defer></script>
+<script src="/app.js?v=20261210-tema-claro" defer></script>
 <script src="/vendor/lenis-1.3.11.min.js" defer></script>
 <script src="/motion.js?v=20261020-s15" defer></script>
 <script src="/pescaria-galeria.js?v=20261005-rotas" defer></script>

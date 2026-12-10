@@ -16,12 +16,12 @@ para o Cloudflare. `testes/` e este LEIA-ME ficam fora do deploy.
 | `index.html` | Todo o conteúdo do site: roteiros, preços, textos, perguntas frequentes, Termos do Passeio e Política de Privacidade. No `<head>`, a tabela `site-config` lista cada página (endereço, título, descrição, imagem de pré-visualização) e os dados da empresa. |
 | `404.html` | Página de erro de reserva. A existência dela é o que impede o Cloudflare de responder a página inicial para endereço que não existe — não apague. |
 | `estilo.css` | Cores, tipografia e layout. |
-| `boot.js` | Roda antes do primeiro desenho: marca JavaScript, tema e preferência de movimento, e ativa a fonte. Sem `defer`, no `<head>`. |
+| `boot.js` | Roda antes do primeiro desenho: marca JavaScript e preferência de movimento, e ativa a fonte. Sem `defer`, no `<head>`. |
 | `app.js` | Comportamento do site público: navegação, tempo e mar ao vivo, montador de reserva, mapa, envio para a API. |
 | `motion.js`, `pescaria-galeria.js` | Acabamento: rolagem suave e revelação ao rolar; galeria da pescaria. O site funciona sem eles. |
 | `_worker.js` | O backend. Um arquivo só, porque o deploy por arraste-e-solta do Cloudflare não compila a pasta `/functions` — só aceita `_worker.js`. Responde `/api/*` (reservas, disponibilidade, painel), entrega cada página com título e metadados próprios e responde 404 de verdade para endereço ou arquivo que não existe. |
 | `admin.html` | O painel da operação (agenda, reservas, origem dos clientes, ajustes). Só abre para quem faz login — ver seção "Painel da operação" abaixo. |
-| `assets/` | Fotos. `og-v2.jpg` é a imagem que aparece quando alguém cola o link no WhatsApp. |
+| `assets/` | Fotos. `og-v3.jpg` é a imagem que aparece quando alguém cola o link no WhatsApp. |
 | `vendor/` | Leaflet 1.9.4, a biblioteca do mapa, servida pelo próprio site. Não editar. |
 
 **Por que os arquivos de foto terminam em `-v2`:** um deploy antigo subiu quebrado

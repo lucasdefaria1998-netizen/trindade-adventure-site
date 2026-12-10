@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Painel — Trindade Adventure</title>
@@ -11,22 +12,14 @@
 /* Painel da operação. Página interna, atrás do Cloudflare Access (login por
    e-mail). Não é indexada e não tem link a partir do site público. */
 :root{
-  --bg:#f4f0e6; --surface:#fbf9f3; --surface-2:#ece6d7; --line:#ddd5c0; --line-2:#c9bfa4;
-  --ink:#1c2a20; --ink-2:#41503f; --muted:#6b7768;
-  --accent:#0d6b38; --accent-ink:#fbf9f3;
-  --ok:#0d6b38; --ok-bg:#e2ede5; --warn:#8a6a1e; --warn-bg:#f3ead3;
-  --bad:#8f3524; --bad-bg:#f3e0da; --gold:#7a6a45;
+  color-scheme:light;
+  --bg:#f6faf6; --surface:#ffffff; --surface-2:#eaf3ec; --line:#d5e5d9; --line-2:#a7c2af; --line-ui:#6f9080;
+  --ink:#10261a; --ink-2:#2c4535; --muted:#4b6354;
+  --accent:#0d6b38; --accent-ink:#ffffff;
+  --ok:#0d6b38; --ok-bg:#e1f0e5; --warn:#7d6019; --warn-bg:#f6efd9;
+  --bad:#8f3524; --bad-bg:#f8e6e1; --gold:#6f5f3a;
   --display:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
-}
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#08150e; --surface:#0e1d14; --surface-2:#16291d; --line:#1d3122; --line-2:#2b4531;
-    --ink:#e9e3d4; --ink-2:#c2bca9; --muted:#93a08f;
-    --accent:#35b06a; --accent-ink:#05170d;
-    --ok:#4cbb7e; --ok-bg:#10281a; --warn:#d3ad63; --warn-bg:#251f12;
-    --bad:#dd8e78; --bad-bg:#2a1813; --gold:#c9b98f;
-  }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--display);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
@@ -51,7 +44,7 @@ header.topo .quem{font-family:var(--mono);font-size:11px;color:var(--muted);marg
 .dia-bloco{margin-bottom:14px}
 .dia-bloco .rot{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
-.slot{border:1px solid var(--line-2);border-radius:4px;padding:8px;text-align:center;background:var(--surface)}
+.slot{border:1px solid var(--line-ui);border-radius:4px;padding:8px;text-align:center;background:var(--surface)}
 .slot b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
 .slot .oc{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
 .slot .barra{height:3px;background:var(--surface-2);margin-top:5px;border-radius:2px;overflow:hidden}
@@ -73,13 +66,13 @@ tr:last-child td{border-bottom:none}
 .pill.nao_compareceu{background:var(--surface-2);color:var(--muted)}
 .pill.expirada{background:var(--surface-2);color:var(--muted);text-decoration:line-through}
 .acoes{display:flex;gap:4px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:4px;font-size:12.5px;font-weight:500;border:1px solid var(--line-2);background:var(--surface);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:4px;font-size:12.5px;font-weight:500;border:1px solid var(--line-ui);background:var(--surface);white-space:nowrap}
 .btn:hover{border-color:var(--ink-2)}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .btn.sm{padding:4px 8px;font-size:11px}
-.btn.danger{color:var(--bad);border-color:var(--line-2)}
+.btn.danger{color:var(--bad);border-color:var(--line-ui)}
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
-.filtros select,.filtros input{background:var(--surface);border:1px solid var(--line-2);border-radius:4px;padding:6px 9px;font-size:12.5px}
+.filtros select,.filtros input{background:var(--surface);border:1px solid var(--line-ui);border-radius:4px;padding:6px 9px;font-size:12.5px}
 .barras{display:flex;flex-direction:column;gap:8px}
 .barras .lin{display:grid;grid-template-columns:120px 1fr 90px;gap:10px;align-items:center;font-size:12px}
 .barras .trilho{height:14px;background:var(--surface-2);border-radius:3px;overflow:hidden}
@@ -94,8 +87,8 @@ tr:last-child td{border-bottom:none}
 .vazio{padding:30px;text-align:center;color:var(--muted);font-size:13px}
 .grade-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .grade-form label{display:flex;flex-direction:column;gap:4px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.grade-form input{background:var(--bg);border:1px solid var(--line-2);border-radius:4px;padding:8px;font-family:var(--display);font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
-dialog{border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink);max-width:440px;width:92vw;padding:20px}
+.grade-form input{background:var(--bg);border:1px solid var(--line-ui);border-radius:4px;padding:8px;font-family:var(--display);font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
+dialog{border:1px solid var(--line-ui);border-radius:8px;background:var(--surface);color:var(--ink);max-width:440px;width:92vw;padding:20px}
 dialog::backdrop{background:rgba(6,26,15,.5)}
 </style>
 </head>
