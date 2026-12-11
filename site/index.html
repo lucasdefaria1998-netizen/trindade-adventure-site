@@ -314,7 +314,7 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="/teste-claro.css?v=8" media="print" data-async>
+<link rel="stylesheet" href="/teste-claro.css?v=9" media="print" data-async>
 </head>
 <body data-js-motion="/motion.js?v=20261116-p13">
 <!-- Tela de carregamento (17/11/2026): a logo completa, com só as ondas se mexendo. Aparece na primeira página da visita
@@ -1911,8 +1911,14 @@
       <p>À beira-mar, na Praia dos Ranchos: boa gastronomia, sabores marcantes e vista para o mar. Use o voucher do seu passeio direto na conta.</p>
       <ul class="destaque-itens"><li>Pé na areia</li><li>Cadeira e guarda-sol</li><li>Música ao vivo</li><li>Estacionamento</li></ul>
       <div class="card-acoes">
-        <a class="btn btn-primario" href="https://www.instagram.com/oteimosotrindaderj/" target="_blank" rel="noopener">Ver no Instagram</a>
+        <a class="btn btn-secundario" href="https://www.instagram.com/oteimosotrindaderj/" target="_blank" rel="noopener">Ver no Instagram</a>
       </div>
+      <!-- 11/12/2026: deslize para reservar (estilo liquid glass). Sem JS é um link comum. -->
+      <a class="deslizar" href="/#card-adventure" data-deslizar>
+        <span class="deslizar-preenche" aria-hidden="true"></span>
+        <span class="deslizar-texto">Deslize para reservar</span>
+        <span class="deslizar-bolha" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </a>
     </div>
   </article>
   <div class="pousadas" data-vitrine="todos"></div>
@@ -2287,5 +2293,6 @@
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
 <script src="/app.min.js?v=20261211-abat" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
+<script src="/deslizar.js?v=1" defer></script>
 </body>
 </html>
