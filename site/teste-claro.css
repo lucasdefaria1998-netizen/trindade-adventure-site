@@ -208,3 +208,13 @@ html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .brand{--logo-green:#fff;
   .parceira{padding-top:190px}
 }
 @media(min-width:761px){.destaque-parceiro{min-height:0}.destaque-fotos{height:580px;min-height:0;overflow:hidden}.destaque-fotos img{min-height:0}}
+/* 11/12/2026: Trindade Hospeda em /pousadas. */
+.destaque-hospeda .destaque-foto-principal{object-position:50% 60%}
+.hospeda-unidades{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin:0 0 18px}
+.hospeda-unidades .caixa{margin:0;border-radius:20px;background:linear-gradient(135deg,#ffffff,#eef4f2);border:1px solid rgb(15 76 73 / .15)}
+.hospeda-unidades h3{margin:0 0 6px;font:800 22px/1.1 var(--serifa);text-transform:uppercase;color:#0F4C49}
+.hospeda-unidades p{margin:0;font-size:15px;color:var(--ink-2)}
+.hospeda-frase{margin:0 0 14px;font-weight:600;color:#0F4C49}
+.hospeda-galeria{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0 0 32px}
+.hospeda-galeria img{flex:0 0 auto;height:220px;width:auto;border-radius:18px;object-fit:cover;scroll-snap-align:start;box-shadow:0 8px 20px rgb(0 0 0 / .12)}
+@media(max-width:760px){.hospeda-galeria img{height:180px}}
