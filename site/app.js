@@ -689,9 +689,14 @@ const Vitrine = {
       const tipo = caixa.dataset.vitrine;
       // "todos" (página Onde usar meu voucher, 26/11/2026): todo parceiro aprovado, menos pousada (o voucher não vale lá).
       const meus = tipo === "todos" ? lista.filter(p => p.tipo !== "Pousada") : lista.filter(p => p.tipo === tipo);
+      // 11/12/2026: quem já tem destaque grande na página não ganha um segundo cartão (pedido do cliente).
+      const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      const secao = caixa.closest("section");
+      const comDestaque = new Set([...(secao ? secao.querySelectorAll("[data-destaque-nome]") : [])].map(d => norm(d.dataset.destaqueNome)));
+      for (let i = meus.length - 1; i >= 0; i--) if (comDestaque.has(norm(meus[i].nome))) meus.splice(i, 1);
       caixa.insertAdjacentHTML("beforeend", meus.map(p => this.cartao(p)).join(""));
       const vazio = document.querySelector(`[data-vitrine-vazia="${CSS.escape(tipo)}"]`);
-      if (vazio) vazio.hidden = meus.length > 0;
+      if (vazio) vazio.hidden = meus.length > 0 || comDestaque.size > 0;
       if (tipo === "Estacionamento") { const aba = $("#abaV-estacionamentos"); if (aba) aba.hidden = !meus.length; }
     }
   },
