@@ -60,9 +60,9 @@ const CFG = {
    horário-limite de retorno nem exibição de duração — PENDENTE (Lucas)
    definir duração, horários e ponto de encontro do City tour. */
 const PLANOS = [
-  { id:"essencial", nome:"Trindade Essencial", preco:80,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:true,
+  { id:"essencial", nome:"Trindade Essencial", preco:80,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:false,
     resumo:"Trilha guiada até a Praia do Cachadaço, snorkel na piscina natural e a Pedra que Engole." },
-  { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:true,
+  { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:false,
     resumo:"Mergulho de snorkel na piscina natural, Pedra que Engole e almoço." },
   // Horários fixos definidos pela operação em 24/10/2026: 08:30 ou 11:00 (saída 20 min depois). A
   // concentração das 11h não passa pelo horário-limite de retorno padrão (semCorteRetorno) — mesmo
@@ -70,7 +70,7 @@ const PLANOS = [
   { id:"boat", barqueiro:true,      nome:"Trindade Boat",      preco:400, voucher:60, dur:"≈ 8h", duracaoMin:480, horarios:[8.5, 11], semCorteRetorno:true,
     resumo:"Barco por cinco paradas na costa da Trindade, snorkel na piscina natural e almoço." },
   // 26/11/2026: trilha como no Essencial/Adventure e, no lugar do voucher, banana boat, sofá OU stand-up (escolha na reserva).
-  { id:"diversao", nome:"Trindade Diversão", preco:150, voucher:0, dur:"≈ 3h", duracaoMin:180, horarios:null, brinquedo:true, voltaBarco:true,
+  { id:"diversao", nome:"Trindade Diversão", preco:150, voucher:0, dur:"≈ 3h", duracaoMin:180, horarios:null, brinquedo:true, voltaBarco:false,
     resumo:"Trilha guiada até a piscina natural e uma atividade na água: banana boat, sofá ou stand-up." },
   // 08/12/2026: trilha guiada até a Cabeça do Índio (o _worker.js é quem vale).
   { id:"cabeca-do-indio", nome:"Cabeça do Índio", preco:120, voucher:0, dur:"≈ 5h", duracaoMin:300, horarios:null,

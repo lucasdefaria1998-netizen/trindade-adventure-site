@@ -1279,15 +1279,15 @@ const RETORNO_LIMITE_PADRAO = "18:20";
 // Todo plano daqui tem preço fixo e horário fixo: todos seguem a regra de pagamento online 30%/100%
 // (ver PAGAMENTO, mais abaixo). O voucher já está DENTRO do preço (Adventure R$ 150 inclui R$ 60).
 const PLANOS = {
-  essencial: { nome: "Trindade Essencial", preco: 80, voucher: 0, duracaoMin: 180, horarios: null, bananaBoat: true, voltaBarco: true },
-  adventure: { nome: "Trindade Adventure", preco: 150, voucher: 60, duracaoMin: 180, horarios: null, bananaBoat: true, voltaBarco: true },
+  essencial: { nome: "Trindade Essencial", preco: 80, voucher: 0, duracaoMin: 180, horarios: null, bananaBoat: true, voltaBarco: false },
+  adventure: { nome: "Trindade Adventure", preco: 150, voucher: 60, duracaoMin: 180, horarios: null, bananaBoat: true, voltaBarco: false },
   // Horários fixos definidos pela operação em 24/10/2026: encontro às 8h30 OU às 11h (saída 20 min
   // depois), sem grade de hora em hora. semCorteRetorno porque a concentração das 11h + duração do
   // Boat (8h) passaria do horário-limite de retorno padrão (18:20) — o Lucas pediu o horário mesmo
   // assim, então essa lista fixa não é filtrada pela regra de retorno (ver horariosDoPlano abaixo).
   boat: { nome: "Trindade Boat", preco: 400, voucher: 60, duracaoMin: 480, horarios: [8.5, 11], semCorteRetorno: true },
   // 26/11/2026: trilha igual à do Essencial/Adventure e, no lugar do voucher, uma atividade na água à escolha.
-  diversao: { nome: "Trindade Diversão", preco: 150, voucher: 0, duracaoMin: 180, horarios: null, brinquedo: true, voltaBarco: true },
+  diversao: { nome: "Trindade Diversão", preco: 150, voucher: 0, duracaoMin: 180, horarios: null, brinquedo: true, voltaBarco: false },
   // 08/12/2026: trilha guiada até a Cabeça do Índio, R$ 120, cerca de 5 h.
   "cabeca-do-indio": { nome: "Cabeça do Índio", preco: 120, voucher: 0, duracaoMin: 300, horarios: null }
 };
@@ -1296,7 +1296,7 @@ const BRINQUEDOS = ["Banana boat", "Sofá", "Stand-up"];
 // Adicional banana boat (24/11/2026): só nos planos com bananaBoat: true, R$ 50 por pessoa que vai no banana
 // (o cliente escolhe quantas, de 0 até o total do grupo, crianças inclusive). Soma no total do pedido.
 const BANANA_BOAT_PRECO = 50;
-// Adesão volta de barco (08/12/2026): R$ 25 por pessoa que volta de barco, nos planos com voltaBarco: true.
+// Adesão volta de barco (08/12/2026), desligada em 11/12/2026: a volta é feita à parte com a ABAT (barqueiros). Nenhum plano tem voltaBarco: true.
 const VOLTA_BARCO_PRECO = 25;
 const totalDoPedido = (plano, adultos, banana, volta) => plano.preco * adultos + BANANA_BOAT_PRECO * (banana || 0) + VOLTA_BARCO_PRECO * (volta || 0);
 
