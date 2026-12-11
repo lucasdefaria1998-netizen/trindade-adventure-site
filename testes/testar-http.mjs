@@ -666,7 +666,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
         const [preco, unidade] = PRECOS[caminho] || [undefined, ""];
         // 24/11/2026: os três passeios sob consulta têm valor por pessoa conforme o grupo (2 pessoas R$ 750 … 8+ R$ 460).
         if (["/passeios/mamangua", "/passeios/saco-bravo"].includes(caminho)) {
-          checar(`E22 ${caminho}: TouristTrip com AggregateOffer (R$ 460 a R$ 750 por pessoa, BRL) igual ao da página`, j.offers && j.offers["@type"] === "AggregateOffer" && j.offers.lowPrice === "460" && j.offers.highPrice === "750" && j.offers.priceCurrency === "BRL" && j.offers.url === OFICIAL + caminho && doc.includes("A partir de R$ 460") && doc.includes("R$ 750"), JSON.stringify(j.offers));
+          checar(`E22 ${caminho}: TouristTrip com AggregateOffer (R$ 450 por pessoa, BRL; 11/12/2026) igual ao da página`, j.offers && j.offers["@type"] === "AggregateOffer" && j.offers.lowPrice === "450" && j.offers.highPrice === "450" && j.offers.priceCurrency === "BRL" && j.offers.url === OFICIAL + caminho && doc.includes("R$ 450") && doc.includes("mínima de 2 pessoas"), JSON.stringify(j.offers));
           continue;
         }
         checar(`E22 ${caminho}: TouristTrip com Offer (preço ${preco} BRL, InStock) igual ao da página`, j.offers && j.offers.price === preco && j.offers.priceCurrency === "BRL" && j.offers.availability === "https://schema.org/InStock" && j.offers.url === OFICIAL + caminho && j.provider["@id"] === OFICIAL + "/#empresa" && doc.includes("R$ " + preco + unidade), JSON.stringify(j.offers));

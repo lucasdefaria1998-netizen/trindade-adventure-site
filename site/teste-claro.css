@@ -235,3 +235,18 @@ html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){text
 }
 @media(max-width:760px){.destaque-texto{margin-top:-36px}}
 @media(min-width:761px){.destaque-parceiro{grid-template-columns:1.6fr 1fr}.destaque-texto{margin-left:-32px}}
+
+/* 11/12/2026 (pedido do cliente): botões em amarelo praia, com texto verde-escuro para leitura. */
+:root{--sol:#FFC93C;--sol-forte:#F2B705;--sol-tinta:#0B2E2C}
+.btn-primario,.nav .nav-cta,.nav-cta,.btn-claro{background:var(--sol)!important;color:var(--sol-tinta)!important;border-color:transparent!important}
+.btn-primario *,.nav-cta *,.btn-claro,.btn-claro *{color:var(--sol-tinta)!important}
+.btn-primario:hover,.nav .nav-cta:hover,.nav-cta:hover,.btn-claro:hover{background:var(--sol-forte)!important}
+.destaque-selo{background:var(--sol);color:var(--sol-tinta)}
+.deslizar-preenche{background:linear-gradient(90deg,rgb(255 201 60 / .7),var(--sol))}
+.deslizar-bolha{color:var(--sol-tinta)}
+.parceira-clicavel:focus-visible{outline-color:var(--sol-forte)}
+/* Deslize para reservar também no amarelo praia. */
+.card-acoes .deslizar{background:var(--sol)!important;border-color:rgb(242 183 5 / .6)!important;box-shadow:0 10px 22px -12px rgb(180 130 0 / .7),inset 0 1px 0 rgb(255 255 255 / .6)!important}
+.deslizar-texto{color:var(--sol-tinta)!important;white-space:nowrap;font-size:14.5px;background:none!important;-webkit-text-fill-color:var(--sol-tinta)}
+.deslizar-preenche{background:linear-gradient(90deg,rgb(242 183 5 / .5),var(--sol-forte))!important}
+.deslizar-bolha{background:#fff!important}

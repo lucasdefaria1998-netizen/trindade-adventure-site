@@ -1304,9 +1304,9 @@ const totalDoPedido = (plano, adultos, banana, volta) => plano.preco * adultos +
 // definidos (PENDENTE Lucas) — ver comentário em app.js (PLANOS, plano "city-tour-paraty") e no LEIA-ME.
 const OFERTAS_SO_WHATSAPP = {
   "/city-tour-paraty": { nome: "City tour Paraty", preco: 300 }, // 26/11/2026: R$ 300 com transfer
-  // 24/11/2026: passeios sob consulta com valor por pessoa conforme o grupo (2 pessoas R$ 750 … 8+ R$ 460).
-  "/passeios/mamangua": { nome: "Mamanguá Adventure", precoMin: 460, precoMax: 750 },
-  "/passeios/saco-bravo": { nome: "Saco Bravo Adventure", precoMin: 460, precoMax: 750 },
+  // 24/11/2026: passeios sob consulta. 11/12/2026: R$ 450 por pessoa, saída mínima de 2 pessoas.
+  "/passeios/mamangua": { nome: "Mamanguá Adventure", precoMin: 450, precoMax: 450 },
+  "/passeios/saco-bravo": { nome: "Saco Bravo Adventure", precoMin: 450, precoMax: 450 },
 };
 
 const doisDig = n => String(n).padStart(2, "0");
