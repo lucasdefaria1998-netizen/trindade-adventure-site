@@ -218,3 +218,20 @@ html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .brand{--logo-green:#fff;
 .hospeda-galeria{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0 0 32px}
 .hospeda-galeria img{flex:0 0 auto;height:220px;width:auto;border-radius:18px;object-fit:cover;scroll-snap-align:start;box-shadow:0 8px 20px rgb(0 0 0 / .12)}
 @media(max-width:760px){.hospeda-galeria img{height:180px}}
+/* 11/12/2026 (pedido do cliente): menu legível sobre o vídeo da home; foto dos parceiros mais livre do texto. */
+html[data-rota-atual=inicio] .topbar:not(.is-scrolled){background:linear-gradient(180deg,rgb(0 0 0 / .55),rgb(0 0 0 / 0))!important}
+html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){text-shadow:0 1px 6px rgb(0 0 0 / .6)}
+.voucher-regra{margin-top:8px}
+/* Cartão: foto em cima, livre; o vidro só encosta na parte de baixo da foto. */
+.parceira{padding-top:0;grid-template-rows:auto 1fr}
+.parceira .thumb{position:relative;inset:auto;z-index:0;aspect-ratio:4/3}
+.parceira .thumb::after{display:none}
+.parceira-corpo{margin:-34px 12px 12px;position:relative;z-index:1}
+/* Destaque: no computador, fotos à esquerda e vidro à direita encostando pouco nelas. */
+@media(min-width:761px){
+  .destaque-parceiro{grid-template-columns:1.35fr 1fr;grid-template-areas:"fotos texto"}
+  .destaque-fotos{grid-area:fotos;height:520px}
+  .destaque-texto{grid-area:texto;align-self:center;margin:18px 18px 18px -48px;max-width:none}
+}
+@media(max-width:760px){.destaque-texto{margin-top:-36px}}
+@media(min-width:761px){.destaque-parceiro{grid-template-columns:1.6fr 1fr}.destaque-texto{margin-left:-32px}}
