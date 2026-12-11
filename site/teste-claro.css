@@ -117,3 +117,4 @@ body::before{background:radial-gradient(60vw 50vh at 10% 4%,rgb(15 76 73 / .10),
 .destaque-texto .btn-primario{align-self:flex-start}
 @media (prefers-reduced-motion:reduce){.btn,.btn:hover,.btn:active{transition:none;transform:none}}
 .btn-claro *{color:inherit!important}
+.destaque-foto-principal{object-position:62% 50%}
