@@ -154,6 +154,11 @@
       "titulo": "Pescaria em alto mar em Trindade | Trindade Adventure",
       "descricao": "Pescaria em alto mar saindo de Trindade, Paraty, com guia experiente e valor fixo de R$ 500. Fale com a equipe pelo WhatsApp."
     },
+    "/pousadas": {
+      "secao": "hospedagem",
+      "titulo": "Pousadas parceiras em Trindade | Trindade Adventure",
+      "descricao": "Pousadas parceiras da Trindade Adventure em Trindade, Paraty: onde ficar perto das praias e sair para os passeios."
+    },
     "/onde-usar-meu-voucher": {
       "secao": "pousadas",
       "titulo": "Onde usar meu voucher em Trindade | Trindade Adventure",
@@ -428,6 +433,7 @@
       <a class="so-menu" href="/" data-rota="inicio">Início</a>
       <a href="/passeios" data-rota="passeios">Passeios</a>
       <a href="/pescaria" data-rota="pescaria">Pescaria</a>
+      <a href="/pousadas" data-rota="hospedagem">Pousadas</a>
       <a href="/onde-usar-meu-voucher" data-rota="pousadas">Onde usar meu voucher</a>
       <a href="/historia" data-rota="historia">História</a>
       <a href="/contato" data-rota="contato">Contato</a>
@@ -1877,6 +1883,26 @@
   <p class="vitrine-vazia" data-vitrine-vazia="Banana boat, sofá e stand-up">Os parceiros de banana boat, sofá aquático e stand-up aparecem aqui assim que forem aprovados. Para saber horários e valores agora, <a class="link-texto" href="https://wa.me/5524992073621" data-wa="Olá! Quero saber sobre banana boat, sofá aquático e stand-up em Trindade." target="_blank" rel="noopener">fale com a equipe no WhatsApp</a>. Trabalha com banana boat, sofá ou stand-up em Trindade? <a class="link-texto" href="/parceiro">Seja parceiro</a>.</p>
 </section>
 
+<!-- 11/12/2026: aba Pousadas (pedido do cliente). Lista sozinha as pousadas aprovadas no painel (tipo "Pousada"). -->
+<section class="secao" id="hospedagem" data-secao="hospedagem" aria-labelledby="titulo-hospedagem">
+  <header class="pagina-cabeca pagina-cabeca-linha">
+    <div>
+      <h1 data-titulo id="titulo-hospedagem">Pousadas parceiras</h1>
+      <p>Onde ficar em Trindade, perto das praias e do ponto de encontro dos passeios. Toque numa pousada para ver mais.</p>
+    </div>
+    <a class="link-seta" href="/passeios">Todos os passeios<svg class="ico" aria-hidden="true"><use href="#i-seta"/></svg></a>
+  </header>
+  <div class="pousadas" data-vitrine="Pousada"></div>
+  <p class="vitrine-vazia" data-vitrine-vazia="Pousada">As pousadas parceiras aparecem aqui assim que forem aprovadas pela equipe. Para indicação de hospedagem agora, <a class="link-texto" href="https://wa.me/5524992073621" data-wa="Olá! Vocês indicam alguma pousada em Trindade?" target="_blank" rel="noopener">fale com a gente no WhatsApp</a>.</p>
+  <div class="caixa voucher-convite">
+    <h2>Tem uma pousada em Trindade? Seja parceira</h2>
+    <p>Apareça aqui para quem vem fazer os passeios. O cadastro é gratuito e leva poucos minutos.</p>
+    <div class="card-acoes">
+      <a class="btn btn-primario" href="/parceiro">Quero ser parceiro</a>
+    </div>
+  </div>
+</section>
+
 <section class="secao" id="pousadas" data-secao="pousadas" aria-labelledby="titulo-pousadas">
   <header class="pagina-cabeca pagina-cabeca-linha">
     <div>
@@ -2236,6 +2262,7 @@
       <ul>
         <li><a href="/historia">História de Trindade</a></li>
         <li><a href="/pescaria">Pescaria em Alto Mar</a></li>
+        <li><a href="/pousadas">Pousadas</a></li>
         <li><a href="/onde-usar-meu-voucher">Onde usar meu voucher</a></li>
         <li><a href="/creditos-das-fotos">Créditos das fotos</a></li>
       </ul>
@@ -2284,7 +2311,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261211-abat" defer></script>
+<script src="/app.min.js?v=20261211-pousadas" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 <script src="/deslizar.js?v=2" defer></script>
 </body>

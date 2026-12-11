@@ -527,7 +527,6 @@ const REDIRECIONAMENTOS = {
   "/passeios/fishing": "/passeios",
   "/voo-de-parapente": "/passeios",
   "/passeios/juatinga": "/passeios", // Costa da Juatinga saiu do site em 25/11/2026
-  "/pousadas": "/onde-usar-meu-voucher",
   "/parceiros": "/onde-usar-meu-voucher", // 26/11/2026: a página de parceiros virou "Onde usar meu voucher" // auditoria 25/11 (P1.5): mesmo conteúdo e mesmo H1 de /parceiros
   "/banana-sofa-stand-up": "/passeios/diversao", // 26/11/2026: banana, sofá e stand-up viraram o Trindade Diversão
 };
@@ -711,7 +710,7 @@ const Vitrine = {
       ${this.comodidades(p)}
       ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
       ${insta ? `<p><a class="link-texto" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener">@${esc(insta)} no Instagram</a></p>` : ""}
-      <div class="caixa"><b>Como usar o voucher aqui</b><p>No balcão, leia o QR code da Trindade Adventure e digite o código da sua reserva (TA-…). O voucher da reserva é usado inteiro neste lugar.</p></div>`;
+      ${p.tipo === "Pousada" ? "" : `<div class="caixa"><b>Como usar o voucher aqui</b><p>No balcão, leia o QR code da Trindade Adventure e digite o código da sua reserva (TA-…). O voucher da reserva é usado inteiro neste lugar.</p></div>`}`;
     dlg.showModal();
   },
   ligarDetalhe() {
@@ -796,7 +795,7 @@ function aplicarRota(rolarTopo) {
   // deveria inflar o "abriram reserva" do funil no painel.
   // O script do desafio anti-robô só é baixado na página de reserva.
   if (nome === "reservar") Turnstile.carregar();
-  if (nome === "pousadas" || nome === "agua") Vitrine.carregar();
+  if (nome === "pousadas" || nome === "agua" || nome === "hospedagem") Vitrine.carregar();
 
   if (nome === "reservar" && !aplicarRota.jaAbriuReserva) {
     aplicarRota.jaAbriuReserva = true;

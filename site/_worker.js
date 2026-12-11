@@ -405,7 +405,6 @@ const REDIRECIONAMENTOS = Object.assign(Object.create(null), {
   "/passeios/fishing": "/passeios",
   "/voo-de-parapente": "/passeios",
   "/passeios/juatinga": "/passeios", // Costa da Juatinga saiu do site em 25/11/2026
-  "/pousadas": "/onde-usar-meu-voucher",
   "/parceiros": "/onde-usar-meu-voucher", // 26/11/2026: a página de parceiros virou "Onde usar meu voucher" // auditoria 25/11 (P1.5): mesmo conteúdo e mesmo H1 de /parceiros
   "/banana-sofa-stand-up": "/passeios/diversao", // 26/11/2026: banana, sofá e stand-up viraram o Trindade Diversão
 });
