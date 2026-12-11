@@ -143,3 +143,14 @@ body::before{background:radial-gradient(60vw 50vh at 10% 4%,rgb(15 76 73 / .10),
 .card-acoes .deslizar .deslizar-bolha{width:48px;height:46px}
 .card-acoes .btn-secundario{flex:1 1 100%}
 .card-acoes .deslizar,.card-acoes .btn-secundario{grid-column:1 / -1}
+/* 11/12/2026 (teste como usuário): correções. */
+/* 1) Botão "Reservar" sobre a foto das páginas de passeio parecia desativado: volta a ser vermelho. */
+.btn-claro{background:rgb(217 45 36 / .92)!important;border:1px solid rgb(255 255 255 / .25)!important;box-shadow:0 10px 24px -10px rgb(217 45 36 / .7),0 2px 6px rgb(0 0 0 / .18)}
+.btn-claro,.btn-claro *{color:#fff!important}
+.btn-claro:hover{background:#B8231B!important}
+/* 2) Logo legível sobre o vídeo/foto da abertura (página inicial, antes de rolar). */
+html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .brand{--logo-green:#fff;--logo-sand:#F2EEE5;filter:drop-shadow(0 1px 6px rgb(0 0 0 / .45))}
+/* 3) Selo do O Teimoso menor no celular. */
+@media(max-width:760px){.destaque-selo{font-size:10.5px;letter-spacing:.04em;padding:4px 10px}}
+/* 4) Reserva sem animação de entrada (ao rolar rápido a tela ficava vazia por 1–2 s). */
+[data-secao="reservar"] .revelar{opacity:1!important;transform:none!important}
