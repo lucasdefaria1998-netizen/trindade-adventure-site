@@ -3252,7 +3252,7 @@ async function irParaParceiro(env, url, codigo) {
         "UPDATE parceiros_indicadores SET escaneamentos = escaneamentos + 1 WHERE codigo = ?1 AND status <> 'recusado' RETURNING codigo, status, vaga"
       ).bind(codigo).first();
       if (r && r.status === "vaga")
-        return comHeadersSeguranca(Response.redirect(url.origin + "/parceiro?vaga=" + codigo, 302), { caminho: url.pathname });
+        return comHeadersSeguranca(Response.redirect(url.origin + "/parceiro?" + (String(r.vaga).startsWith("V") ? "tipo=vendedor&" : "") + "vaga=" + codigo, 302), { caminho: url.pathname });
       if (r && !(r.vaga && r.status !== "ativo")) fonte = "?fonte=parceiro-" + codigo;
     }
   } catch (e) { console.error("[parceiro-qr]", mascarar(e && e.message ? e.message : String(e))); }

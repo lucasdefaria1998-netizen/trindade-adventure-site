@@ -154,7 +154,7 @@ checar("QB vaga livre não aparece na lista de parceiros", !vgParc.parceiros.som
 // Vaga livre: /p/ leva ao cadastro; reserva com o código não grava venda nem comissão.
 const vA = jg1.vagas[0], vB = jg1.vagas[1];
 const qrLivre = await fetch(BASE + "/p/" + vA.codigo, { redirect: "manual" });
-checar("QB /p/ de vaga livre → 302 para /parceiro?vaga=<código>", qrLivre.status === 302 && (qrLivre.headers.get("location") || "").endsWith("/parceiro?vaga=" + vA.codigo), qrLivre.headers.get("location"));
+checar("QB /p/ de vaga livre → 302 para /parceiro?tipo=vendedor&vaga=<código>", qrLivre.status === 302 && (qrLivre.headers.get("location") || "").endsWith("/parceiro?tipo=vendedor&vaga=" + vA.codigo), qrLivre.headers.get("location"));
 const dataV = somaDias(hojeSP(), 7);
 const rv = await (await postPublico("/api/reservas", { corpo: reservaValida({ data: dataV, pax: 2, indicacao: vA.codigo }) })).json();
 const linhaRv = sql("SELECT indicado_por, comissao_valor FROM reservas WHERE codigo = ?", rv.codigo)[0];

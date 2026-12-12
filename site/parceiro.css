@@ -120,3 +120,7 @@ body.parceiro-body .btn-secundario:hover{background:#eef5ef !important}
 .painel-graf .g-dia.ativo .g-barra,.painel-graf .g-dia:hover .g-barra{fill:#14231a}
 .comodidades .btn{flex-basis:100%}
 @media (min-width:560px){.comodidades .btn{flex-basis:auto;margin-left:auto}}
+
+/* 12/12/2026: cadastro ligado a um QR impresso. */
+.parceiro-aviso-vaga{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#FFF3D1;color:#0B2E2C;font-size:15px}
+.parceiro-aviso-vaga button{min-height:44px;padding:0 4px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}

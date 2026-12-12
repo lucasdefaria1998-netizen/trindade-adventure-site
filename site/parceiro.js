@@ -11,6 +11,27 @@
   // ocupa essa vaga e o QR impresso passa a ser o deste vendedor depois da aprovação.
   var vaga = (new URLSearchParams(location.search).get("vaga") || "").toLowerCase();
   if (!/^[a-z2-7]{8}$/.test(vaga)) vaga = "";
+  // 12/12/2026: quem fechou a página e voltou por outro link continua no mesmo QR (guardado 3 dias neste aparelho).
+  // O aviso acima do formulário mostra a ligação e deixa desfazer (celular emprestado, QR de outra pessoa).
+  var CHAVE_VAGA = "trindade.vaga", tipoGuardado = "";
+  function esquecerVaga() { vaga = ""; try { localStorage.removeItem(CHAVE_VAGA); } catch (e) {} var a = document.getElementById("avisoVaga"); if (a) a.remove(); }
+  try {
+    if (vaga) localStorage.setItem(CHAVE_VAGA, JSON.stringify({ c: vaga, t: Date.now(), tipo: new URLSearchParams(location.search).get("tipo") || "" }));
+    else {
+      var g = JSON.parse(localStorage.getItem(CHAVE_VAGA) || "null");
+      if (g && /^[a-z2-7]{8}$/.test(g.c) && Date.now() - g.t < 3 * 86400000) { vaga = g.c; tipoGuardado = String(g.tipo || ""); }
+    }
+  } catch (e) { /* sem armazenamento: vale só o endereço */ }
+  if (vaga) {
+    var aviso = document.createElement("p");
+    aviso.id = "avisoVaga"; aviso.className = "parceiro-aviso-vaga";
+    aviso.textContent = "Este cadastro será ligado ao QR impresso que você leu. ";
+    var desfazer = document.createElement("button");
+    desfazer.type = "button"; desfazer.textContent = "Não é o meu QR";
+    desfazer.addEventListener("click", esquecerVaga);
+    aviso.appendChild(desfazer);
+    form.insertBefore(aviso, form.firstChild);
+  }
   var LIMITE = 330000;
   var fotos = { foto1: "", foto2: "" };
   var termoVersao = "";
@@ -78,7 +99,7 @@
       trocarAba(outro.dataset.aba); outro.focus();
     });
   });
-  var abaInicial = (location.hash.replace(/^#/, "") || new URLSearchParams(location.search).get("tipo") || "").toLowerCase();
+  var abaInicial = (location.hash.replace(/^#/, "") || new URLSearchParams(location.search).get("tipo") || tipoGuardado).toLowerCase();
   if (PESSOA[abaInicial]) trocarAba(abaInicial);
 
   // Termo de compromisso: o texto vem do servidor (fonte única); a caixa de aceite só libera depois de carregar.
@@ -157,6 +178,7 @@
     }).then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { return { r: r, j: j }; }); })
       .then(function (x) {
         if (x.j && x.j.ok) {
+          try { localStorage.removeItem(CHAVE_VAGA); } catch (e) {}
           form.hidden = true; mostrarFim(x.j);
           // Tela de parabéns sozinha: some o topo e o folheto, o foco vai para o título.
           ["parceiro-topo", "parceiro-folheto"].forEach(function (c) { document.querySelectorAll("." + c).forEach(function (el) { el.hidden = true; }); });

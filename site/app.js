@@ -24,7 +24,7 @@ const CFG = {
   instagram: "trindadeadventure",
   pontoEncontro: "Praia do Meio — placa das trilhas, Trindade/Paraty",
   slotInicio: 8,      // primeira saída da grade
-  slotFim: 15,        // última saída da grade
+  slotFim: 14,        // última saída da grade (reserva: vale a que o servidor devolve, ajustada no painel)
   saidaApos: 20,      // minutos entre a concentração e a saída efetiva
   // Horário-limite de retorno: um passeio só aparece num horário se terminar
   // até aqui (concentração + saidaApos + duração do plano). É a mesma regra do
@@ -203,6 +203,22 @@ function faixaDeHorarios(p, formato) {
   return formato === "h"
     ? `das ${curto(ini)} às ${curto(fim)}`
     : `de ${horaLabel(ini)} às ${horaLabel(fim)}`;
+}
+
+/* As páginas de passeio e de contato mostram a mesma última saída que a agenda vende: a do painel
+   (slot_fim), e não a escrita no HTML. Uma consulta por visita; sem resposta, fica o texto do HTML. */
+let faixasPedidas = false;
+async function carregarFaixasDeHorarios() {
+  if (faixasPedidas || horariosDoServidor) return;
+  faixasPedidas = true;
+  const r = await chamarAPI("/api/disponibilidade?data=" + encodeURIComponent(somaDias(hojeISO(), 1)));
+  const hp = r.status === 200 && r.corpo && r.corpo.ok && r.corpo.horariosPorPlano;
+  if (!hp || typeof hp !== "object" || horariosDoServidor) return;
+  const porPlano = {};
+  for (const [id, lista] of Object.entries(hp))
+    if (Array.isArray(lista)) porPlano[id] = lista.map(Number).filter(Number.isFinite);
+  horariosDoServidor = porPlano;
+  pintarFaixasDeHorarios();
 }
 
 function pintarFaixasDeHorarios() {
@@ -800,6 +816,7 @@ function aplicarRota(rolarTopo) {
   // deveria inflar o "abriram reserva" do funil no painel.
   // O script do desafio anti-robô só é baixado na página de reserva.
   if (nome === "reservar") Turnstile.carregar();
+  if (nome === "passeios" || nome === "contato") carregarFaixasDeHorarios();
   if (nome === "pousadas" || nome === "agua" || nome === "hospedagem") Vitrine.carregar();
 
   if (nome === "reservar" && !aplicarRota.jaAbriuReserva) {
@@ -1321,6 +1338,22 @@ function desenharHorarios() {
   if (!planoPor(reserva.plano).horarioCombinado) atualizarDisponibilidade();
 }
 
+// Sem lugar para o grupo: bloqueado, esgotado ou com menos vagas do que pessoas.
+const semLugar = info => !!(info && (info.bloqueado || info.restam < grupoDaReserva().pessoas));
+
+/* O grupo mudou de tamanho: o horário escolhido pode não caber mais. Passa para o primeiro que cabe e avisa. */
+function conferirGrupoNoHorario() {
+  const info = dispoCache && dispoCache.data === reserva.data && reserva.hora !== null ? dispoCache.grade[String(reserva.hora)] : null;
+  if (semLugar(info)) {
+    const antes = horaLabel(reserva.hora);
+    reserva.hora = null;
+    const achou = preSelecionarPrimeiroHorario();
+    torrada(`Às ${antes} não há lugar para ${grupoDaReserva().pessoas} pessoas. ` +
+      (achou ? `Mudamos para ${horaLabel(reserva.hora)}.` : "Escolha outra data."));
+  }
+  pintarHorarios();
+}
+
 function pintarHorarios() {
   const alvo = $("#listaHorarios");
   if (!alvo) return;
@@ -1355,7 +1388,7 @@ function pintarHorarios() {
   alvo.innerHTML = horas.map(h => {
     const passou = ehHoje && h <= horaAtual;
     const info = grade ? grade[String(h)] : null; // já normalizada em atualizarDisponibilidade(): { restam: inteiro, bloqueado: booleano }
-    const semVaga = !!(info && (info.bloqueado || info.restam <= 0));
+    const semVaga = semLugar(info);
     const off = passou || semVaga;
 
     let legenda = passou ? "já saiu" : "sai " + saidaLabel(h);
@@ -1432,11 +1465,11 @@ async function atualizarDisponibilidade() {
   // (outra reserva chegou enquanto ela preenchia o formulário).
   if (reserva.hora !== null && dispoCache) {
     const info = dispoCache.grade[String(reserva.hora)];
-    if (info && (info.bloqueado || info.restam <= 0)) {
+    if (semLugar(info)) {
       reserva.hora = null;
       desenharResumo();
       pintarHorarios();
-      torrada("Esse horário acabou de lotar. Escolha outro, por favor.");
+      torrada(info.restam > 0 && !info.bloqueado ? "Esse horário não tem lugar para todo o grupo. Escolha outro, por favor." : "Esse horário acabou de lotar. Escolha outro, por favor.");
     }
   }
 }
@@ -1618,7 +1651,7 @@ function preSelecionarPrimeiroHorario() {
   const livre = horas.find(h => {
     if (reserva.data === agora.data && h <= agora.hora) return false;
     const info = grade ? grade[String(h)] : null;
-    return !(info && (info.bloqueado || info.restam <= 0));
+    return !semLugar(info);
   });
   if (livre === undefined) return false;
   reserva.hora = livre;
@@ -2368,6 +2401,7 @@ function ligarReserva() {
     const box = $("#idadesCriancas");
     if (box) box.dataset.n = "";
     desenharPax();
+    conferirGrupoNoHorario();
     desenharResumo();
   });
   const selCriancas = $("#fCriancas");
@@ -2378,6 +2412,7 @@ function ligarReserva() {
     const box = $("#idadesCriancas");
     if (box) box.dataset.n = "";
     desenharPax();
+    conferirGrupoNoHorario();
     desenharResumo();
   });
   const selBarqueiro = $("#fBarqueiro");
@@ -2510,7 +2545,10 @@ function ligarReserva() {
         torrada((resultado.corpo && resultado.corpo.erro) || "Não deu para pagar online agora. Fale com a gente pelo WhatsApp.");
         return;
       }
-      torrada("Esse horário acabou de lotar. Escolha outro, por favor.");
+      const restam = inteiroSeguro(resultado.corpo && resultado.corpo.restam);
+      torrada(motivo === "cheio" && restam > 0
+        ? `Esse horário só tem ${restam} ${restam === 1 ? "vaga" : "vagas"}. Escolha outro, por favor.`
+        : "Esse horário acabou de lotar. Escolha outro, por favor.");
       atualizarDisponibilidade();
       return;
     }

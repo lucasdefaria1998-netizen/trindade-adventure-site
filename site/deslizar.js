@@ -13,7 +13,7 @@
       else por(0);
     }
     bolha.addEventListener("pointerdown", function (e) {
-      arrastando = true; moveu = false; inicioX = e.clientX; max = el.clientWidth - bolha.offsetWidth - 8;
+      arrastando = true; moveu = false; x = 0; inicioX = e.clientX; max = el.clientWidth - bolha.offsetWidth - 8;
       el.classList.add("arrastando"); bolha.setPointerCapture(e.pointerId); e.preventDefault();
     });
     bolha.addEventListener("pointermove", function (e) {
