@@ -341,7 +341,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     checar(`#25 ${c}: sem restaurante nem Hymbé`, !/data-restaurante|Restaurante Exemplo|hymb[eé]/i.test(d), (d.match(/.{0,50}(data-restaurante|Restaurante Exemplo|hymb[eé]).{0,50}/i) || [""])[0]);
   }
   const passeios = await (await pegar("/passeios")).text();
-  checar("#25 /passeios: voucher nos parceiros (texto de 25/11), sem pousadas e sem passeio de barco", passeios.includes("Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.") && !passeios.includes("no passeio de barco, na banca") && !/voucher[^.]{0,200}pousadas parceiras/i.test(passeios));
+  checar("#25 /passeios: voucher nos parceiros (texto de 12/12), sem pousadas e sem passeio de barco", passeios.includes("Voucher de R$ 60 para usar nos parceiros da página Onde usar meu voucher.") && !passeios.includes("no passeio de barco, na banca") && !/voucher[^.]{0,200}pousadas parceiras/i.test(passeios));
   const home = await (await pegar("/")).text();
   checar("#25 menu com Pescaria, Onde usar meu voucher (26/11), Diversão junto dos passeios, e rodapé com Onde usar meu voucher", home.includes('<a href="/pescaria" data-rota="pescaria">Pescaria</a>') && home.includes('<a href="/onde-usar-meu-voucher" data-rota="pousadas">Onde usar meu voucher</a>') && !home.includes('data-rota="diversao"') /* 26/11: a Diversão fica junto dos passeios, sem item próprio no menu */ && home.includes('<li><a href="/onde-usar-meu-voucher">Onde usar meu voucher</a></li>'));
 
@@ -682,7 +682,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("E22 /nao-existe: sem BreadcrumbList nem TouristTrip, sem canonical", !/BreadcrumbList|TouristTrip/.test(nf) && !/rel="canonical"/.test(nf));
   const contato = await (await pegar("/contato")).text(), home = await (await pegar("/")).text(), priv = await (await pegar("/politica-de-privacidade")).text(), termos = await (await pegar("/termos-do-passeio")).text();
   checar("E22 mailto:contato@ no /contato e no rodapé", contato.includes('href="mailto:contato@trindadeadventury.com.br"') && home.includes('<li><a href="mailto:contato@trindadeadventury.com.br">contato@trindadeadventury.com.br</a></li>'));
-  checar("E22 mailto:suporte@ na Privacidade e nos Termos §12", priv.includes('href="mailto:suporte@trindadeadventury.com.br"') && termos.includes('href="mailto:suporte@trindadeadventury.com.br"'));
+  checar("E22 mailto:contato@ na Privacidade (12/12: um e-mail só no site)", priv.includes('href="mailto:contato@trindadeadventury.com.br"') && !priv.includes("suporte@") && !termos.includes("suporte@"));
   checar("E22 o placeholder do e-mail do cliente continua voce@email.com", home.includes('placeholder="voce@email.com"'));
   const app = await (await pegar("/app.js?v=20261020-s22")).text();
   checar("E22 app.js sem domínio antigo e com og:image:width/height na navegação", !app.includes(ANTIGO) && app.includes('og:image:width') && app.includes("imagensDim"));
@@ -754,7 +754,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
 // Cadastur retirado em 24/10/2026 (negocio.cadastur = "" — era igual ao CNPJ, por engano; a busca
 // pública mostra uma empresa homônima com outro CNPJ). Campo vazio não aparece: só razão social e CNPJ.
 {
-  const esperado = "64.565.826 IGOR SANTIAGO FRAGA · CNPJ 64.565.826/0001-80";
+  const esperado = "ISF Turismo · CNPJ 64.565.826/0001-80";
   for (const c of ["/", "/passeios/boat", "/onde-usar-meu-voucher", "/nao-existe", "/reservar", "/termos-do-passeio"]) {
     const doc = await (await pegar(c)).text();
     const m = doc.match(/<p class="rodape-legal" id="dadosEmpresa"([^>]*)>([^<]*)<\/p>/);
@@ -765,7 +765,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   }
   const appjs = readFileSync(new URL("../site/app.js", import.meta.url), "utf8");
   checar("E19 app.js não duplica nem apaga o parágrafo quando o servidor já o preencheu", appjs.includes("if (!alvo || alvo.textContent.trim()) return;"));
-  checar("E19 site-config: razaoSocial e cnpj preenchidos, cadastur vazio", SITE.negocio.razaoSocial === "64.565.826 IGOR SANTIAGO FRAGA" && SITE.negocio.cnpj === "64.565.826/0001-80" && SITE.negocio.cadastur === "");
+  checar("E19 site-config: razaoSocial e cnpj preenchidos, cadastur vazio", SITE.negocio.razaoSocial === "ISF Turismo" && SITE.negocio.cnpj === "64.565.826/0001-80" && SITE.negocio.cadastur === "");
   const todas = ["/", ...[...(await (await pegar("/sitemap.xml")).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => new URL(m[1]).pathname)].filter((u, i, a) => a.indexOf(u) === i);
   let sujas = [];
   for (const u of todas) { const d = await (await pegar(u)).text(); if (/\bTODO\b|PREENCHER/.test(d)) sujas.push(u); }

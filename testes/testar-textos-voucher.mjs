@@ -1,12 +1,11 @@
-// P0.2 da auditoria de 25/11: o voucher vale nos parceiros (restaurantes, banana boat, bancas de caipirinha e milho,
-// quiosque e estacionamento), NÃO em pousadas nem em "passeio de barco", e o site não promete "seguro".
+// P0.2 da auditoria de 25/11: o voucher vale nos parceiros listados em /onde-usar-meu-voucher, NÃO em pousadas nem em "passeio de barco", e o site não promete "seguro".
 // Lê os arquivos do disco (não precisa do servidor). Uso: node testes/testar-textos-voucher.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..", "site");
-const TEXTO_APROVADO = "Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.";
+const TEXTO_APROVADO = "Voucher de R$ 60 para usar nos parceiros da página Onde usar meu voucher.";
 // Frases permitidas que citam voucher e pousada juntos (dizem justamente que NÃO vale em pousada).
 const EXCECOES = [/voucher não vale nas pousadas/i, /voucher NÃO vale em pousadas/i, /voucher não vale em pousadas/i];
 
@@ -35,7 +34,7 @@ for (const [f, bruto] of Object.entries(textos)) {
 
 const home = textos["index.html"];
 checar("VS texto aprovado do voucher aparece nos cartões e no detalhe", home.split(TEXTO_APROVADO).length - 1 >= 4);
-checar("VS estacionamento: voucher vale na hora de pagar, no dia (decisão do Lucas, 25/11)", home.includes("no estacionamento (é só usar na hora de pagar, no dia do passeio)") && !home.includes("comprando antes"));
+checar("VS o site só cita os parceiros da lista: banana boat, bancas, quiosque e estacionamento ainda não aceitam (12/12)", !/oucher[^.<]{0,160}(banca de|bancas de|quiosque|estacionamento)/.test(home) && home.includes("(é só usar na hora de pagar, no dia do passeio)"));
 checar("VS valor do voucher continua R$ 60 no app.js (Adventure e Boat)", /id:"adventure"[^\n]*voucher:60/.test(textos["app.js"]) && /id:"boat"[^\n]*voucher:60/.test(textos["app.js"]));
 checar("VS cupom das pousadas saiu (decisão do Lucas, 25/11)", !/TRINDADE10|cupom:/.test(textos["app.js"] + textos["_worker.js"]));
 checar("VS termo do parceiro sem pousada (parceiro-v2)", textos["_worker.js"].includes('TERMO_PARCEIRO_VERSAO = "parceiro-v2"') && !/restaurante, pousada ou comércio/.test(textos["_worker.js"]));

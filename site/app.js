@@ -2386,12 +2386,16 @@ function ligarReserva() {
   $("#dtPick").addEventListener("change", ev => {
     if (!ev.target.value) return;
     // Uma data digitada fora da janela não passa pelo min/max do seletor: ajusta aqui.
-    const limite = somaDias(hojeISO(), CFG.janelaReservaDias);
-    if (ev.target.value > limite) ev.target.value = limite;
+    if (ev.target.value < "2000") return; // ano ainda sendo digitado (0002, 0020…)
+    const hoje = hojeISO(), limite = somaDias(hoje, CFG.janelaReservaDias);
+    if (ev.target.value < hoje) { ev.target.value = hoje; torrada("Essa data já passou. Mudamos para hoje."); }
+    if (ev.target.value > limite) { ev.target.value = limite; torrada("Ainda não abrimos essa data. Mudamos para a última disponível."); }
     reserva.data = ev.target.value;
     reserva.hora = null;
     desenharDatas(); desenharHorarios(); desenharResumo();
   });
+  // Saiu do campo com a data incompleta: volta a mostrar a que está valendo.
+  $("#dtPick").addEventListener("blur", ev => { if (ev.target.value !== reserva.data) ev.target.value = reserva.data; });
 
   $("#fPax").addEventListener("change", ev => {
     const n = Number(ev.target.value) || 1;
