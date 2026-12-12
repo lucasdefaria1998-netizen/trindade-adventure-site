@@ -1,0 +1,30 @@
+| Arquivo:linha (antes) | Texto antigo | Texto novo |
+|---|---|---|
+| site/index.html:574 | Voucher de R$ 60 no almoço</li> | Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</li> |
+| site/index.html:618 | Voucher de R$ 60 no almoço</li> | Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</li> |
+| site/index.html:963 | Voucher de R$ 60 no almoço</li> | Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</li> |
+| site/index.html:1045 | Voucher de R$ 60 no almoço</li> | Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</li> |
+| site/index.html:955 | para usar no restaurante, no banana boat, no passeio de barco, na banca de caipirinha, na banca de milho ou nas <a class="link-texto" href="/pousadas">pousadas parceiras</a> — e, comprando antes, até no estacionamento. | para usar no restaurante, no banana boat, na banca de caipirinha, na banca de milho ou no quiosque — e, comprando antes, até no estacionamento. |
+| site/index.html:1775 | para usar no restaurante, no banana boat, no passeio de barco, na banca de caipirinha, na banca de milho ou nas <a href="/pousadas">pousadas parceiras</a> — e, comprando antes, até no estacionamento. | para usar no restaurante, no banana boat, na banca de caipirinha, na banca de milho ou no quiosque — e, comprando antes, até no estacionamento. |
+| site/index.html:1775 | para usar no restaurante, no banana boat, no passeio de barco, na banca de caipirinha, na banca de milho ou nas <a href="/pousadas">pousadas parceiras</a> — e, comprando antes, até no estacionamento. | para usar no restaurante, no banana boat, na banca de caipirinha, na banca de milho ou no quiosque — e, comprando antes, até no estacionamento. |
+| site/index.html:1038 | <p class="nota nota-ouro"><b>Voucher de R$ 60 por pessoa</b> para usar no almoço, na praia, ou nas <a class="link-texto" href="/pousadas">pousadas parceiras</a> — já incluso no valor.</p> | <p class="nota nota-ouro"><b>Voucher de R$ 60 por pessoa</b>, já incluso no valor, para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</p> |
+| site/index.html:866 | <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Seguro do passeio</li> | (removido) |
+| site/index.html:964 | <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Seguro do passeio</li> | (removido) |
+| site/index.html:1044 | Colete salva-vidas e seguro</li> | Colete salva-vidas</li> |
+| site/index.html:1376 | <span>Voucher almoço</span> | <span>Voucher parceiros</span> |
+| site/index.html:155 | "descricao": "Pousadas parceiras em Trindade, Paraty, onde o voucher de R$ 60 por pessoa dos passeios Trindade Adventure e Trindade Boat também vale." | "descricao": "Pousadas parceiras em Trindade, Paraty, indicadas pela Trindade Adventure." |
+| site/index.html:160 | "descricao": "Pousadas, restaurantes e estacionamentos parceiros em Trindade, Paraty, onde o voucher dos passeios da Trindade Adventure também vale." | "descricao": "Parceiros em Trindade, Paraty: pousadas, restaurantes e estacionamento. O voucher de R$ 60 dos passeios vale em restaurantes, banana boat, bancas e quiosque." |
+| site/index.html:1537 | <p>Pousadas, restaurantes e estacionamentos parceiros em Trindade. O voucher de R$ 60 por pessoa dos passeios Trindade Adventure e Trindade Boat também vale aqui.</p> | <p>Pousadas, restaurantes e estacionamentos parceiros em Trindade.</p> |
+| site/index.html:1546 | <span>Vale no almoço na praia ou numa das pousadas parceiras desta página.</span> | <span>Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.</span> |
+| site/index.html:1547 | As condições de cada pousada são confirmadas com a equipe pelo WhatsApp antes de usar.</li> | O voucher não vale nas pousadas. As pousadas desta página são indicações para a sua estadia.</li> |
+| site/index.html:1558 | <h2 class="sr">Pousadas onde o voucher vale</h2> | <h2 class="sr">Pousadas parceiras</h2> |
+| site/index.html:1563 | <div class="parceira-tags"><span class="pill">Voucher vale aqui</span></div> | <div class="parceira-tags"><span class="pill">Pousada parceira</span></div> |
+| site/index.html:1590 | <p>Estamos fechando as primeiras pousadas parceiras. Quer saber onde o voucher já vale? Fale com a equipe.</p> | <p>Estamos fechando as primeiras pousadas parceiras. Quer uma indicação de onde ficar? Fale com a equipe.</p> |
+| site/index.html:1591 | data-wa="Olá! Em quais pousadas parceiras o voucher do passeio vale? Datas: ___ · Pessoas: ___" | data-wa="Olá! Quero uma indicação de pousada em Trindade. Datas: ___ · Pessoas: ___" |
+| site/index.html:1518 | só entra quem autorizou por      escrito e confirmou que aceita o voucher. | só entra quem autorizou por      escrito (desde 25/11/2026 o voucher NÃO vale em pousadas). |
+| site/index.html:55 | Só entra          pousada com autorização por escrito de que o voucher vale lá. | Só entra          pousada com autorização por escrito (o voucher não vale em pousadas desde 25/11/2026). |
+| site/app.js:640 | <span class="pill">${p.tipo === "Pousada" \|\| p.tipo === "Restaurante" ? "Voucher vale aqui" : esc(p.tipo)}</span> | <span class="pill">${p.tipo === "Pousada" ? "Pousada parceira" : p.tipo === "Restaurante" \|\| p.tipo === "Estacionamento" \|\| p.tipo === "Banana boat, sofá e stand-up" ? "Voucher vale aqui" : esc(p.tipo)}</span> |
+| site/app.js:1176 | Inclui voucher de ${BRL(p.voucher)} no almoço | Inclui voucher de ${BRL(p.voucher)} nos parceiros |
+| site/app.js:1590 | ` (inclui ${BRL(voucher)} de voucher no almoço)` | ` (inclui ${BRL(voucher)} de voucher nos parceiros)` |
+| site/app.js:2028 | <span>Voucher almoço</span> | <span>Voucher parceiros</span> |
+| site/_worker.js:2875 | " de voucher no almoço)" | " de voucher nos parceiros)" |

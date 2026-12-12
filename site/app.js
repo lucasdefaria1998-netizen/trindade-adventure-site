@@ -24,7 +24,7 @@ const CFG = {
   instagram: "trindadeadventure",
   pontoEncontro: "Praia do Meio — placa das trilhas, Trindade/Paraty",
   slotInicio: 8,      // primeira saída da grade
-  slotFim: 15,        // última saída da grade
+  slotFim: 14,        // última saída da grade (reserva: vale a que o servidor devolve, ajustada no painel)
   saidaApos: 20,      // minutos entre a concentração e a saída efetiva
   // Horário-limite de retorno: um passeio só aparece num horário se terminar
   // até aqui (concentração + saidaApos + duração do plano). É a mesma regra do
@@ -36,7 +36,6 @@ const CFG = {
   limitePaxPedido: 15, // máximo de pessoas por reserva (o servidor recusa mais: LIMITE_PAX_PEDIDO no _worker.js)
   janelaReservaDias: 90, // reservas de hoje até hoje + 90 dias (JANELA_RESERVA_DIAS no _worker.js)
   cancelamentoH: 12,
-  cupom: "TRINDADE10",
   /* Dois pontos de propósito: a previsão de terra é lida na própria vila, e a
      de mar num ponto ao largo. O modelo marinho não responde para coordenada
      em terra firme — se pedíssemos a onda no endereço da vila, voltaria vazio. */
@@ -54,30 +53,78 @@ const CFG = {
    semCorteRetorno (opcional): a lista fixa de "horarios" não passa pela regra
    do horário-limite de retorno (ver horariosDoPlano) — horários decididos
    pela operação, não calculados pela duração. Mesmo campo do _worker.js.
-   soWhatsApp / horarioCombinado (parapente): sem agenda nem vaga
+   soWhatsApp / horarioCombinado (City tour Paraty): sem agenda nem vaga
    compartilhada com os passeios — a reserva não chama a API, só abre o
    WhatsApp. Ver o passo "Horário" em pintarHorarios() e o envio em
-   ligarReserva(). Não existe um campo "pede peso" à parte: hoje só o
-   parapente tem soWhatsApp, e é esse mesmo flag que mostra o campo de peso. */
+   ligarReserva(). dur/duracaoMin ficam de fora: sem eles não há cálculo de
+   horário-limite de retorno nem exibição de duração — PENDENTE (Lucas)
+   definir duração, horários e ponto de encontro do City tour. */
 const PLANOS = [
-  { id:"essencial", nome:"Trindade Essencial", preco:70,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null,
-    resumo:"Trilha guiada pela Mata Atlântica até a piscina natural do Cachadaço, com água mineral." },
-  { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 6h", duracaoMin:360, horarios:null,
-    resumo:"Mergulho de snorkel na piscina natural, Pedra que Engole, água mineral e almoço." },
+  { id:"essencial", nome:"Trindade Essencial", preco:80,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:false,
+    resumo:"Trilha guiada até a Praia do Cachadaço, snorkel na piscina natural e a Pedra que Engole." },
+  { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:false,
+    resumo:"Mergulho de snorkel na piscina natural, Pedra que Engole e almoço." },
   // Horários fixos definidos pela operação em 24/10/2026: 08:30 ou 11:00 (saída 20 min depois). A
   // concentração das 11h não passa pelo horário-limite de retorno padrão (semCorteRetorno) — mesmo
   // comentário do _worker.js, que é quem vale de verdade.
-  { id:"boat",      nome:"Trindade Boat",      preco:400, voucher:60, dur:"≈ 8h", duracaoMin:480, horarios:[8.5, 11], semCorteRetorno:true,
+  { id:"boat", barqueiro:true,      nome:"Trindade Boat",      preco:400, voucher:60, dur:"≈ 8h", duracaoMin:480, horarios:[8.5, 11], semCorteRetorno:true,
     resumo:"Barco por cinco paradas na costa da Trindade, snorkel na piscina natural e almoço." },
-  // Voo de Parapente: não tem horário nem vaga compartilhada com os passeios (a decolagem depende do
-  // tempo e é combinada pelo WhatsApp) — por isso fica fora de PLANOS no _worker.js. Aqui ele entra só
-  // para aparecer como opção selecionável no passo 1 do /reservar; o envio não passa pela API.
-  { id:"parapente", nome:"Voo de Parapente", preco:350, voucher:0, dur:"5–15 min", duracaoMin:15, horarios:null,
-    soWhatsApp:true, horarioCombinado:true, sinalFixo:50, unidade:"por voo", unidadePessoas:"voos",
-    resumo:"Voo duplo com o piloto Alef Magno, da Voar Parapente. Traslado, fotos, vídeo e imagens em 360° inclusos." }
+  // 26/11/2026: trilha como no Essencial/Adventure e, no lugar do voucher, banana boat, sofá OU stand-up (escolha na reserva).
+  { id:"diversao", nome:"Trindade Diversão", preco:150, voucher:0, dur:"≈ 3h", duracaoMin:180, horarios:null, brinquedo:true, voltaBarco:false,
+    resumo:"Trilha guiada até a piscina natural e uma atividade na água: banana boat, sofá ou stand-up." },
+  // 08/12/2026: trilha guiada até a Cabeça do Índio (o _worker.js é quem vale).
+  { id:"cabeca-do-indio", nome:"Cabeça do Índio", preco:120, voucher:0, dur:"≈ 5h", duracaoMin:300, horarios:null,
+    resumo:"Trilha guiada até a Cabeça do Índio, a pedra em forma de rosto na costa de Trindade." },
+  // City tour Paraty: sem duração, horário nem ponto de encontro definidos ainda (PENDENTE Lucas) —
+  // por isso fica fora de PLANOS no _worker.js, como os demais passeios sob consulta. Aqui ele entra só
+  // para aparecer como opção selecionável no passo 1 do /reservar; o envio não passa pela API, vai
+  // direto para o WhatsApp. sinalFixo não é definido (PENDENTE Lucas): sem ele, o site não cobra
+  // sinal nenhum e o pedido mostra "combinado pelo WhatsApp".
+  { id:"city-tour-paraty", nome:"City tour Paraty", preco:300, voucher:0, // 26/11/2026: R$ 300 com transfer
+    soWhatsApp:true, horarioCombinado:true,
+    resumo:"Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, das 19h às 21h, com transfer." }
 ];
 
 const planoPor = id => PLANOS.find(p => p.id === id) || PLANOS[1];
+
+// Adicional banana boat (24/11/2026): R$ 50 por pessoa que vai no banana, só nos planos com bananaBoat
+// (Essencial e Adventure). O mesmo valor está no _worker.js (BANANA_BOAT_PRECO), que é quem vale.
+const BANANA_BOAT_PRECO = 50;
+// Adesão volta de barco (08/12/2026): R$ 25 por pessoa, nos planos com voltaBarco (igual ao _worker.js).
+const VOLTA_BARCO_PRECO = 25;
+
+/* Selos do passeio. O texto visível fica no HTML; o ícone é só apoio (aria-hidden).
+   O selo de snorkel não entra aqui até o dono dizer em qual passeio o equipamento é incluso.
+   "pagamento" só aparece com o pagamento online ligado. "reserva" aparece sempre. */
+const SELOS = {
+  guia: { titulo: "Guia local", icone: "i-selo-guia" },
+  seguranca: { titulo: "Orientações de segurança", icone: "i-selo-seguranca" },
+  pagamento: { titulo: "Pagamento protegido", icone: "i-selo-pagamento", soOnline: true },
+  reserva: { titulo: "Reserva digital confirmada", icone: "i-selo-reserva" }
+};
+const SELOS_POR_PLANO = {
+  essencial: ["guia", "seguranca", "reserva"],
+  adventure: ["guia", "seguranca", "reserva"],
+  boat: ["guia", "seguranca", "reserva"],
+  "city-tour-paraty": ["guia", "seguranca", "reserva"]
+};
+const TERMO_VERSAO_ATUAL = "v0-provisorio";
+const pagamentoOnlineNoHtml = () => document.documentElement.dataset.pagamentoOnline === "1";
+
+function selosDoPlano(id) {
+  const online = pagamentoOnlineNoHtml();
+  const chaves = SELOS_POR_PLANO[id] || [];
+  return chaves
+    .concat(online ? ["pagamento"] : [])
+    .map(k => SELOS[k])
+    .filter(Boolean);
+}
+
+function htmlSelos(id) {
+  return selosDoPlano(id).map(s =>
+    `<li><svg class="ico" aria-hidden="true"><use href="#${s.icone}"/></svg><span>${esc(s.titulo)}</span></li>`
+  ).join("");
+}
 
 /* ------------------------------ utilidades ------------------------------ */
 
@@ -158,6 +205,22 @@ function faixaDeHorarios(p, formato) {
     : `de ${horaLabel(ini)} às ${horaLabel(fim)}`;
 }
 
+/* As páginas de passeio e de contato mostram a mesma última saída que a agenda vende: a do painel
+   (slot_fim), e não a escrita no HTML. Uma consulta por visita; sem resposta, fica o texto do HTML. */
+let faixasPedidas = false;
+async function carregarFaixasDeHorarios() {
+  if (faixasPedidas || horariosDoServidor) return;
+  faixasPedidas = true;
+  const r = await chamarAPI("/api/disponibilidade?data=" + encodeURIComponent(somaDias(hojeISO(), 1)));
+  const hp = r.status === 200 && r.corpo && r.corpo.ok && r.corpo.horariosPorPlano;
+  if (!hp || typeof hp !== "object" || horariosDoServidor) return;
+  const porPlano = {};
+  for (const [id, lista] of Object.entries(hp))
+    if (Array.isArray(lista)) porPlano[id] = lista.map(Number).filter(Number.isFinite);
+  horariosDoServidor = porPlano;
+  pintarFaixasDeHorarios();
+}
+
 function pintarFaixasDeHorarios() {
   $$("[data-faixa-horarios]").forEach(el => {
     const p = PLANOS.find(x => x.id === el.dataset.faixaHorarios);
@@ -167,14 +230,34 @@ function pintarFaixasDeHorarios() {
 
 const linkWA = texto => `https://wa.me/${CFG.whatsapp}?text=${encodeURIComponent(texto)}`;
 
+/* Aviso curto. A região viva é criada uma vez (vazia) e só depois recebe o texto: assim o leitor de tela
+   anuncia. Fica na tela tempo de ler (mínimo 6 s, mais para frases longas). */
+let torradaTimer = null;
 function torrada(msg) {
-  $$(".torrada").forEach(t => t.remove());
-  const d = document.createElement("div");
-  d.className = "torrada";
-  d.setAttribute("role", "status");
-  d.textContent = msg;
-  document.body.appendChild(d);
-  setTimeout(() => d.remove(), 3000);
+  let d = document.getElementById("torrada");
+  if (!d) {
+    d = document.createElement("div");
+    d.id = "torrada";
+    d.className = "torrada";
+    d.setAttribute("role", "status");
+    d.setAttribute("aria-live", "polite");
+    d.hidden = true;
+    document.body.appendChild(d);
+  }
+  d.textContent = "";
+  d.hidden = false;
+  requestAnimationFrame(() => { d.textContent = msg; });
+  clearTimeout(torradaTimer);
+  torradaTimer = setTimeout(() => { d.hidden = true; d.textContent = ""; }, Math.max(6000, String(msg).length * 90));
+}
+
+/* Tela nova no lugar do formulário (Pix, pagamento, reserva paga): o foco vai para o título dela,
+   para o teclado continuar dali e o leitor de tela ler o que mudou. */
+function focarTitulo(alvo) {
+  const h = alvo && alvo.querySelector("h2");
+  if (!h) return;
+  h.setAttribute("tabindex", "-1");
+  h.focus({ preventScroll: true });
 }
 
 /* Todo link com data-wa recebe a URL do WhatsApp já com a mensagem pronta.
@@ -214,39 +297,120 @@ const Origem = {
     } catch (e) { return "sem-sessao"; }
   },
 
-  // Detecta uma vez, na primeira visita, e guarda — assim um clique que veio
-  // do Instagram continua contando como Instagram mesmo se a pessoa voltar ao
-  // site direto pela barra de endereço dias depois.
+  // Detecta na primeira visita e guarda — assim um clique que veio do Instagram continua contando como
+  // Instagram mesmo se a pessoa voltar ao site direto pela barra de endereço dias depois.
+  // Auditoria 25/11 (P1.1): um clique NOVO com ?fonte=, utm_* ou fbclid passa por cima de "direto" (só dele).
   detectar() {
-    try {
-      const salvo = localStorage.getItem(this.CHAVE_ORIGEM);
-      if (salvo) return JSON.parse(salvo);
-    } catch (e) {}
+    let salvo = null;
+    try { salvo = JSON.parse(localStorage.getItem(this.CHAVE_ORIGEM) || "null"); } catch (e) {}
+    const agora = this.daUrl(location.search, document.referrer, navigator.userAgent);
+    if (salvo && salvo.origem && !(salvo.origem === "direto" && agora.campanha)) return salvo;
+    const dado = { origem: agora.origem, detalhe: agora.detalhe };
+    try { localStorage.setItem(this.CHAVE_ORIGEM, JSON.stringify(dado)); } catch (e) {}
+    return dado;
+  },
 
-    const params = new URLSearchParams(location.search);
+  // Função pura (testável): de onde veio esta visita. campanha = veio de um link marcado (fonte/utm/fbclid).
+  daUrl(busca, referrer, ua) {
+    const params = new URLSearchParams(busca || "");
+    const limpa = v => String(v || "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 40);
     const fonte = params.get("fonte");
-    let origem = "direto", detalhe = "";
-
-    if (fonte) {
-      origem = "link:" + fonte.slice(0, 40);
-      detalhe = fonte;
-    } else if (document.referrer) {
+    const utm = limpa(params.get("utm_source"));
+    const fbclid = params.get("fbclid");
+    if (fonte) return { origem: "link:" + limpa(fonte), detalhe: String(fonte).slice(0, 80), campanha: true };
+    if (utm) {
+      const detalhe = [utm, limpa(params.get("utm_medium")), limpa(params.get("utm_campaign"))].filter(Boolean).join("/");
+      const origem = /^(ig|instagram)/.test(utm) ? "instagram" : /^(fb|facebook|meta)/.test(utm) ? "facebook" : /^google/.test(utm) ? "google" : "link:utm-" + utm;
+      return { origem, detalhe, campanha: true };
+    }
+    // fbclid sem utm: anúncio/post do Meta. O navegador do Instagram nem sempre manda referrer, então o user agent decide.
+    if (fbclid) return { origem: /Instagram/i.test(ua || "") ? "instagram" : "facebook", detalhe: "fbclid", campanha: true };
+    if (referrer) {
       try {
-        const host = new URL(document.referrer).host;
-        detalhe = host;
+        const host = new URL(referrer).host;
+        let origem = "outro";
         if (/instagram\.com/.test(host)) origem = "instagram";
         else if (/google\./.test(host)) origem = "google";
         else if (/facebook\.com|fb\.com|fb\.me/.test(host)) origem = "facebook";
         else if (/whatsapp\.com/.test(host)) origem = "whatsapp";
-        else origem = "outro";
-      } catch (e) { origem = "outro"; }
+        return { origem, detalhe: host, campanha: false };
+      } catch (e) { return { origem: "outro", detalhe: "", campanha: false }; }
     }
-
-    const dado = { origem, detalhe };
-    try { localStorage.setItem(this.CHAVE_ORIGEM, JSON.stringify(dado)); } catch (e) {}
-    return dado;
+    if (/Instagram/i.test(ua || "")) return { origem: "instagram", detalhe: "app do Instagram (sem referrer)", campanha: false };
+    return { origem: "direto", detalhe: "", campanha: false };
   }
 };
+
+/* Rede de parceiros indicadores (QR/link — E5/F2): captura ?parceiro= (e ?parceiroVia=) na chegada e
+   guarda no navegador até a validade. [Bloco 8a] A validade não é mais um número fixo aqui: o código só
+   é guardado depois que o servidor confirma que existe e está ativo (GET /api/parceiro), e a validade
+   gravada junto (validadeDias) é a de config.parceiro_validade_dias — quem decide é o servidor, não o
+   cliente. Consequência também desejada: com a rede desligada (/api/parceiro sempre 404), nada é
+   gravado no navegador do turista. Último clique vence (sobrescreve o anterior), como recomendado em
+   D1 (TODO(DECISAO-D1): cupom como segunda forma de atribuição, ver mostrarFaixaParceiro). Um código
+   forjado ou de parceiro inativo também não gera atribuição nenhuma, só é ignorado silenciosamente. */
+const Parceiro = {
+  CHAVE: "trindade.parceiro",
+  VALIDADE_DIAS_PADRAO: 7, // só para localStorage escrito antes deste código existir; o servidor manda o valor de agora em diante.
+
+  async capturar() {
+    try {
+      const params = new URLSearchParams(location.search);
+      const codigo = (params.get("parceiro") || "").trim().toLowerCase();
+      if (!codigo || !/^[a-z0-9]{6,32}$/.test(codigo)) return;
+      const r = await chamarAPI("/api/parceiro?codigo=" + encodeURIComponent(codigo));
+      if (r.status !== 200 || !r.corpo || !r.corpo.nome) return; // inexistente, inativo ou rede desligada
+      const via = params.get("parceiroVia") === "qr" ? "qr" : "link";
+      const validadeDias = Number(r.corpo.validadeDias) > 0 ? Number(r.corpo.validadeDias) : this.VALIDADE_DIAS_PADRAO;
+      localStorage.setItem(this.CHAVE, JSON.stringify({ codigo, via, ts: Date.now(), validadeDias, nome: r.corpo.nome }));
+    } catch (e) {}
+  },
+
+  ativo() {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(this.CHAVE) || "null");
+      if (!salvo || !salvo.codigo || !salvo.ts) return null;
+      const validadeDias = Number(salvo.validadeDias) > 0 ? Number(salvo.validadeDias) : this.VALIDADE_DIAS_PADRAO;
+      if (Date.now() - salvo.ts > validadeDias * 86400000) { localStorage.removeItem(this.CHAVE); return null; }
+      return salvo;
+    } catch (e) { return null; }
+  }
+};
+
+/* Indicação de vendedor/parceiro pelo QR (24/11/2026): /p/<código> chega como ?fonte=parceiro-<código>.
+   Diferente da Origem (primeira visita vale), aqui o ÚLTIMO QR lido vale, por 30 dias, e o código vai junto
+   no pedido (campo "indicacao"). Quem decide se gera comissão é o servidor (vendedor aprovado, reserva confirmada). */
+const Indicacao = {
+  CHAVE: "trindade.indicacao",
+  VALIDADE_DIAS: 30,
+  capturar() {
+    try {
+      const q = new URLSearchParams(location.search);
+      const fonte = (q.get("fonte") || "").toLowerCase();
+      // ?parceiro=<código> (link antigo/QR com parceiroVia=qr) vale igual a /p/<código>: o servidor confere na reserva.
+      const m = /^parceiro-([a-z2-7]{8})$/.exec(fonte) || /^()([a-z2-7]{8})$/.exec((q.get("parceiro") || "").trim().toLowerCase());
+      if (m) localStorage.setItem(this.CHAVE, JSON.stringify({ codigo: m[2] || m[1], ts: Date.now() }));
+    } catch (e) {}
+  },
+  codigo() {
+    try {
+      const salvo = JSON.parse(localStorage.getItem(this.CHAVE) || "null");
+      if (!salvo || !/^[a-z2-7]{8}$/.test(salvo.codigo || "")) return "";
+      if (Date.now() - Number(salvo.ts || 0) > this.VALIDADE_DIAS * 86400000) { localStorage.removeItem(this.CHAVE); return ""; }
+      return salvo.codigo;
+    } catch (e) { return ""; }
+  }
+};
+
+// Faixa discreta "Indicado por …" na página de reserva (F2). Usa o nome já confirmado na captura
+// (Parceiro.ativo().nome) — nunca lista parceiros, nunca pede de novo um código que já foi validado.
+function mostrarFaixaParceiro() {
+  const faixa = document.getElementById("faixaParceiro");
+  const ativo = Parceiro.ativo();
+  if (!faixa || !ativo || !ativo.nome) return;
+  faixa.textContent = "Indicado por " + ativo.nome;
+  faixa.hidden = false;
+}
 
 /* Um relato do próprio cliente ("como conheceu") só deve sobrepor a detecção
    automática quando ela veio fraca (visita direta ou não reconhecida) — nunca
@@ -287,7 +451,50 @@ function evento(tipo, extra) {
   chamarAPI("/api/eventos", { method: "POST", body: JSON.stringify(Object.assign({
     tipo, origem: o.origem, origemDetalhe: o.detalhe, sessao: Origem.sessao()
   }, extra || {})) });
+  Pixel.doFunil(tipo);
 }
+
+/* Meta Pixel (auditoria 25/11, P1.2). DESLIGADO até existir o ID: o único lugar é "metaPixelId" no
+   site-config do index.html (vazio = nada carrega, nenhuma chamada à Meta). Não carrega com Do Not Track
+   ou Global Privacy Control. Eventos: PageView (ao abrir), InitiateCheckout (inicio_reserva), Lead
+   (envio_whatsapp) e Purchase (tela "reserva paga", depois que o servidor confirmou o pagamento —
+   nenhuma mudança no fluxo do Asaas). Sem inline script: a CSP continua só com hashes. */
+const Pixel = {
+  ligado: false,
+  iniciar() {
+    try {
+      const id = String((SITE && SITE.metaPixelId) || "").trim();
+      if (!/^\d{10,20}$/.test(id)) return;
+      if (navigator.doNotTrack === "1" || navigator.globalPrivacyControl === true) return;
+      const f = window.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); };
+      if (!window._fbq) window._fbq = f;
+      f.push = f; f.loaded = true; f.version = "2.0"; f.queue = [];
+      const s = document.createElement("script");
+      s.async = true; s.src = "https://connect.facebook.net/en_US/fbevents.js";
+      document.head.appendChild(s);
+      window.fbq("init", id);
+      window.fbq("track", "PageView");
+      this.ligado = true;
+      const aviso = document.querySelector("[data-meta-pixel]"); if (aviso) aviso.hidden = false;
+    } catch (e) { /* o Pixel nunca quebra a página */ }
+  },
+  track(nome, dados) {
+    if (!this.ligado || typeof window.fbq !== "function") return;
+    try { window.fbq("track", nome, dados || {}); } catch (e) {}
+  },
+  doFunil(tipo) {
+    if (tipo === "inicio_reserva") this.track("InitiateCheckout");
+    else if (tipo === "envio_whatsapp") this.track("Lead");
+  },
+  compra(codigo, valor) {
+    try {
+      const chave = "trindade.pixel.compra." + codigo;
+      if (sessionStorage.getItem(chave)) return; // uma vez por reserva, mesmo recarregando a tela
+      sessionStorage.setItem(chave, "1");
+    } catch (e) {}
+    this.track("Purchase", { currency: "BRL", value: Number(valor) > 0 ? Number(valor) : 0 });
+  }
+};
 
 /* ------------------------------ tema ------------------------------ */
 
@@ -332,7 +539,13 @@ const normalizarCaminho = c => (c.length > 1 ? c.replace(/\/+$/, "") : c) || "/"
 
 // Endereços que mudaram de lugar (o servidor responde 301; aqui vale para a navegação sem recarregar
 // e para links antigos com "#/"). Mesma tabela do _worker.js (REDIRECIONAMENTOS).
-const REDIRECIONAMENTOS = { "/passeios/fishing": "/pescaria" };
+const REDIRECIONAMENTOS = {
+  "/passeios/fishing": "/passeios",
+  "/voo-de-parapente": "/passeios",
+  "/passeios/juatinga": "/passeios", // Costa da Juatinga saiu do site em 25/11/2026
+  "/parceiros": "/onde-usar-meu-voucher", // 26/11/2026: a página de parceiros virou "Onde usar meu voucher" // auditoria 25/11 (P1.5): mesmo conteúdo e mesmo H1 de /parceiros
+  "/banana-sofa-stand-up": "/passeios/diversao", // 26/11/2026: banana, sofá e stand-up viraram o Trindade Diversão
+};
 const ehPaginaDoSite = c => {
   const n = normalizarCaminho(c);
   return Object.prototype.hasOwnProperty.call(SITE.paginas, n) || Object.prototype.hasOwnProperty.call(REDIRECIONAMENTOS, n);
@@ -426,12 +639,23 @@ function trocarTag(el, tag) {
 function ajustarH1(rota) {
   const foco = (rota.pagina && rota.pagina.foco) || {};
   const idFoco = foco.plano ? "roteiro-" + foco.plano : foco.passeio ? "consulta-" + foco.passeio : null;
-  const alvo = idFoco
-    ? document.querySelector("#" + idFoco + " [data-titulo-foco]")
-    : document.querySelector('[data-secao="' + rota.nome + '"] [data-titulo]');
-  document.querySelectorAll("[data-titulo]").forEach(h => { if (h !== alvo) trocarTag(h, "h2"); });
-  document.querySelectorAll("[data-titulo-foco]").forEach(h => { if (h !== alvo) trocarTag(h, h.closest(".painel-roteiro") ? "h2" : "h3"); });
-  if (alvo) trocarTag(alvo, "h1");
+  const naConsulta = !foco.plano && !!foco.passeio;
+  // com foco, o título da seção ativa vira <div> (mesmo visual): o h1 do passeio não fica depois de um h2
+  document.querySelectorAll("[data-titulo]").forEach(h =>
+    trocarTag(h, !h.closest('[data-secao="' + rota.nome + '"]') ? "h2" : idFoco ? "div" : "h1"));
+  // roteiro em foco: h3 → h2 e h4 → h3; data-nivel-foco marca o painel para desfazer ao sair (a ordem importa)
+  document.querySelectorAll(".painel-roteiro").forEach(p => {
+    const emFoco = p.id === idFoco;
+    if (emFoco !== p.hasAttribute("data-nivel-foco")) {
+      if (emFoco) { p.querySelectorAll("h3").forEach(h => trocarTag(h, "h2")); p.querySelectorAll("h4").forEach(h => trocarTag(h, "h3")); }
+      else { p.querySelectorAll("h3").forEach(h => trocarTag(h, "h4")); p.querySelectorAll("h2:not([data-titulo-foco])").forEach(h => trocarTag(h, "h3")); }
+      p.toggleAttribute("data-nivel-foco", emFoco);
+    }
+    trocarTag(p.querySelector("[data-titulo-foco]"), emFoco ? "h1" : "h2");
+  });
+  // passeio sob consulta em foco: ele é o h1 e os outros cartões, h2; sem isso, todos h3
+  document.querySelectorAll(".consulta-topo :is(h1,h2,h3)").forEach(h =>
+    trocarTag(h, !naConsulta ? "h3" : h.closest(".consulta").id === idFoco ? "h1" : "h2"));
 }
 
 /* O que só serve a uma página (mapa dos roteiros, formulário de reserva, câmeras) é montado quando
@@ -463,6 +687,108 @@ function agendarOcioso(fn) {
   else setTimeout(fn, 300);
 }
 
+/* Vitrine dos parceiros aprovados (25/11/2026): /parceiros (abas Pousadas, Restaurantes, Estacionamentos)
+   e /banana-sofa-stand-up. Os cartões saem de /api/parceiros/vitrine; as pousadas escritas à mão continuam. */
+const Vitrine = {
+  carregada: false,
+  async carregar() {
+    if (this.carregada) return;
+    this.carregada = true;
+    let lista = [];
+    try {
+      const r = await fetch("/api/parceiros/vitrine", { headers: { accept: "application/json" } });
+      const j = await r.json();
+      if (j && j.ok && Array.isArray(j.parceiros)) lista = j.parceiros;
+    } catch (e) { /* sem rede: ficam só as pousadas fixas e os avisos */ }
+    this.lista = lista;
+    for (const caixa of $$("[data-vitrine]")) {
+      const tipo = caixa.dataset.vitrine;
+      // "todos" (página Onde usar meu voucher, 26/11/2026): todo parceiro aprovado, menos pousada (o voucher não vale lá).
+      const meus = tipo === "todos" ? lista.filter(p => p.tipo !== "Pousada") : lista.filter(p => p.tipo === tipo);
+      // 11/12/2026: quem já tem destaque grande na página não ganha um segundo cartão (pedido do cliente).
+      const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+      const secao = caixa.closest("section");
+      const comDestaque = new Set([...(secao ? secao.querySelectorAll("[data-destaque-nome]") : [])].map(d => norm(d.dataset.destaqueNome)));
+      for (let i = meus.length - 1; i >= 0; i--) if (comDestaque.has(norm(meus[i].nome))) meus.splice(i, 1);
+      caixa.insertAdjacentHTML("beforeend", meus.map(p => this.cartao(p)).join(""));
+      const vazio = document.querySelector(`[data-vitrine-vazia="${CSS.escape(tipo)}"]`);
+      if (vazio) vazio.hidden = meus.length > 0 || comDestaque.size > 0;
+      if (tipo === "Estacionamento") { const aba = $("#abaV-estacionamentos"); if (aba) aba.hidden = !meus.length; }
+    }
+  },
+  // Cartão com mais informações do parceiro escolhido (nome, categoria, fotos, descrição, Instagram e como usar).
+  detalhe(codigo) {
+    const p = (this.lista || []).find(x => x.codigo === codigo);
+    const dlg = $("#parceiroDetalhe");
+    if (!p || !dlg || typeof dlg.showModal !== "function") return;
+    const insta = /^[A-Za-z0-9._]{1,30}$/.test(p.instagram || "") ? p.instagram : "";
+    const fotos = (Array.isArray(p.fotos) ? p.fotos : []).filter(f => /^\/api\/parceiros\/publico\/foto\?c=[a-z2-7]{8}&n=[12]$/.test(f));
+    dlg.querySelector(".parceiro-detalhe-corpo").innerHTML = `
+      ${fotos.length ? `<div class="parceiro-detalhe-fotos">${fotos.map((f, i) => `<img src="${esc(f)}" width="720" height="540" alt="Foto ${i + 1} de ${esc(p.nome)}" decoding="async">`).join("")}</div>` : ""}
+      <p class="pill">${esc(p.tipo)}</p>
+      <h2 id="parceiroDetalheNome">${esc(p.nome)}</h2>
+      <p class="parceira-local">Trindade · Paraty · RJ</p>
+      ${this.comodidades(p)}
+      ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
+      ${insta ? `<p><a class="link-texto" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener">@${esc(insta)} no Instagram</a></p>` : ""}
+      ${p.tipo === "Pousada" ? "" : `<div class="caixa"><b>Como usar o voucher aqui</b><p>No balcão, leia o QR code da Trindade Adventure e digite o código da sua reserva (TA-…). O voucher da reserva é usado inteiro neste lugar.</p></div>`}`;
+    dlg.showModal();
+  },
+  ligarDetalhe() {
+    const abrir = ev => {
+      const card = ev.target.closest && ev.target.closest("[data-parceiro]");
+      if (!card || ev.target.closest("a")) return;
+      if (ev.type === "keydown" && ev.key !== "Enter" && ev.key !== " ") return;
+      if (ev.type === "keydown") ev.preventDefault();
+      this.detalhe(card.dataset.parceiro);
+    };
+    document.addEventListener("click", abrir);
+    document.addEventListener("keydown", abrir);
+  },
+  // 02/12/2026: o que o restaurante marcou no cadastro/painel (pé na areia, música ao vivo…).
+  comodidades(p) {
+    const NOMES = { pe_na_areia: "Pé na areia", cadeira_guarda_sol: "Cadeira e guarda-sol", musica_ao_vivo: "Música ao vivo", banheiro: "Banheiro", estacionamento: "Estacionamento" };
+    const l = (Array.isArray(p.comodidades) ? p.comodidades : []).filter(k => NOMES[k]);
+    return l.length ? `<ul class="parceira-comodidades" aria-label="O que oferece">${l.map(k => `<li>✓ ${NOMES[k]}</li>`).join("")}</ul>` : "";
+  },
+  cartao(p) {
+    const insta = /^[A-Za-z0-9._]{1,30}$/.test(p.instagram || "") ? p.instagram : "";
+    const foto = Array.isArray(p.fotos) && /^\/api\/parceiros\/publico\/foto\?c=[a-z2-7]{8}&n=[12]$/.test(p.fotos[0] || "") ? p.fotos[0] : "";
+    return `<article class="parceira parceira-clicavel" data-parceiro="${esc(p.codigo)}" tabindex="0" role="button" aria-label="Ver detalhes de ${esc(p.nome)}">
+      ${foto ? `<div class="thumb media"><img src="${esc(foto)}" width="720" height="540" alt="Foto de ${esc(p.nome)}" loading="lazy" decoding="async"></div>` : ""}
+      <div class="parceira-corpo">
+        <div class="parceira-tags"><span class="pill">${p.tipo === "Pousada" ? "Pousada parceira" : p.tipo === "Restaurante" || p.tipo === "Estacionamento" || p.tipo === "Banana boat, sofá e stand-up" ? "Voucher vale aqui" : esc(p.tipo)}</span></div>
+        <h3>${esc(p.nome)}</h3>
+        <p class="parceira-local">Trindade · Paraty · RJ</p>
+        ${this.comodidades(p)}
+        ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ""}
+        ${insta ? `<div class="parceira-rodape"><a class="link-texto" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener">@${esc(insta)} no Instagram</a></div>` : ""}
+      </div>
+    </article>`;
+  },
+  ligarAbas() {
+    const abas = $$("[data-aba-vitrine]");
+    const escolher = b => {
+      abas.forEach(x => {
+        const sel = x === b;
+        x.setAttribute("aria-selected", String(sel)); x.tabIndex = sel ? 0 : -1;
+        const painel = document.getElementById(x.getAttribute("aria-controls"));
+        if (painel) painel.hidden = !sel;
+      });
+    };
+    abas.forEach(b => {
+      b.addEventListener("click", () => escolher(b));
+      b.addEventListener("keydown", e => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        const vis = abas.filter(x => !x.hidden);
+        const i = vis.indexOf(b) + (e.key === "ArrowRight" ? 1 : -1);
+        const alvo = vis[(i + vis.length) % vis.length];
+        escolher(alvo); alvo.focus();
+      });
+    });
+  }
+};
+
 function aplicarRota(rolarTopo) {
   const rota = lerRota();
   const { nome, params } = rota;
@@ -484,11 +810,14 @@ function aplicarRota(rolarTopo) {
     if (nome === "passeios") mostrarRoteiro(plano);
     if (nome === "reservar") { reserva.plano = plano; desenharReserva(); }
   }
+  priorizarCapa(nome);
 
   // Um evento só por sessão: entrar e sair da aba de reserva várias vezes não
   // deveria inflar o "abriram reserva" do funil no painel.
   // O script do desafio anti-robô só é baixado na página de reserva.
   if (nome === "reservar") Turnstile.carregar();
+  if (nome === "passeios" || nome === "contato") carregarFaixasDeHorarios();
+  if (nome === "pousadas" || nome === "agua" || nome === "hospedagem") Vitrine.carregar();
 
   if (nome === "reservar" && !aplicarRota.jaAbriuReserva) {
     aplicarRota.jaAbriuReserva = true;
@@ -531,7 +860,66 @@ function navegar(destino, substituir) {
 function rolarAte(el) {
   if (!el) return;
   if (window.trindadeRolar) window.trindadeRolar(el);
-  else el.scrollIntoView({ block: "start", behavior: "smooth" });
+  else el.scrollIntoView({ block: "start", behavior: document.documentElement.dataset.motion === "paused" ? "instant" : "smooth" });
+}
+
+/* Acabamentos fora do caminho crítico (auditoria 16/11, P1.3). O motion.js (revelação ao rolar, botão
+   de pausa) só chega na primeira interação ou quando o navegador fica ocioso depois da carga, e nem
+   chega com movimento reduzido pelo sistema. O endereço com ?v= fica no <body> do index.html. O que
+   precisa valer desde o primeiro instante — o topo que muda ao rolar e o rótulo do botão — fica aqui. */
+function carregarScript(src) {
+  if (!src || document.querySelector(`script[src="${src}"]`)) return;
+  const s = document.createElement("script");
+  s.src = src;
+  s.async = true;
+  document.body.appendChild(s);
+}
+
+function ligarAcabamentos() {
+  const root = document.documentElement;
+  const topbar = $(".topbar");
+  let agendado = 0;
+  const topo = () => topbar?.classList.toggle("is-scrolled", scrollY > 8);
+  window.addEventListener("scroll", () => {
+    if (!agendado) agendado = requestAnimationFrame(() => { agendado = 0; topo(); });
+  }, { passive: true });
+  topo();
+
+  // motion.js. Enquanto ele não chega, o botão já mostra e grava a escolha; ao chegar, ele assume
+  // (window.trindadeRolar é o sinal de que já rodou).
+  const reduzido = matchMedia("(prefers-reduced-motion: reduce)");
+  const botao = $("#btnMovimento");
+  const motionPronto = () => !!window.trindadeRolar;
+  const pausado = () => { try { return localStorage.getItem("trindade.motion") === "paused"; } catch (e) { return false; } };
+  const rotular = () => {
+    if (motionPronto()) return;
+    const ativo = !pausado() && !reduzido.matches;
+    root.dataset.motion = ativo ? "running" : "paused";
+    if (!botao) return;
+    botao.textContent = reduzido.matches ? "Movimento reduzido pelo sistema" : ativo ? "Pausar animações" : "Ativar animações";
+    botao.disabled = reduzido.matches;
+    botao.setAttribute("aria-pressed", String(!ativo));
+  };
+  const gatilhos = ["pointerdown", "keydown", "touchstart", "wheel", "scroll"];
+  const pedirMotion = () => {
+    if (reduzido.matches) return;
+    gatilhos.forEach(t => window.removeEventListener(t, pedirMotion));
+    carregarScript(document.body.dataset.jsMotion);
+  };
+  botao?.addEventListener("click", () => {
+    if (motionPronto()) return;
+    try { localStorage.setItem("trindade.motion", pausado() ? "running" : "paused"); } catch (e) {}
+    rotular();
+  });
+  reduzido.addEventListener("change", () => { rotular(); pedirMotion(); });
+  rotular();
+  if (!reduzido.matches) {
+    gatilhos.forEach(t => window.addEventListener(t, pedirMotion, { passive: true }));
+    window.addEventListener("trindade:before-route", pedirMotion, { once: true });
+    const ocioso = () => ("requestIdleCallback" in window ? requestIdleCallback(pedirMotion, { timeout: 4000 }) : setTimeout(pedirMotion, 2000));
+    if (document.readyState === "complete") ocioso();
+    else window.addEventListener("load", ocioso, { once: true });
+  }
 }
 
 window.addEventListener("popstate", () => aplicarRota(true));
@@ -603,7 +991,15 @@ function mostrarRoteiro(id) {
     b.tabIndex = ativo ? 0 : -1;
   });
   $$(".painel-roteiro").forEach(p => { p.hidden = p.id !== "roteiro-" + id; });
+  priorizarCapa("passeios");
   window.dispatchEvent(new Event("trindade:panel"));
+}
+
+/* A capa da página aberta (<img data-hero> fora de painel escondido) baixa já, com prioridade alta — o
+   mesmo que o _worker.js faz na primeira carga. As outras capas continuam lazy. */
+function priorizarCapa(nome) {
+  const capa = $$('[data-secao="' + nome + '"] img[data-hero]').find(i => !i.closest("[hidden]"));
+  if (capa) { capa.loading = "eager"; capa.fetchPriority = "high"; }
 }
 
 $$("[data-aba]").forEach(b => {
@@ -681,6 +1077,16 @@ const CODIGO_PEDIDO = /^TA-[A-Z0-9-]{4,32}$/;
 
 /* Só o link do WhatsApp da operação é aceito vindo do servidor (https://wa.me/<número fixo>);
    qualquer outra coisa — javascript:, outro host, outro número — vira o link montado aqui. */
+function linkAsaasSeguro(href) {
+  try {
+    const u = new URL(href);
+    const host = u.hostname;
+    if (u.protocol === "https:" && (host === "sandbox.asaas.com" || host === "www.asaas.com" || host === "asaas.com") && !u.username && !u.password)
+      return u.href;
+  } catch (e) { /* URL inválida */ }
+  return null;
+}
+
 function waHrefSeguro(href, alternativa) {
   try {
     const u = new URL(href);
@@ -745,11 +1151,8 @@ const Clima = {
     this.estado = "carregando"; this.erro = ""; this.pintar();
 
     const fuso = "&timezone=America%2FSao_Paulo";
-    const uPrev = "https://api.open-meteo.com/v1/forecast?"
-      + `latitude=${CFG.clima.lat}&longitude=${CFG.clima.lng}` + fuso
-      + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,weather_code,wind_speed_10m"
-      + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset"
-      + "&forecast_days=2";
+    // 01/12/2026: a previsão vem do próprio site (/api/clima), que tenta a Open-Meteo e cai para a MET Norway.
+    const uPrev = "/api/clima";
     const uMar = "https://marine-api.open-meteo.com/v1/marine?"
       + `latitude=${CFG.clima.latMar}&longitude=${CFG.clima.lngMar}` + fuso
       + "&current=wave_height,wave_period";
@@ -841,19 +1244,39 @@ const Clima = {
    da operação, que é onde ela realmente acontece. Por isso o site não promete
    "restam 3 vagas" — número que só um servidor compartilhado saberia. Ele diz
    a verdade: cada reserva tem até 15 pessoas e a vaga fica garantida quando a
-   operação confirmar (depois do sinal de 30% via Pix).
+   operação confirmar (depois do pagamento de 100% via Pix).
    ========================================================================== */
 
 const reserva = {
   plano: "adventure",
   data: hojeISO(),
   hora: null,
-  pax: 2,
+  pax: 2,          // total de pessoas (pagantes + crianças)
+  adultos: 2,      // pagantes, 13 anos ou mais
+  criancas: 0,     // até 12 anos, não pagam
+  idades: [],
+  banana: 0,       // pessoas no banana boat (adicional), 0 = não quer
+  volta: 0,        // pessoas que voltam de barco (adesão), 0 = voltam pela trilha
+  brinquedo: "",   // Trindade Diversão: "Banana boat", "Sofá" ou "Stand-up"
   comoConheceu: "",
   instagramCliente: "",
   seguiuInstagram: false,
   enviada: false
 };
+
+function grupoDaReserva() {
+  const max = Math.min(CFG.limitePaxPedido, CFG.capacidade);
+  const pagantes = Math.min(max, Math.max(1, reserva.adultos || 1));
+  const criancas = Math.min(Math.max(0, max - pagantes), Math.max(0, reserva.criancas || 0));
+  const idades = (reserva.idades || []).slice(0, criancas);
+  const pessoas = pagantes + criancas;
+  const banana = planoPor(reserva.plano).bananaBoat ? Math.min(pessoas, Math.max(0, reserva.banana || 0)) : 0;
+  const volta = planoPor(reserva.plano).voltaBarco ? Math.min(pessoas, Math.max(0, reserva.volta || 0)) : 0;
+  return { pagantes, criancas, idades, pessoas, banana, volta };
+}
+
+// Total do pedido: passeio (só quem paga) + banana boat (quem vai no banana).
+const totalDaReserva = (p, g) => p.preco * g.pagantes + BANANA_BOAT_PRECO * g.banana + VOLTA_BARCO_PRECO * (g.volta || 0);
 
 // Última leitura real de vagas vinda do backend, para a data em foco. Fica
 // null sempre que a API não respondeu — nesse caso a grade de horários volta
@@ -871,15 +1294,28 @@ function desenharPlanos() {
     return `<button type="button" class="plano-opcao" data-plano="${p.id}" aria-pressed="${sel}">
       <span class="plano-nome">${p.nome}</span>
       <span class="plano-preco"><b>${BRL(p.preco)}</b> <span>${p.unidade || "por pessoa"}</span></span>
-      <span class="plano-info">${infoHorario} · ${p.dur}</span>
-      ${p.voucher ? `<span class="plano-info">Inclui voucher de ${BRL(p.voucher)} no almoço</span>` : ""}
+      <span class="plano-info">${infoHorario}${p.dur ? " · " + p.dur : ""}</span>
+      ${p.voucher ? `<span class="plano-info">Inclui voucher de ${BRL(p.voucher)} nos parceiros</span>` : ""}
     </button>`;
   }).join("");
+}
+
+/* A lista é redesenhada inteira (innerHTML): se o foco estava num botão dela, ele volta para o botão
+   equivalente depois de redesenhar — senão o teclado e o leitor de tela caem no começo da página. */
+function guardarFoco(alvo, atributo) {
+  const a = document.activeElement;
+  return a && alvo.contains(a) && a.hasAttribute(atributo) ? a.getAttribute(atributo) : null;
+}
+function devolverFoco(alvo, atributo, valor) {
+  if (valor == null) return;
+  const b = alvo.querySelector(`[${atributo}="${CSS.escape(valor)}"]`);
+  if (b && !b.disabled) b.focus({ preventScroll: true });
 }
 
 function desenharDatas() {
   const alvo = $("#listaDatas");
   if (!alvo) return;
+  const focoData = guardarFoco(alvo, "data-data");
   const dias = Array.from({ length: 14 }, (_, i) => somaDias(hojeISO(), i));
   alvo.innerHTML = dias.map(iso => `
     <button type="button" class="data-btn" data-data="${iso}" aria-pressed="${iso === reserva.data}">
@@ -887,6 +1323,7 @@ function desenharDatas() {
       <div class="dia">${iso.slice(8, 10)}</div>
       <div class="mes">${MESES[+iso.slice(5, 7) - 1]}</div>
     </button>`).join("");
+  devolverFoco(alvo, "data-data", focoData);
   const dt = $("#dtPick");
   if (dt) { dt.value = reserva.data; dt.min = hojeISO(); dt.max = somaDias(hojeISO(), CFG.janelaReservaDias); }
 }
@@ -896,9 +1333,25 @@ function desenharDatas() {
    rede) e manda buscar o número real de vagas em paralelo. */
 function desenharHorarios() {
   pintarHorarios();
-  // O parapente não tem vaga por horário (é combinado pelo WhatsApp, conforme o tempo): não há por
+  // Um plano horarioCombinado não tem vaga por horário (é combinado pelo WhatsApp): não há por
   // que consultar /api/disponibilidade para ele.
   if (!planoPor(reserva.plano).horarioCombinado) atualizarDisponibilidade();
+}
+
+// Sem lugar para o grupo: bloqueado, esgotado ou com menos vagas do que pessoas.
+const semLugar = info => !!(info && (info.bloqueado || info.restam < grupoDaReserva().pessoas));
+
+/* O grupo mudou de tamanho: o horário escolhido pode não caber mais. Passa para o primeiro que cabe e avisa. */
+function conferirGrupoNoHorario() {
+  const info = dispoCache && dispoCache.data === reserva.data && reserva.hora !== null ? dispoCache.grade[String(reserva.hora)] : null;
+  if (semLugar(info)) {
+    const antes = horaLabel(reserva.hora);
+    reserva.hora = null;
+    const achou = preSelecionarPrimeiroHorario();
+    torrada(`Às ${antes} não há lugar para ${grupoDaReserva().pessoas} pessoas. ` +
+      (achou ? `Mudamos para ${horaLabel(reserva.hora)}.` : "Escolha outra data."));
+  }
+  pintarHorarios();
 }
 
 function pintarHorarios() {
@@ -931,10 +1384,11 @@ function pintarHorarios() {
 
   const grade = (dispoCache && dispoCache.data === reserva.data) ? dispoCache.grade : null;
 
+  const focoHora = guardarFoco(alvo, "data-hora");
   alvo.innerHTML = horas.map(h => {
     const passou = ehHoje && h <= horaAtual;
     const info = grade ? grade[String(h)] : null; // já normalizada em atualizarDisponibilidade(): { restam: inteiro, bloqueado: booleano }
-    const semVaga = !!(info && (info.bloqueado || info.restam <= 0));
+    const semVaga = semLugar(info);
     const off = passou || semVaga;
 
     let legenda = passou ? "já saiu" : "sai " + saidaLabel(h);
@@ -955,6 +1409,7 @@ function pintarHorarios() {
   }).join("");
   // Valor dinâmico aplicado pelo CSSOM (não por atributo style=), para a CSP poder bloquear style inline.
   $$(".slot-capacity-fill[data-ratio]", alvo).forEach(el => el.style.setProperty("--capacity-ratio", el.dataset.ratio));
+  devolverFoco(alvo, "data-hora", focoHora);
 
   const aviso = $("#avisoHorario");
   if (aviso) {
@@ -1010,35 +1465,142 @@ async function atualizarDisponibilidade() {
   // (outra reserva chegou enquanto ela preenchia o formulário).
   if (reserva.hora !== null && dispoCache) {
     const info = dispoCache.grade[String(reserva.hora)];
-    if (info && (info.bloqueado || info.restam <= 0)) {
+    if (semLugar(info)) {
       reserva.hora = null;
       desenharResumo();
       pintarHorarios();
-      torrada("Esse horário acabou de lotar. Escolha outro, por favor.");
+      torrada(info.restam > 0 && !info.bloqueado ? "Esse horário não tem lugar para todo o grupo. Escolha outro, por favor." : "Esse horário acabou de lotar. Escolha outro, por favor.");
     }
   }
 }
 
 function desenharPax() {
   const sel = $("#fPax");
-  if (!sel || sel.options.length) return;
-  sel.innerHTML = Array.from({ length: Math.min(CFG.limitePaxPedido, CFG.capacidade) }, (_, i) => i + 1)
-    .map(n => `<option value="${n}">${n} ${n === 1 ? "pessoa" : "pessoas"}</option>`).join("");
-  sel.value = String(reserva.pax);
+  const cri = $("#fCriancas");
+  const max = Math.min(CFG.limitePaxPedido, CFG.capacidade);
+  const g = grupoDaReserva();
+  reserva.adultos = g.pagantes;
+  reserva.criancas = g.criancas;
+  reserva.pax = g.pessoas;
+  if (sel) {
+    sel.innerHTML = Array.from({ length: max }, (_, i) => i + 1)
+      .map(n => `<option value="${n}">${n} ${n === 1 ? "pagante" : "pagantes"}</option>`).join("");
+    sel.value = String(g.pagantes);
+  }
+  if (cri) {
+    const resto = Math.max(0, max - g.pagantes);
+    cri.innerHTML = Array.from({ length: resto + 1 }, (_, i) => i)
+      .map(n => `<option value="${n}">${n} ${n === 1 ? "criança" : "crianças"}</option>`).join("");
+    cri.value = String(g.criancas);
+  }
+  const campoBanana = $("#campoBanana"), selBanana = $("#fBanana");
+  if (campoBanana && selBanana) {
+    const tem = !!planoPor(reserva.plano).bananaBoat;
+    campoBanana.hidden = !tem;
+    selBanana.innerHTML = Array.from({ length: g.pessoas + 1 }, (_, i) => i)
+      .map(n => `<option value="${n}">${n === 0 ? "Não, obrigado" : n + (n === 1 ? " pessoa" : " pessoas") + " · +" + BRL(n * BANANA_BOAT_PRECO)}</option>`).join("");
+    selBanana.value = String(g.banana);
+  }
+  const campoVolta = $("#campoVolta"), selVolta = $("#fVolta");
+  if (campoVolta && selVolta) {
+    campoVolta.hidden = !planoPor(reserva.plano).voltaBarco;
+    selVolta.innerHTML = Array.from({ length: g.pessoas + 1 }, (_, i) => i)
+      .map(n => `<option value="${n}">${n === 0 ? "Não, volto pela trilha" : n + (n === 1 ? " pessoa" : " pessoas") + " · +" + BRL(n * VOLTA_BARCO_PRECO)}</option>`).join("");
+    selVolta.value = String(g.volta);
+  }
+  const campoBrinquedo = $("#campoBrinquedo");
+  if (campoBrinquedo) campoBrinquedo.hidden = !planoPor(reserva.plano).brinquedo;
+  atualizarBarqueiros();
+  desenharIdades();
+}
+
+/* Barqueiro (29/11/2026): nos passeios de barco, depois de escolher data e hora, o cliente pode escolher o
+   barqueiro (ou "Sem preferência"). A lista vem de /api/barqueiros com as vagas de cada um naquela saída. */
+let chaveBarqueiros = "";
+async function atualizarBarqueiros() {
+  const campo = $("#campoBarqueiro"), sel = $("#fBarqueiro");
+  if (!campo || !sel) return;
+  const p = planoPor(reserva.plano);
+  const chave = p.barqueiro && reserva.data && reserva.hora != null ? reserva.data + "|" + reserva.hora + "|" + grupoDaReserva().pessoas : "";
+  if (!chave) { campo.hidden = true; reserva.barqueiro = ""; chaveBarqueiros = ""; return; }
+  if (chave === chaveBarqueiros) return;
+  chaveBarqueiros = chave;
+  let lista = [];
+  try {
+    const r = await fetch("/api/barqueiros?data=" + encodeURIComponent(reserva.data) + "&hora=" + encodeURIComponent(reserva.hora));
+    const j = await r.json();
+    if (j && j.ok && Array.isArray(j.barqueiros)) lista = j.barqueiros;
+  } catch (e) { lista = []; }
+  if (chave !== chaveBarqueiros) return; // o cliente trocou de horário enquanto carregava
+  const pessoas = grupoDaReserva().pessoas;
+  const anterior = reserva.barqueiro;
+  sel.textContent = "";
+  const semPref = document.createElement("option");
+  semPref.value = ""; semPref.textContent = "Sem preferência (a equipe escolhe)";
+  sel.appendChild(semPref);
+  lista.forEach(b => {
+    const o = document.createElement("option");
+    o.value = b.codigo;
+    const cabe = b.vagas >= pessoas;
+    o.textContent = b.nome + (cabe ? " · " + b.vagas + (b.vagas === 1 ? " lugar" : " lugares") : " · sem lugar para o grupo");
+    o.disabled = !cabe;
+    sel.appendChild(o);
+  });
+  const ainda = lista.find(b => b.codigo === anterior && b.vagas >= pessoas);
+  reserva.barqueiro = ainda ? anterior : "";
+  sel.value = reserva.barqueiro;
+  campo.hidden = lista.length === 0;
+}
+
+function desenharIdades() {
+  const box = $("#idadesCriancas");
+  if (!box) return;
+  const g = grupoDaReserva();
+  const mostrar = g.criancas > 0;
+  box.hidden = !mostrar;
+  if (!mostrar) { box.innerHTML = ""; box.dataset.n = "0"; return; }
+  if (box.dataset.n === String(g.criancas) && box.querySelector("input")) return;
+  while (reserva.idades.length < g.criancas) reserva.idades.push("");
+  reserva.idades.length = g.criancas;
+  box.dataset.n = String(g.criancas);
+  box.innerHTML = `<p class="passo-dica">Idade de cada criança (até 12 anos, não pagam)</p>` +
+    reserva.idades.map((idade, i) =>
+      `<label class="field">Criança ${i + 1}<input data-idade="${i}" type="number" min="0" max="12" inputmode="numeric" value="${idade === "" || idade == null ? "" : String(idade)}"></label>`
+    ).join("");
 }
 
 function desenharResumo() {
+  atualizarBarqueiros();
   const p = planoPor(reserva.plano);
-  const total = p.preco * reserva.pax;
-  const voucher = p.voucher * reserva.pax;
+  const g = grupoDaReserva();
+  const total = totalDaReserva(p, g);
+  const voucher = p.voucher * g.pagantes;
 
   $("#rsPasseio").textContent = p.nome;
   $("#rsData").textContent = `${dataBR(reserva.data)} (${diaSemana(reserva.data)})`;
   $("#rsHora").textContent = p.horarioCombinado ? "combinado pelo WhatsApp"
     : reserva.hora === null ? "—" : `${horaLabel(reserva.hora)} · sai ${saidaLabel(reserva.hora)}`;
-  $("#rsPax").textContent = String(reserva.pax);
-  $("#rsCalculo").textContent = `${BRL(p.preco)} × ${reserva.pax}`;
-  $("#rsSubtotal").textContent = BRL(total);
+  $("#rsPax").textContent = g.criancas
+    ? `${g.pagantes} pagam + ${g.criancas} ${g.criancas === 1 ? "criança" : "crianças"}`
+    : String(g.pessoas);
+  $("#rsCalculo").textContent = `${BRL(p.preco)} × ${g.pagantes}`;
+  $("#rsSubtotal").textContent = BRL(p.preco * g.pagantes);
+  const rsBanana = $("#rsBananaLinha");
+  if (rsBanana) {
+    rsBanana.hidden = !g.banana;
+    if (g.banana) {
+      $("#rsBananaCalc").textContent = `Banana boat · ${BRL(BANANA_BOAT_PRECO)} × ${g.banana}`;
+      $("#rsBanana").textContent = BRL(BANANA_BOAT_PRECO * g.banana);
+    }
+  }
+  const rsVolta = $("#rsVoltaLinha");
+  if (rsVolta) {
+    rsVolta.hidden = !g.volta;
+    if (g.volta) {
+      $("#rsVoltaCalc").textContent = `Volta de barco · ${BRL(VOLTA_BARCO_PRECO)} × ${g.volta}`;
+      $("#rsVolta").textContent = BRL(VOLTA_BARCO_PRECO * g.volta);
+    }
+  }
   $("#rsTotal").textContent = BRL(total);
   // O voucher já está dentro do valor do passeio: aparece como "incluso", nunca como um valor a somar.
   $("#rsVoucherLinha").hidden = !voucher;
@@ -1047,23 +1609,37 @@ function desenharResumo() {
   // Sinal e garantia, bem perto do botão de envio (ver resumo-garantia no HTML).
   const rsSinal = $("#rsSinal"), rsGarantia = $("#rsGarantia"), bfTotal = $("#bfTotal"), resumoNota = $("#resumoNota");
   if (p.horarioCombinado) {
-    if (rsSinal) rsSinal.textContent = BRL(p.sinalFixo) + " por voo";
-    if (rsGarantia) rsGarantia.textContent = `Sinal de ${BRL(p.sinalFixo)} por voo para agendar · se o tempo não permitir, o voo é remarcado.`;
+    if (p.sinalFixo != null) {
+      if (rsSinal) rsSinal.textContent = BRL(p.sinalFixo) + " " + (p.unidade || "por pessoa");
+      if (rsGarantia) rsGarantia.textContent = `Sinal de ${BRL(p.sinalFixo)} ${p.unidade || "por pessoa"} para agendar.`;
+    } else {
+      if (rsSinal) rsSinal.textContent = "combinado pelo WhatsApp";
+      if (rsGarantia) rsGarantia.textContent = "Sinal e condições de pagamento combinados pela equipe no WhatsApp.";
+    }
     if (resumoNota) resumoNota.textContent = "A reserva é confirmada pela equipe no WhatsApp.";
   } else {
-    const sinal = Math.round(total * 0.3);
-    if (rsSinal) rsSinal.textContent = BRL(sinal) + " (30%)";
-    if (rsGarantia) rsGarantia.textContent = `Cancelamento gratuito até 12 h antes da saída · sinal de 30% via Pix: ${BRL(sinal)}.`;
-    if (resumoNota) resumoNota.textContent = "Até 15 pessoas por reserva. A reserva é confirmada pela equipe no WhatsApp.";
+    // 24/11/2026: pagamento de 100% do valor (não há mais sinal de 30%).
+    if (rsSinal) rsSinal.textContent = BRL(total) + " (100%)";
+    const formaPg = pagamentoOnlineNoHtml() ? "pelo site (Pix ou cartão de crédito)" : "via Pix";
+    if (rsGarantia) rsGarantia.textContent = (pagamentoOnlineNoHtml()
+      ? `Cancelamento gratuito até 12 h antes da saída · pagamento de 100% ${formaPg}: ${BRL(total)}.`
+      : `Cancelamento gratuito até 12 h antes da saída · pagamento de 100% via Pix: ${BRL(total)}.`) + " O valor é devolvido nesse prazo; depois, não." +
+      (p.voucher ? " Depois que o voucher é usado, o passeio não pode ser cancelado: só remarcado." : "");
+    if (resumoNota) resumoNota.textContent = pagamentoOnlineNoHtml()
+      ? "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada assim que o pagamento entra; depois você manda a reserva paga no WhatsApp."
+      : "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada pela equipe no WhatsApp.";
   }
+  rotularBotaoEnvio(p);
   // Barra fixa do celular (ver #barraFixaReserva no HTML): mesmo total do resumo.
   if (bfTotal) bfTotal.textContent = BRL(total);
+  const listaSelos = $("#selosReserva");
+  if (listaSelos) listaSelos.innerHTML = htmlSelos(reserva.plano);
 }
 
 /* O primeiro horário livre da data escolhida já vem selecionado, em qualquer passeio com agenda —
    a pessoa só precisa trocar se quiser outro. Só vale depois de saber as vagas da data (ou de a API
-   não responder); horário que já saiu, bloqueado ou esgotado é pulado. O parapente (horarioCombinado)
-   nunca pré-seleciona: não tem grade. */
+   não responder); horário que já saiu, bloqueado ou esgotado é pulado. Um plano horarioCombinado
+   (sem agenda) nunca pré-seleciona: não tem grade. */
 function preSelecionarPrimeiroHorario() {
   if (reserva.hora !== null) return false;
   const p = planoPor(reserva.plano);
@@ -1075,7 +1651,7 @@ function preSelecionarPrimeiroHorario() {
   const livre = horas.find(h => {
     if (reserva.data === agora.data && h <= agora.hora) return false;
     const info = grade ? grade[String(h)] : null;
-    return !(info && (info.bloqueado || info.restam <= 0));
+    return !semLugar(info);
   });
   if (livre === undefined) return false;
   reserva.hora = livre;
@@ -1084,15 +1660,10 @@ function preSelecionarPrimeiroHorario() {
 }
 
 function desenharReserva() {
-  // Trocar de plano pode invalidar o horário escolhido (o Boat só tem encontro às 8h30 e 11h; o
-  // parapente não tem grade nenhuma).
+  // Trocar de plano pode invalidar o horário escolhido (o Boat só tem encontro às 8h30 e 11h; um
+  // plano horarioCombinado não tem grade nenhuma).
   const p = planoPor(reserva.plano);
   if (reserva.hora !== null && (p.horarioCombinado || !horariosDoPlano(p).includes(reserva.hora))) reserva.hora = null;
-
-  const campoPeso = $("#campoPeso");
-  if (campoPeso) campoPeso.hidden = !p.soWhatsApp;
-  const rotuloPax = $("#rotuloPax");
-  if (rotuloPax) rotuloPax.textContent = p.unidadePessoas === "voos" ? "Quantidade de voos" : "Pessoas";
 
   desenharPlanos(); desenharDatas(); desenharHorarios(); desenharPax(); desenharResumo();
 }
@@ -1115,11 +1686,17 @@ function validar() {
     if (msg && !primeiro) primeiro = $(sel);
   };
 
+  if (planoPor(reserva.plano).brinquedo) falha("#fBrinquedo", "#fBrinquedo", "#errBrinquedo", reserva.brinquedo ? "" : "Escolha a atividade: banana boat, sofá ou stand-up.");
   const nome = $("#fNome").value.trim();
   falha("#fNome", "#fNome", "#errNome", nome.length < 3 ? "Informe o nome completo." : "");
 
   const tel = $("#fTel").value.replace(/\D/g, "");
   falha("#fTel", "#fTel", "#errTel", tel.length < 10 ? "Informe um telefone com DDD." : "");
+
+  if (formaEscolhida() === "pix") {
+    const cpf = $("#fCpf") ? $("#fCpf").value : "";
+    falha("#fCpf", "#fCpf", "#errCpf", cpfValido(cpf) ? "" : "Informe um CPF válido (exigido para o Pix).");
+  } else mostrarErro("#fCpf", "#errCpf", "");
 
   const email = $("#fEmail").value.trim();
   falha("#fEmail", "#fEmail", "#errEmail",
@@ -1129,10 +1706,6 @@ function validar() {
   falha("#fInstagram", "#fInstagram", "#errInstagram", insta && !/^[A-Za-z0-9._]{1,30}$/.test(insta) ? "Use só letras, números, ponto e sublinhado." : "");
 
   const p = planoPor(reserva.plano);
-  if (p.soWhatsApp) {
-    const peso = $("#fPeso") ? $("#fPeso").value.trim() : "";
-    falha("#fPeso", "#fPeso", "#errPeso", peso.length < 2 ? "Informe o peso de cada passageiro." : "");
-  }
 
   const agora = agoraEmTrindade();
   const semData = reserva.data < agora.data;
@@ -1142,8 +1715,8 @@ function validar() {
   if (semData && !primeiro) primeiro = erroData;
 
   // O horário pode ter sido escolhido há um tempo e já ter passado, ou não
-  // valer para o passeio (duração além do horário-limite de retorno). O
-  // parapente (horarioCombinado) não tem horário nenhum para validar.
+  // valer para o passeio (duração além do horário-limite de retorno). Um
+  // plano horarioCombinado não tem horário nenhum para validar.
   const erroHora = $("#errHora");
   if (p.horarioCombinado) {
     erroHora.textContent = ""; erroHora.hidden = true;
@@ -1160,11 +1733,18 @@ function validar() {
     if (horaPassou || horaInvalida) { reserva.hora = null; pintarHorarios(); desenharResumo(); }
   }
 
-  const semAceite = !$("#fAceite").checked;
+  const g = grupoDaReserva();
+  const idadesOk = g.criancas === 0 || (reserva.idades.length === g.criancas && reserva.idades.every(n => Number.isInteger(n) && n >= 0 && n <= 12));
+  const msgCrianca = g.pessoas > Math.min(CFG.limitePaxPedido, CFG.capacidade)
+    ? "No máximo 15 pessoas por reserva, crianças incluídas."
+    : !idadesOk ? "Informe a idade de cada criança (até 12 anos). Quem tem 13 ou mais conta como pagante." : "";
+  falha("#fCriancas", "#fCriancas", "#errCriancas", msgCrianca);
+
+  const semAceite = !($("#fAceiteTermos") && $("#fAceiteTermos").checked);
   const erroAceite = $("#errAceite");
-  erroAceite.textContent = semAceite ? "Para enviar, é preciso concordar com os Termos do Passeio e a Política de Privacidade." : "";
+  erroAceite.textContent = semAceite ? "Para enviar, é preciso aceitar os Termos do Passeio." : "";
   erroAceite.hidden = !semAceite;
-  if (semAceite && !primeiro) primeiro = $("#fAceite");
+  if (semAceite && !primeiro) primeiro = $("#fAceiteTermos");
 
   return primeiro;
 }
@@ -1186,8 +1766,9 @@ function codigoReserva() {
 
 function mensagemWhatsApp(dados) {
   const p = planoPor(reserva.plano);
-  const total = p.preco * reserva.pax;
-  const voucher = p.voucher * reserva.pax;
+  const g = grupoDaReserva();
+  const total = totalDaReserva(p, g);
+  const voucher = p.voucher * g.pagantes;
   const linhas = [
     "*Pedido de reserva — Trindade Adventure*",
     "",
@@ -1195,22 +1776,24 @@ function mensagemWhatsApp(dados) {
     `Passeio: ${p.nome}`,
     `Data: ${dataBR(reserva.data)} (${diaSemana(reserva.data)})`
   ];
+  linhas.push(
+    p.horarioCombinado ? "Horário: combinado pelo WhatsApp" : `Horário: ${horaLabel(reserva.hora)} — saída ${saidaLabel(reserva.hora)}`,
+    g.criancas
+      ? `Pessoas: ${g.pessoas} (${g.pagantes} pagam, ${g.criancas} ${g.criancas === 1 ? "criança" : "crianças"} até 12 anos não pagam: ${g.idades.join(", ")} anos)`
+      : `Pessoas: ${g.pessoas}`
+  );
+  if (p.brinquedo && reserva.brinquedo) linhas.push(`Atividade na água: ${reserva.brinquedo}`);
+  if (p.barqueiro && reserva.barqueiro) { const o = $("#fBarqueiro") && $("#fBarqueiro").selectedOptions[0]; if (o) linhas.push(`Barqueiro: ${o.textContent.split(" · ")[0]}`); }
+  if (g.banana) linhas.push(`Adicional banana boat: ${g.banana} ${g.banana === 1 ? "pessoa" : "pessoas"} × ${BRL(BANANA_BOAT_PRECO)} = ${BRL(g.banana * BANANA_BOAT_PRECO)}`);
+  if (g.volta) linhas.push(`Adesão volta de barco: ${g.volta} ${g.volta === 1 ? "pessoa" : "pessoas"} × ${BRL(VOLTA_BARCO_PRECO)} = ${BRL(g.volta * VOLTA_BARCO_PRECO)}`);
+  linhas.push(`Total: ${BRL(total)}` + (voucher ? ` (inclui ${BRL(voucher)} de voucher nos parceiros)` : ""));
   if (p.horarioCombinado) {
-    linhas.push(
-      "Horário: combinado pelo WhatsApp, conforme as condições do tempo",
-      `Voos: ${reserva.pax}`
-    );
-    if (dados.peso) linhas.push(`Peso aproximado de cada passageiro: ${dados.peso} kg`);
+    linhas.push(p.sinalFixo != null
+      ? `Sinal para agendar: ${BRL(p.sinalFixo)} ${p.unidade || "por pessoa"}`
+      : "Pagamento combinado pela equipe no WhatsApp.");
   } else {
-    linhas.push(
-      `Horário: ${horaLabel(reserva.hora)} — saída ${saidaLabel(reserva.hora)}`,
-      `Pessoas: ${reserva.pax}`
-    );
+    linhas.push(`Pagamento para confirmar (100%): ${BRL(total)} via Pix`);
   }
-  linhas.push(`Total: ${BRL(total)}` + (voucher ? ` (inclui ${BRL(voucher)} de voucher no almoço)` : ""));
-  linhas.push(p.horarioCombinado
-    ? `Sinal para agendar: ${BRL(p.sinalFixo)} por voo`
-    : `Sinal para confirmar (30%): ${BRL(Math.round(total * 0.3))} via Pix`);
   linhas.push(
     "",
     `Nome: ${dados.nome}`,
@@ -1317,10 +1900,301 @@ function chaveDoEnvio(assinatura) {
   return chaveEnvio.chave;
 }
 
+function mostrarPagamento(pg) {
+  const p = planoPor(reserva.plano);
+  const g = grupoDaReserva();
+  const alvo = $("#reservaFeita");
+  const link = linkAsaasSeguro(pg.link) || "#";
+  alvo.innerHTML = `
+    <div class="caixa confirma">
+      <div>
+        <h2>Pague para garantir a vaga</h2>
+        <p>Abrimos a página segura de pagamento do Asaas, com Pix ou cartão de crédito. A reserva só fica confirmada depois que o pagamento entra. Até 12 h antes da saída, o valor é devolvido.</p>
+      </div>
+      <div class="linhas">
+        <div class="linha"><span>Passeio</span><b>${esc(p.nome)}</b></div>
+        <div class="linha"><span>Agora (${esc(String(pg.modalidade === "integral" ? "100%" : "sinal 30%"))})</span><b class="num">${esc(BRL(pg.valor))}</b></div>
+        <div class="linha"><span>Total de quem paga</span><b class="num">${esc(BRL(pg.total))}</b></div>
+        ${Number(pg.saldo) > 0 ? `<div class="linha"><span>No dia do passeio</span><b class="num">${esc(BRL(pg.saldo))}</b></div>` : ""}
+        ${g.criancas ? `<div class="linha"><span>Crianças até 12 anos</span><b class="num">${inteiroSeguro(g.criancas)} não pagam</b></div>` : ""}
+      </div>
+      <a class="btn btn-primario btn-largo" href="${esc(link)}">Abrir o pagamento</a>
+      <button class="btn btn-secundario btn-largo" type="button" id="btnNova">Fazer outro pedido</button>
+    </div>`;
+  alvo.hidden = false;
+  $("#formReserva").hidden = true;
+  rolarAte(alvo);
+  focarTitulo(alvo);
+  // Fica de olho no pagamento: quando o Asaas confirmar, esta mesma tela vira "Reserva paga".
+  if (RetornoPagamento.REF.test(String(pg.ref))) {
+    RetornoPagamento.acompanhar(pg.ref, st => {
+      if (st && st.ok && st.status === "aguardando") return false;
+      if (!st || (st.ok && st.status === "pago" && st.situacao === "processando")) return false;
+      return RetornoPagamento.desenhar(alvo, pg.ref, st);
+    });
+  }
+  $("#btnNova").onclick = () => {
+    RetornoPagamento.parar();
+    alvo.hidden = true;
+    $("#formReserva").hidden = false;
+    reserva.hora = null;
+    const termos = $("#fAceiteTermos");
+    if (termos) termos.checked = false;
+    const wa = $("#fAceiteWhatsapp");
+    if (wa) wa.checked = false;
+    atualizarBotaoEnvio();
+    desenharReserva();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+}
+
+/* Pagamento pelo site — acompanhamento e volta do Asaas (24/11/2026).
+   Depois de abrir o pagamento, a página fica perguntando ao servidor (/api/pagamento?ref=…) se já
+   pagou. Quem confirma é só o webhook do Asaas no servidor; aqui só se mostra o que ele diz.
+   Pago e confirmado: tela "Reserva paga" com o código e o botão do WhatsApp com a mensagem
+   "Reserva PAGA" pronta. O Asaas também devolve o cliente para /reservar?pagamento=<ref>. */
+const RetornoPagamento = {
+  REF: /^[a-f0-9]{32}$/,
+  timer: null,
+  chave: ref => "trindade.pg." + ref,
+  guardar(ref, dados) {
+    if (!this.REF.test(String(ref))) return;
+    try {
+      localStorage.setItem(this.chave(ref), JSON.stringify({
+        nome: String(dados.nome || "").slice(0, 80), tel: String(dados.tel || "").slice(0, 30),
+        banana: Number(dados.banana) || 0, volta: Number(dados.volta) || 0, criancas: Number(dados.criancas) || 0, t: Date.now()
+      }));
+    } catch (e) { /* sem armazenamento: a mensagem sai sem nome */ }
+  },
+  lerDados(ref) {
+    try {
+      const v = JSON.parse(localStorage.getItem(this.chave(ref)) || "null");
+      return v && typeof v === "object" ? v : {};
+    } catch (e) { return {}; }
+  },
+  async consultar(ref, comQr) {
+    try {
+      const r = await fetch("/api/pagamento?ref=" + encodeURIComponent(ref) + (comQr ? "&qr=1" : ""), { headers: { accept: "application/json" }, cache: "no-store" });
+      const corpo = await r.json().catch(() => null);
+      if (r.status === 404 && corpo) return { naoEncontrado: true };
+      return r.ok ? corpo : null;
+    } catch (e) { return null; }
+  },
+  parar() { clearTimeout(this.timer); this.timer = null; },
+  // Pergunta a cada 3 s (8 s com a aba escondida) por até 40 min. aoMudar devolve true para parar.
+  acompanhar(ref, aoMudar) {
+    this.parar();
+    const inicio = Date.now();
+    const passo = async () => {
+      const d = await this.consultar(ref);
+      if (aoMudar(d)) return;
+      if (Date.now() - inicio > 40 * 60 * 1000) return;
+      this.timer = setTimeout(passo, document.hidden ? 8000 : 3000);
+    };
+    passo();
+  },
+  mensagem(st, extra) {
+    const linhas = [
+      "*Reserva PAGA ✅ — Trindade Adventure*",
+      "",
+      `Código: ${st.codigo}`,
+      `Passeio: ${st.passeio}`
+    ];
+    if (st.data && /^\d{4}-\d{2}-\d{2}$/.test(st.data)) linhas.push(`Data: ${dataBR(st.data)} (${diaSemana(st.data)})`);
+    if (st.hora && st.hora !== "00:00") linhas.push(`Horário: ${st.hora}`);
+    if (st.pax) linhas.push(`Pessoas: ${st.pax}`);
+    if (extra.banana) linhas.push(`Banana boat: ${extra.banana} ${extra.banana === 1 ? "pessoa" : "pessoas"}`);
+    if (extra.volta) linhas.push(`Volta de barco: ${extra.volta} ${extra.volta === 1 ? "pessoa" : "pessoas"}`);
+    linhas.push(`Valor pago pelo site: ${BRL(st.valor)}`);
+    if (Number(st.saldo) > 0) linhas.push(`Saldo no dia: ${BRL(st.saldo)}`);
+    if (extra.nome) linhas.push("", `Nome: ${extra.nome}`);
+    if (extra.tel) linhas.push(`WhatsApp: ${extra.tel}`);
+    linhas.push("", "Pagamento feito e reserva confirmada pelo site. Até o passeio!");
+    return linhas.join("\n");
+  },
+  // Desenha o estado no #reservaFeita. Devolve true quando não há mais o que esperar.
+  desenhar(alvo, ref, st) {
+    const novoPedido = `<button class="btn btn-secundario btn-largo" type="button" data-novo-pedido>Fazer outro pedido</button>`;
+    const falarWA = `<a class="btn btn-secundario btn-largo" href="${esc(linkWA("Olá! Fiz um pagamento pelo site e preciso de ajuda com a reserva."))}" target="_blank" rel="noopener">Falar com a equipe no WhatsApp</a>`;
+    let html, fim = false;
+    if (st && st.ok && st.status === "pago" && st.situacao === "confirmada" && CODIGO_PEDIDO.test(String(st.codigo))) {
+      Pixel.compra(st.codigo, st.valor || st.total);
+      const extra = this.lerDados(ref);
+      const wa = linkWA(this.mensagem(st, extra));
+      html = `
+        <div class="selo">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>
+        </div>
+        <div>
+          <h2>Reserva paga e confirmada</h2>
+          <p>Recebemos o seu pagamento. Toque no botão abaixo para mandar a reserva paga para a equipe no WhatsApp.</p>
+        </div>
+        <div class="codigo"><p>Código da reserva</p><p class="num">${esc(st.codigo)}</p></div>
+        ${/Adventure|Boat/.test(String(st.passeio || "")) ? '<p class="nota">Guarde este código: no dia do passeio, no parceiro, leia o QR code e digite este código para usar o voucher. <a class="link-texto" href="/onde-usar-meu-voucher">Onde usar meu voucher</a></p>' : ""}
+        <div class="linhas">
+          <div class="linha"><span>Passeio</span><b>${esc(st.passeio)}</b></div>
+          ${st.data ? `<div class="linha"><span>Data</span><b class="num">${esc(dataBR(st.data))}${st.hora && st.hora !== "00:00" ? " · " + esc(st.hora) : ""}</b></div>` : ""}
+          ${st.pax ? `<div class="linha"><span>Pessoas</span><b class="num">${inteiroSeguro(st.pax)}</b></div>` : ""}
+          <div class="linha linha-ouro"><span>Pago</span><b class="num">${esc(BRL(st.valor))}</b></div>
+        </div>
+        <a class="btn btn-primario btn-largo" id="btnWAPago" href="${esc(wa)}" target="_blank" rel="noopener">Enviar reserva paga no WhatsApp</a>
+        ${novoPedido}`;
+      fim = true;
+      try { localStorage.removeItem(this.chave(ref)); } catch (e) {}
+      window.dispatchEvent(new Event("trindade:confirmation"));
+    } else if (st && st.ok && st.status === "pago" && st.situacao && st.situacao !== "processando") {
+      const textos = {
+        sem_vaga: "O pagamento entrou, mas a vaga acabou antes. A equipe vai devolver o valor ou remarcar com você.",
+        estorno_solicitado: "Esta reserva foi cancelada e a devolução já foi pedida.",
+        estorno_manual: "Esta reserva foi cancelada. A equipe vai fazer a devolução.",
+        cancelada_sem_estorno: "Esta reserva foi cancelada.",
+        cancelada_sem_saldo: "Esta reserva foi cancelada."
+      };
+      html = `<div><h2>Pagamento recebido</h2><p>${esc(textos[st.situacao] || "Fale com a equipe para confirmar a reserva.")}</p></div>${falarWA}${novoPedido}`;
+      fim = true;
+    } else if (st && (st.naoEncontrado || st.status === "expirado" || st.status === "cancelada" || st.status === "expirada")) {
+      html = `<div><h2>Pagamento não concluído</h2><p>O prazo para pagar terminou e a vaga foi liberada. Faça o pedido de novo para escolher outro horário.</p></div>${novoPedido}${falarWA}`;
+      fim = true;
+    } else {
+      const pagoProcessando = st && st.status === "pago";
+      html = `
+        <div>
+          <h2>${pagoProcessando ? "Confirmando sua reserva…" : "Aguardando o pagamento"}</h2>
+          <p>${pagoProcessando
+            ? "O pagamento entrou. Estamos confirmando a vaga, leva só alguns segundos."
+            : "Assim que o Asaas confirmar o Pix ou o cartão, esta tela muda sozinha para <b>reserva paga</b>. Não feche esta página."}</p>
+        </div>
+        ${st && st.valor ? `<div class="linhas"><div class="linha"><span>Passeio</span><b>${esc(st.passeio)}</b></div><div class="linha"><span>Valor</span><b class="num">${esc(BRL(st.valor))}</b></div></div>` : ""}
+        ${falarWA}`;
+    }
+    const tituloAntes = alvo.querySelector("h2") ? alvo.querySelector("h2").textContent : "";
+    alvo.innerHTML = `<div class="caixa confirma">${html}</div>`;
+    // Só muda o foco quando a tela mudou de fato (a consulta repete a cada 3 s).
+    if (alvo.querySelector("h2") && alvo.querySelector("h2").textContent !== tituloAntes) focarTitulo(alvo);
+    const btn = alvo.querySelector("[data-novo-pedido]");
+    if (btn) btn.onclick = () => {
+      this.parar();
+      alvo.hidden = true;
+      $("#formReserva").hidden = false;
+      if (location.search) history.replaceState(history.state, "", location.pathname + location.hash);
+      reserva.hora = null;
+      atualizarBotaoEnvio();
+      desenharReserva();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    return fim;
+  },
+  // Apaga dados de pagamentos antigos (nome e WhatsApp guardados para a mensagem): no máximo 2 dias.
+  limparAntigos() {
+    try {
+      const limite = Date.now() - 2 * 24 * 3600e3;
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith("trindade.pg.")) continue;
+        let v = null;
+        try { v = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { v = null; }
+        if (!v || !(Number(v.t) > limite)) localStorage.removeItem(k);
+      }
+    } catch (e) { /* sem armazenamento */ }
+  },
+  // Página aberta de volta pelo Asaas: /reservar?pagamento=<ref>
+  aoVoltar() {
+    this.limparAntigos();
+    const ref = new URLSearchParams(location.search).get("pagamento");
+    if (!ref || !this.REF.test(ref)) return;
+    const alvo = $("#reservaFeita"), form = $("#formReserva");
+    if (!alvo || !form) return;
+    form.hidden = true;
+    alvo.hidden = false;
+    this.desenhar(alvo, ref, null);
+    rolarAte(alvo);
+    this.consultar(ref, true).then(st => {
+      if (st && st.ok && st.status === "aguardando" && st.pix && typeof st.pix.copiaCola === "string") {
+        mostrarPix({ ref, valor: st.valor, expiraEm: st.expiraEm, pix: st.pix }, st);
+        return;
+      }
+      this.acompanhar(ref, s2 => this.desenhar(alvo, ref, s2));
+    });
+  }
+};
+
+/* Tela do Pix: QR code (imagem que vem do Asaas) e o copia e cola. A página fica perguntando ao servidor;
+   quando o webhook do Asaas confirmar, ela vira "Reserva paga e confirmada" com o botão do WhatsApp. */
+function mostrarPix(pg, info) {
+  const p = planoPor(reserva.plano);
+  // Vindo da página recarregada, os dados do passeio são os do servidor (o formulário já não existe).
+  const nomePasseio = info ? info.passeio : p.nome;
+  const quando = info
+    ? (info.data && /^\d{4}-\d{2}-\d{2}$/.test(info.data) ? dataBR(info.data) : "") + (info.hora ? " · " + info.hora : "")
+    : dataBR(reserva.data) + " · " + horaLabel(reserva.hora);
+  const alvo = $("#reservaFeita");
+  // A referência do pagamento vai para o endereço: se o celular recarregar a aba (ida ao app do banco),
+  // a página volta para esta mesma tela em vez do formulário vazio.
+  if (RetornoPagamento.REF.test(String(pg.ref))) {
+    try { history.replaceState(history.state, "", "/reservar?pagamento=" + pg.ref); } catch (e) { /* segue sem */ }
+  }
+  const qrOk = typeof pg.pix.qr === "string" && pg.pix.qr.length < 300000 && /^[A-Za-z0-9+/=]+$/.test(pg.pix.qr);
+  const ate = pg.expiraEm && !isNaN(Date.parse(pg.expiraEm))
+    ? new Date(pg.expiraEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
+  alvo.innerHTML = `
+    <div class="caixa confirma">
+      <div>
+        <h2>Pague com Pix</h2>
+        <p>No app do seu banco, escolha Pix e leia o QR code ou use o código copia e cola. Assim que o pagamento entrar, esta tela confirma a reserva sozinha.</p>
+      </div>
+      ${qrOk ? `<img class="pix-qr" src="data:image/png;base64,${pg.pix.qr}" width="220" height="220" alt="QR code do Pix de ${esc(BRL(pg.valor))} para a Trindade Adventure. Quem não puder ler o QR code usa o código copia e cola logo abaixo.">` : ""}
+      <div class="pix-copia">
+        <input id="pixCodigo" readonly value="${esc(pg.pix.copiaCola)}" aria-label="Código Pix copia e cola">
+        <button class="btn btn-primario" type="button" id="btnCopiarPix" aria-label="Copiar o código Pix copia e cola">Copiar</button>
+      </div>
+      <div class="linhas">
+        <div class="linha"><span>Passeio</span><b>${esc(nomePasseio)}</b></div>
+        ${quando ? `<div class="linha"><span>Data e horário</span><b class="num">${esc(quando)}</b></div>` : ""}
+        <div class="linha linha-ouro"><span>Valor do Pix</span><b class="num">${esc(BRL(pg.valor))}</b></div>
+        ${ate ? `<div class="linha"><span>Pague até</span><b class="num">${esc(ate)}</b></div>` : ""}
+      </div>
+      <p class="pix-estado" id="pixEstado" role="status">Aguardando o pagamento…</p>
+      <button class="btn btn-secundario btn-largo" type="button" id="btnNova">Cancelar e fazer outro pedido</button>
+    </div>`;
+  alvo.hidden = false;
+  $("#formReserva").hidden = true;
+  rolarAte(alvo);
+  focarTitulo(alvo);
+  $("#btnCopiarPix").onclick = async () => {
+    const campo = $("#pixCodigo");
+    try { await navigator.clipboard.writeText(campo.value); }
+    catch (e) { campo.select(); try { document.execCommand("copy"); } catch (e2) { /* a pessoa copia na mão */ } }
+    torrada("Código Pix copiado. Cole no app do banco.");
+  };
+  RetornoPagamento.acompanhar(pg.ref, st => {
+    if (st && st.ok && st.status === "aguardando") return false;
+    if (!st) return false;
+    if (st.ok && st.status === "pago" && st.situacao === "processando") {
+      const e = $("#pixEstado"); if (e) e.textContent = "Pagamento recebido. Confirmando a vaga…";
+      return false;
+    }
+    return RetornoPagamento.desenhar(alvo, pg.ref, st);
+  });
+  $("#btnNova").onclick = () => {
+    RetornoPagamento.parar();
+    if (location.search) { try { history.replaceState(history.state, "", location.pathname); } catch (e) { /* segue */ } }
+    alvo.hidden = true;
+    $("#formReserva").hidden = false;
+    reserva.hora = null;
+    const termos = $("#fAceiteTermos");
+    if (termos) termos.checked = false;
+    atualizarBotaoEnvio();
+    desenharReserva();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+}
+
 function mostrarConfirmacao(dados) {
   const p = planoPor(reserva.plano);
-  const total = p.preco * reserva.pax;
-  const voucher = p.voucher * reserva.pax;
+  const g = grupoDaReserva();
+  const total = totalDaReserva(p, g);
+  const voucher = p.voucher * g.pagantes;
   const alvo = $("#reservaFeita");
 
   // Código e link vêm do servidor: o código só vale no formato do pedido e o link só se for o wa.me da operação.
@@ -1341,23 +2215,24 @@ function mostrarConfirmacao(dados) {
         <p>Código do pedido</p>
         <p class="num">${esc(codigoSeguro)}</p>
       </div>
+      ${p.voucher ? '<p class="nota">Guarde este código: no dia do passeio, no parceiro, leia o QR code e digite este código para usar o voucher. <a class="link-texto" href="/onde-usar-meu-voucher">Onde usar meu voucher</a></p>' : ""}
       <div class="linhas">
         <div class="linha"><span>Passeio</span><b>${esc(p.nome)}</b></div>
         ${p.horarioCombinado ? `
         <div class="linha"><span>Data preferida</span><b class="num">${esc(dataBR(reserva.data))}</b></div>
         <div class="linha"><span>Horário</span><b>combinado pelo WhatsApp</b></div>
-        <div class="linha"><span>Voos</span><b class="num">${inteiroSeguro(reserva.pax)}</b></div>
-        ${dados.peso ? `<div class="linha"><span>Peso informado</span><b class="num">${esc(dados.peso)} kg</b></div>` : ""}
         ` : `
         <div class="linha"><span>Data e horário</span><b class="num">${esc(dataBR(reserva.data))} · ${esc(horaLabel(reserva.hora))}</b></div>
         <div class="linha"><span>Saída efetiva</span><b class="num">${esc(saidaLabel(reserva.hora))}</b></div>
-        <div class="linha"><span>Pessoas</span><b class="num">${inteiroSeguro(reserva.pax)}</b></div>
         `}
+        <div class="linha"><span>Pessoas</span><b class="num">${g.criancas ? esc(g.pagantes + " pagam + " + g.criancas + (g.criancas === 1 ? " criança" : " crianças")) : inteiroSeguro(g.pessoas)}</b></div>
+        ${g.banana ? `<div class="linha"><span>Banana boat</span><b class="num">${inteiroSeguro(g.banana)} × ${esc(BRL(BANANA_BOAT_PRECO))}</b></div>` : ""}
+        ${g.volta ? `<div class="linha"><span>Volta de barco</span><b class="num">${inteiroSeguro(g.volta)} × ${esc(BRL(VOLTA_BARCO_PRECO))}</b></div>` : ""}
         <div class="linha"><span>Total</span><b class="num">${esc(BRL(total))}</b></div>
-        ${voucher ? `<div class="linha linha-ouro"><span>Voucher almoço</span><b class="num">incluso · ${esc(BRL(voucher))}</b></div>` : ""}
+        ${voucher ? `<div class="linha linha-ouro"><span>Voucher parceiros</span><b class="num">incluso · ${esc(BRL(voucher))}</b></div>` : ""}
       </div>
       <p class="nota">${p.horarioCombinado
-        ? `Data, horário e ponto de encontro do voo são combinados pelo WhatsApp, conforme as condições do tempo.`
+        ? `Data, horário e ponto de encontro são combinados pela equipe pelo WhatsApp.`
         : `Ponto de encontro: ${esc(CFG.pontoEncontro)}. Chegue 15 minutos antes, com protetor solar, água e calçado fechado.`}</p>
       <a class="btn btn-primario btn-largo" id="btnAbrirWA" href="${esc(hrefSeguro)}" target="_blank" rel="noopener">
         Reabrir o WhatsApp com o pedido
@@ -1377,13 +2252,106 @@ function mostrarConfirmacao(dados) {
     alvo.hidden = true;
     $("#formReserva").hidden = false;
     reserva.hora = null;
-    $("#fAceite").checked = false;
+    const termos = $("#fAceiteTermos");
+    if (termos) termos.checked = false;
+    const wa = $("#fAceiteWhatsapp");
+    if (wa) wa.checked = false;
+    atualizarBotaoEnvio();
     desenharReserva();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 }
 
 /* ------------------------------ eventos da reserva ------------------------------ */
+
+/* Texto do botão de envio: com o pagamento online ligado, os passeios com horário fixo concluem a reserva
+   e vão para o pagamento (o WhatsApp só entra depois de pago). Passeios sob consulta e o City tour seguem
+   pelo WhatsApp. */
+const pagaNoSitePlano = p => !!(pagamentoOnlineNoHtml() && p && !p.horarioCombinado && !p.soWhatsApp);
+// "pix" | "cartao" quando o bloco de forma de pagamento está na página e vale para o passeio; senão null.
+function formaEscolhida() {
+  const bloco = $("#blocoFormaPagamento");
+  if (!bloco || bloco.hidden) return null;
+  const marcado = bloco.querySelector('input[name="formaPagamento"]:checked');
+  return marcado && (marcado.value === "pix" || marcado.value === "cartao") ? marcado.value : "pix";
+}
+function cpfValido(bruto) {
+  const c = String(bruto || "").replace(/\D/g, "");
+  if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  const dv = n => { let soma = 0; for (let i = 0; i < n; i++) soma += Number(c[i]) * (n + 1 - i); const r = (soma * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === Number(c[9]) && dv(10) === Number(c[10]);
+}
+function formatarCpf(v) {
+  const d = String(v || "").replace(/\D/g, "").slice(0, 11);
+  return d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
+}
+let formaPagamentoLigada = false;
+function ligarFormaPagamento() {
+  const bloco = $("#blocoFormaPagamento");
+  if (!bloco || formaPagamentoLigada) return;
+  formaPagamentoLigada = true;
+  bloco.addEventListener("change", () => rotularBotaoEnvio(planoPor(reserva.plano)));
+  const cpf = $("#fCpf");
+  if (cpf) cpf.addEventListener("input", () => { const f = formatarCpf(cpf.value); if (f !== cpf.value) cpf.value = f; });
+}
+
+function rotularBotaoEnvio(p) {
+  const pagaNoSite = pagaNoSitePlano(p);
+  ligarFormaPagamento();
+  const bloco = $("#blocoFormaPagamento");
+  if (bloco) bloco.hidden = !pagaNoSite;
+  const campoCpf = $("#campoCpf");
+  if (campoCpf) campoCpf.hidden = formaEscolhida() !== "pix";
+  const principal = $("#btnEnviarReserva"), barra = $("#btnEnviarBarra");
+  if (principal) principal.innerHTML = pagaNoSite
+    ? '<svg class="ico" aria-hidden="true"><use href="#i-selo-pagamento"/></svg>Concluir reserva e pagar'
+    : '<svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Enviar reserva no WhatsApp';
+  if (barra) barra.textContent = pagaNoSite ? "Concluir reserva" : "Enviar pedido";
+}
+
+function atualizarBotaoEnvio() {
+  const ok = !!($("#fAceiteTermos") && $("#fAceiteTermos").checked);
+  for (const id of ["#btnEnviarReserva", "#btnEnviarBarra"]) {
+    const b = $(id);
+    if (b) b.disabled = !ok;
+  }
+}
+
+function abrirModalTermos() {
+  const dlg = $("#modalTermos");
+  if (!dlg || typeof dlg.showModal !== "function") {
+    location.href = "/termos-do-passeio";
+    return;
+  }
+  const corpo = $("#modalTermosCorpo");
+  const origem = document.querySelector("#termos .texto-legal");
+  if (corpo && origem && corpo.dataset.pronto !== "1") {
+    corpo.replaceChildren(origem.cloneNode(true));
+    corpo.dataset.pronto = "1";
+  }
+  const voltar = document.activeElement;
+  const focaveis = () => [...dlg.querySelectorAll("button, a[href], [tabindex]:not([tabindex='-1'])")]
+    .filter(el => !el.disabled && el.getAttribute("aria-hidden") !== "true");
+  function trap(ev) {
+    if (ev.key !== "Tab") return;
+    const lista = focaveis();
+    if (!lista.length) { ev.preventDefault(); return; }
+    const primeiro = lista[0];
+    const ultimo = lista[lista.length - 1];
+    if (ev.shiftKey && document.activeElement === primeiro) { ev.preventDefault(); ultimo.focus(); }
+    else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primeiro.focus(); }
+  }
+  function aoFechar() {
+    dlg.removeEventListener("keydown", trap);
+    dlg.removeEventListener("close", aoFechar);
+    if (voltar && typeof voltar.focus === "function") voltar.focus();
+  }
+  dlg.addEventListener("keydown", trap);
+  dlg.addEventListener("close", aoFechar);
+  dlg.showModal();
+  const fechar = $("#fecharTermos");
+  if (fechar) fechar.focus();
+}
 
 function ligarReserva() {
   const form = $("#formReserva");
@@ -1426,7 +2394,50 @@ function ligarReserva() {
   });
 
   $("#fPax").addEventListener("change", ev => {
-    reserva.pax = Number(ev.target.value) || 1;
+    const n = Number(ev.target.value) || 1;
+    reserva.adultos = n;
+    const g = grupoDaReserva();
+    reserva.pax = g.pessoas;
+    const box = $("#idadesCriancas");
+    if (box) box.dataset.n = "";
+    desenharPax();
+    conferirGrupoNoHorario();
+    desenharResumo();
+  });
+  const selCriancas = $("#fCriancas");
+  if (selCriancas) selCriancas.addEventListener("change", ev => {
+    reserva.criancas = Number(ev.target.value) || 0;
+    const g = grupoDaReserva();
+    reserva.pax = g.pessoas;
+    const box = $("#idadesCriancas");
+    if (box) box.dataset.n = "";
+    desenharPax();
+    conferirGrupoNoHorario();
+    desenharResumo();
+  });
+  const selBarqueiro = $("#fBarqueiro");
+  if (selBarqueiro) selBarqueiro.addEventListener("change", ev => { reserva.barqueiro = ev.target.value; desenharResumo(); });
+  const selBrinquedo = $("#fBrinquedo");
+  if (selBrinquedo) selBrinquedo.addEventListener("change", ev => {
+    reserva.brinquedo = ev.target.value;
+    mostrarErro("#fBrinquedo", "#errBrinquedo", "");
+  });
+  const selBanana = $("#fBanana");
+  if (selBanana) selBanana.addEventListener("change", ev => {
+    reserva.banana = Number(ev.target.value) || 0;
+    desenharResumo();
+  });
+  const selVolta = $("#fVolta");
+  if (selVolta) selVolta.addEventListener("change", ev => {
+    reserva.volta = Number(ev.target.value) || 0;
+    desenharResumo();
+  });
+  const boxIdades = $("#idadesCriancas");
+  if (boxIdades) boxIdades.addEventListener("input", ev => {
+    const i = Number(ev.target.dataset.idade);
+    if (!Number.isInteger(i)) return;
+    const bruto = ev.target.value.trim();
+    reserva.idades[i] = bruto === "" ? "" : Number(bruto);
     desenharResumo();
   });
 
@@ -1454,8 +2465,7 @@ function ligarReserva() {
       nome: $("#fNome").value.trim(),
       tel: $("#fTel").value.trim(),
       email: $("#fEmail").value.trim(),
-      obs: $("#fObs").value.trim(),
-      peso: $("#fPeso") ? $("#fPeso").value.trim() : ""
+      obs: $("#fObs").value.trim()
     };
     reserva.comoConheceu = $("#fComoConheceu") ? $("#fComoConheceu").value : "";
     reserva.instagramCliente = $("#fInstagram") ? $("#fInstagram").value.trim().replace(/^@+/, "") : "";
@@ -1464,11 +2474,12 @@ function ligarReserva() {
     // A aba do WhatsApp precisa abrir dentro do mesmo gesto de clique, senão
     // o navegador entende como pop-up indesejado e bloqueia. Por isso ela
     // abre em branco agora e só recebe o endereço quando o servidor responder.
-    const abaWA = window.open("", "_blank");
-
+    // Pagamento pelo site (Pix na página ou cartão no Asaas, na mesma aba): não abre aba nenhuma antes.
     const planoAtual = planoPor(reserva.plano);
-    // Parapente (soWhatsApp): sem horário nem vaga para confirmar com o servidor — não faz sentido
-    // chamar o Turnstile nem /api/reservas. Vai direto para o WhatsApp, com o mesmo esquema de aba.
+    const forma = pagaNoSitePlano(planoAtual) ? formaEscolhida() : null;
+    const abaWA = forma ? null : window.open("", "_blank");
+    // Plano soWhatsApp (hoje: City tour Paraty): sem horário nem vaga para confirmar com o servidor —
+    // não faz sentido chamar o Turnstile nem /api/reservas. Vai direto para o WhatsApp, com o mesmo esquema de aba.
     if (planoAtual.soWhatsApp) {
       const dados = Object.assign({ codigo: codigoReserva() }, dadosForm);
       dados.waHref = linkWA(mensagemWhatsApp(dados));
@@ -1481,32 +2492,45 @@ function ligarReserva() {
     }
 
     const botao = form.querySelector('button[type="submit"]');
-    if (botao) { botao.disabled = true; botao.textContent = "Enviando…"; }
+    if (botao) botao.disabled = true;
 
     const o = Origem.detectar();
-    const chave = chaveDoEnvio([reserva.plano, reserva.data, reserva.hora, reserva.pax, dadosForm.tel, dadosForm.nome].join("|"));
+    const gEnvio = grupoDaReserva();
+    const parceiroAtivo = Parceiro.ativo();
+    const chave = chaveDoEnvio([reserva.plano, reserva.data, reserva.hora, gEnvio.pagantes, gEnvio.criancas, gEnvio.idades.join("."), gEnvio.banana, gEnvio.volta, dadosForm.tel, dadosForm.nome].join("|"));
     // Token novo do desafio anti-robô a cada envio. Sem ele (script bloqueado, rede ruim) não
     // adianta chamar o servidor: vai direto para o WhatsApp, abaixo, com a mesma aba já aberta.
     const tokenAnti = await Turnstile.token();
     let resultado;
     if (!tokenAnti) {
       resultado = { status: 0, corpo: null };
-      torrada("Não deu para registrar no site agora. Seguimos pelo WhatsApp.");
+      if (!forma) torrada("Não deu para registrar no site agora. Seguimos pelo WhatsApp.");
     } else resultado = await chamarAPI("/api/reservas", {
       method: "POST",
       headers: { "content-type": "application/json", "Idempotency-Key": chave },
-      body: JSON.stringify({
-        plano: reserva.plano, data: reserva.data, hora: reserva.hora, pax: reserva.pax,
+      body: JSON.stringify(Object.assign({
+        plano: reserva.plano, data: reserva.data, hora: reserva.hora,
+        pax: gEnvio.pessoas, adultos: gEnvio.pagantes, criancas: gEnvio.criancas,
+        idadesCriancas: gEnvio.idades.map(n => Number(n)),
+        bananaBoat: gEnvio.banana,
+        voltaBarco: gEnvio.volta,
+        brinquedo: planoPor(reserva.plano).brinquedo ? reserva.brinquedo : undefined,
+        barqueiro: planoPor(reserva.plano).barqueiro && reserva.barqueiro ? reserva.barqueiro : undefined,
+        indicacao: Indicacao.codigo() || undefined,
+        aceiteTermos: true, termoVersao: TERMO_VERSAO_ATUAL,
+        consentiuWhatsapp: !!($("#fAceiteWhatsapp") && $("#fAceiteWhatsapp").checked),
         nome: dadosForm.nome, telefone: dadosForm.tel, email: dadosForm.email, obs: dadosForm.obs,
         origem: origemEfetiva(o, reserva.comoConheceu), origemDetalhe: o.detalhe,
         comoConheceu: rotuloComoConheceu(reserva.comoConheceu),
         instagramCliente: reserva.instagramCliente, seguiuInstagram: reserva.seguiuInstagram,
         sessao: Origem.sessao(),
         "cf-turnstile-response": tokenAnti
-      })
+      }, parceiroAtivo ? { parceiroCodigo: parceiroAtivo.codigo, parceiroVia: parceiroAtivo.via } : {},
+      forma ? { formaPagamento: forma } : {},
+      forma === "pix" ? { cpf: ($("#fCpf") ? $("#fCpf").value : "").replace(/\D/g, "") } : {}))
     });
 
-    if (botao) { botao.disabled = false; botao.textContent = "Enviar reserva no WhatsApp"; }
+    atualizarBotaoEnvio();
 
     if (resultado.status === 409) {
       if (abaWA) abaWA.close();
@@ -1516,13 +2540,63 @@ function ligarReserva() {
         return;
       }
       if (motivo === "chave_em_uso") { chaveEnvio = null; torrada("Não foi possível enviar agora. Tente de novo."); return; }
-      torrada("Esse horário acabou de lotar. Escolha outro, por favor.");
+      if (motivo === "barqueiro_lotado") { chaveBarqueiros = ""; atualizarBarqueiros(); }
+      if (motivo === "sem_tempo_pagamento" || motivo === "mesmo_dia_integral" || motivo === "pagamento_indisponivel" || motivo === "barqueiro_lotado") {
+        torrada((resultado.corpo && resultado.corpo.erro) || "Não deu para pagar online agora. Fale com a gente pelo WhatsApp.");
+        return;
+      }
+      const restam = inteiroSeguro(resultado.corpo && resultado.corpo.restam);
+      torrada(motivo === "cheio" && restam > 0
+        ? `Esse horário só tem ${restam} ${restam === 1 ? "vaga" : "vagas"}. Escolha outro, por favor.`
+        : "Esse horário acabou de lotar. Escolha outro, por favor.");
       atualizarDisponibilidade();
+      return;
+    }
+    const pgResp = resultado.status === 200 && resultado.corpo && resultado.corpo.pagamento;
+    // Pix na própria página: QR code e copia e cola, sem sair do site.
+    if (pgResp && pgResp.pix && typeof pgResp.pix.copiaCola === "string" && RetornoPagamento.REF.test(String(pgResp.ref))) {
+      chaveEnvio = null;
+      const gPix = grupoDaReserva();
+      RetornoPagamento.guardar(pgResp.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gPix.banana, volta: gPix.volta, criancas: gPix.criancas });
+      mostrarPix(pgResp);
+      return;
+    }
+    const linkPix = pgResp ? linkAsaasSeguro(pgResp.link) : null;
+    // Cartão: a página segura do Asaas abre nesta mesma aba e volta para /reservar?pagamento=… já como "paga".
+    if (linkPix && forma) {
+      chaveEnvio = null;
+      const gCartao = grupoDaReserva();
+      RetornoPagamento.guardar(pgResp.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gCartao.banana, volta: gCartao.volta, criancas: gCartao.criancas });
+      mostrarPagamento(pgResp);
+      location.href = linkPix;
+      return;
+    }
+    if (linkPix) {
+      if (abaWA) abaWA.location = linkPix;
+      else window.open(linkPix, "_blank", "noopener");
+      chaveEnvio = null;
+      const gEnvio = grupoDaReserva();
+      RetornoPagamento.guardar(resultado.corpo.pagamento.ref, { nome: dadosForm.nome, tel: dadosForm.tel, banana: gEnvio.banana, volta: gEnvio.volta, criancas: gEnvio.criancas });
+      mostrarPagamento(resultado.corpo.pagamento);
+      return;
+    }
+    if (resultado.status === 422 && resultado.corpo && resultado.corpo.erros && resultado.corpo.erros.cpf) {
+      mostrarErro("#fCpf", "#errCpf", "CPF inválido. Confira os números.");
+      if ($("#fCpf")) $("#fCpf").focus();
       return;
     }
     if (resultado.status === 422) {
       if (abaWA) abaWA.close();
       torrada("Confira os dados — o servidor recusou algum campo.");
+      return;
+    }
+    // Pagamento pelo site que não abriu (Asaas fora, verificação anti-robô, rede): NÃO mostra código nem
+    // manda para o WhatsApp como se estivesse reservado — a reserva só existe depois de pago.
+    if (forma) {
+      const msg = resultado.status === 0
+        ? "Não conseguimos verificar o envio agora. Confira a internet e toque em Concluir reserva de novo."
+        : (resultado.corpo && resultado.corpo.erro) || "Não deu para abrir o pagamento agora. Tente de novo em instantes ou fale com a equipe pelo WhatsApp.";
+      torrada(msg);
       return;
     }
     // 403 (origem), 413 (tamanho), 415 (tipo), 429 (muitos pedidos) e erros 5xx: o
@@ -1555,6 +2629,52 @@ function ligarReserva() {
     ultimoEnvio = dados;
     evento("envio_whatsapp", { reservaCodigo: dados.codigo });
     mostrarConfirmacao(dados);
+  });
+
+  const aceite = $("#fAceiteTermos");
+  if (aceite) aceite.addEventListener("change", atualizarBotaoEnvio);
+  const abrir = $("#abrirTermos");
+  if (abrir) abrir.addEventListener("click", abrirModalTermos);
+  const fecharTermos = $("#fecharTermos");
+  if (fecharTermos) fecharTermos.addEventListener("click", () => { const dlg = $("#modalTermos"); if (dlg && dlg.open) dlg.close(); });
+  atualizarBotaoEnvio();
+
+  const btnCancelar = $("#btnCancelarReserva");
+  if (btnCancelar) btnCancelar.addEventListener("click", async () => {
+    const codigo = ($("#cCodigo").value || "").trim();
+    const tel = ($("#cTel").value || "").trim();
+    const erro = $("#errCancelar");
+    const okMsg = $("#okCancelar");
+    if (erro) { erro.hidden = true; erro.textContent = ""; }
+    if (okMsg) { okMsg.hidden = true; okMsg.textContent = ""; }
+    if (!/^TA-[A-Za-z0-9-]{4,32}$/.test(codigo)) {
+      if (erro) { erro.hidden = false; erro.textContent = "Informe o código da reserva (TA-…)."; }
+      return;
+    }
+    if (tel.replace(/\D/g, "").length < 10) {
+      if (erro) { erro.hidden = false; erro.textContent = "Informe o WhatsApp com DDD."; }
+      return;
+    }
+    btnCancelar.disabled = true;
+    const tokenAnti = await Turnstile.token();
+    if (!tokenAnti) {
+      btnCancelar.disabled = false;
+      if (erro) { erro.hidden = false; erro.textContent = "Não deu para confirmar que você não é um robô. Tente de novo."; }
+      return;
+    }
+    const r = await chamarAPI("/api/reservas/cancelar", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ codigo, telefone: tel, "cf-turnstile-response": tokenAnti })
+    });
+    btnCancelar.disabled = false;
+    const corpo = r.corpo || {};
+    if (r.status === 200 && corpo.ok) {
+      if (okMsg) { okMsg.hidden = false; okMsg.textContent = corpo.mensagem || "Reserva cancelada."; }
+      return;
+    }
+    const msg = (corpo.erros && (corpo.erros.codigo || corpo.erros.telefone)) || corpo.erro || "Não foi possível cancelar agora.";
+    if (erro) { erro.hidden = false; erro.textContent = msg; }
   });
 
   desenharReserva();
@@ -1762,7 +2882,7 @@ function cenaCamera(tipo) {
    relativa e recorte (a classe .media do site já dá isso) — por isso o HTML
    daqui não traz wrapper próprio, só as imagens e os controles.
    ========================================================================== */
-const FOTOS_RESPONSIVAS = {"/assets/costa-trindade.jpg":{"src":"/assets/costa-trindade-720.webp","srcset":"/assets/costa-trindade-480.webp 480w, /assets/costa-trindade-720.webp 720w","width":720,"height":896},"/assets/og-v2.jpg":{"src":"/assets/og-v2-1200.webp","srcset":"/assets/og-v2-480.webp 480w, /assets/og-v2-800.webp 800w, /assets/og-v2-1200.webp 1200w","width":1200,"height":630},"/assets/piscina-v2.jpg":{"src":"/assets/piscina-v2-1155.webp","srcset":"/assets/piscina-v2-480.webp 480w, /assets/piscina-v2-800.webp 800w, /assets/piscina-v2-1155.webp 1155w","width":1155,"height":768},"/assets/pousada-hymbe-1.jpg":{"src":"/assets/pousada-hymbe-1-720.webp","srcset":"/assets/pousada-hymbe-1-480.webp 480w, /assets/pousada-hymbe-1-720.webp 720w","width":720,"height":912},"/assets/pousada-hymbe-2.jpg":{"src":"/assets/pousada-hymbe-2-720.webp","srcset":"/assets/pousada-hymbe-2-480.webp 480w, /assets/pousada-hymbe-2-720.webp 720w","width":720,"height":864},"/assets/pousada-hymbe-3.jpg":{"src":"/assets/pousada-hymbe-3-720.webp","srcset":"/assets/pousada-hymbe-3-480.webp 480w, /assets/pousada-hymbe-3-720.webp 720w","width":720,"height":928},"/assets/pousada-hymbe-4.jpg":{"src":"/assets/pousada-hymbe-4-720.webp","srcset":"/assets/pousada-hymbe-4-480.webp 480w, /assets/pousada-hymbe-4-720.webp 720w","width":720,"height":896},"/assets/pousada-hymbe-5.jpg":{"src":"/assets/pousada-hymbe-5-720.webp","srcset":"/assets/pousada-hymbe-5-480.webp 480w, /assets/pousada-hymbe-5-720.webp 720w","width":720,"height":896},"/assets/pousada-hymbe-6.jpg":{"src":"/assets/pousada-hymbe-6-720.webp","srcset":"/assets/pousada-hymbe-6-480.webp 480w, /assets/pousada-hymbe-6-720.webp 720w","width":720,"height":896},"/assets/pousada-madeira-1.jpg":{"src":"/assets/pousada-madeira-1-720.webp","srcset":"/assets/pousada-madeira-1-480.webp 480w, /assets/pousada-madeira-1-720.webp 720w","width":720,"height":704},"/assets/pousada-madeira-2.jpg":{"src":"/assets/pousada-madeira-2-720.webp","srcset":"/assets/pousada-madeira-2-480.webp 480w, /assets/pousada-madeira-2-720.webp 720w","width":720,"height":880},"/assets/pousada-madeira-3.jpg":{"src":"/assets/pousada-madeira-3-720.webp","srcset":"/assets/pousada-madeira-3-480.webp 480w, /assets/pousada-madeira-3-720.webp 720w","width":720,"height":529},"/assets/pousada-madeira-4.jpg":{"src":"/assets/pousada-madeira-4-720.webp","srcset":"/assets/pousada-madeira-4-480.webp 480w, /assets/pousada-madeira-4-720.webp 720w","width":720,"height":918},"/assets/praia-v2.jpg":{"src":"/assets/praia-v2-712.webp","srcset":"/assets/praia-v2-480.webp 480w, /assets/praia-v2-712.webp 712w","width":712,"height":473},"/assets/restaurante-hymbe-1.jpg":{"src":"/assets/restaurante-hymbe-1-720.webp","srcset":"/assets/restaurante-hymbe-1-480.webp 480w, /assets/restaurante-hymbe-1-720.webp 720w","width":720,"height":1192},"/assets/restaurante-hymbe-2.jpg":{"src":"/assets/restaurante-hymbe-2-720.webp","srcset":"/assets/restaurante-hymbe-2-480.webp 480w, /assets/restaurante-hymbe-2-720.webp 720w","width":720,"height":440},"/assets/restaurante-hymbe-3.jpg":{"src":"/assets/restaurante-hymbe-3-720.webp","srcset":"/assets/restaurante-hymbe-3-480.webp 480w, /assets/restaurante-hymbe-3-720.webp 720w","width":720,"height":968},"/assets/restaurante-hymbe-4.jpg":{"src":"/assets/restaurante-hymbe-4-720.webp","srcset":"/assets/restaurante-hymbe-4-480.webp 480w, /assets/restaurante-hymbe-4-720.webp 720w","width":720,"height":512},"/assets/restaurante-hymbe-5.jpg":{"src":"/assets/restaurante-hymbe-5-720.webp","srcset":"/assets/restaurante-hymbe-5-480.webp 480w, /assets/restaurante-hymbe-5-720.webp 720w","width":720,"height":472},"/assets/trilha-v2.jpg":{"src":"/assets/trilha-v2-1024.webp","srcset":"/assets/trilha-v2-480.webp 480w, /assets/trilha-v2-800.webp 800w, /assets/trilha-v2-1024.webp 1024w","width":1024,"height":768},"/assets/vista-trindade-1.jpg":{"src":"/assets/vista-trindade-1-720.webp","srcset":"/assets/vista-trindade-1-480.webp 480w, /assets/vista-trindade-1-720.webp 720w","width":720,"height":1301},"/assets/vista-trindade-2.jpg":{"src":"/assets/vista-trindade-2-720.webp","srcset":"/assets/vista-trindade-2-480.webp 480w, /assets/vista-trindade-2-720.webp 720w","width":720,"height":1072},"/assets/vista-trindade-3.jpg":{"src":"/assets/vista-trindade-3-720.webp","srcset":"/assets/vista-trindade-3-480.webp 480w, /assets/vista-trindade-3-720.webp 720w","width":720,"height":1253},"/assets/vista-trindade-4.jpg":{"src":"/assets/vista-trindade-4-720.webp","srcset":"/assets/vista-trindade-4-480.webp 480w, /assets/vista-trindade-4-720.webp 720w","width":720,"height":1256}};
+const FOTOS_RESPONSIVAS = {"/assets/costa-trindade.jpg":{"src":"/assets/costa-trindade-720.webp","srcset":"/assets/costa-trindade-480.webp 480w, /assets/costa-trindade-720.webp 720w","width":720,"height":896},"/assets/og-v2.jpg":{"src":"/assets/og-v2-1200.webp","srcset":"/assets/og-v2-480.webp 480w, /assets/og-v2-800.webp 800w, /assets/og-v2-1200.webp 1200w","width":1200,"height":630},"/assets/piscina-v2.jpg":{"src":"/assets/piscina-v2-1155.webp","srcset":"/assets/piscina-v2-480.webp 480w, /assets/piscina-v2-800.webp 800w, /assets/piscina-v2-1155.webp 1155w","width":1155,"height":768},"/assets/praia-v2.jpg":{"src":"/assets/praia-v2-712.webp","srcset":"/assets/praia-v2-480.webp 480w, /assets/praia-v2-712.webp 712w","width":712,"height":473},"/assets/trilha-v2.jpg":{"src":"/assets/trilha-v2-1024.webp","srcset":"/assets/trilha-v2-480.webp 480w, /assets/trilha-v2-800.webp 800w, /assets/trilha-v2-1024.webp 1024w","width":1024,"height":768},"/assets/vista-trindade-1.jpg":{"src":"/assets/vista-trindade-1-720.webp","srcset":"/assets/vista-trindade-1-480.webp 480w, /assets/vista-trindade-1-720.webp 720w","width":720,"height":1301},"/assets/vista-trindade-2.jpg":{"src":"/assets/vista-trindade-2-720.webp","srcset":"/assets/vista-trindade-2-480.webp 480w, /assets/vista-trindade-2-720.webp 720w","width":720,"height":1072},"/assets/vista-trindade-3.jpg":{"src":"/assets/vista-trindade-3-720.webp","srcset":"/assets/vista-trindade-3-480.webp 480w, /assets/vista-trindade-3-720.webp 720w","width":720,"height":1253},"/assets/vista-trindade-4.jpg":{"src":"/assets/vista-trindade-4-720.webp","srcset":"/assets/vista-trindade-4-480.webp 480w, /assets/vista-trindade-4-720.webp 720w","width":720,"height":1256}};
 function miniGaleriaHTML(fotos) {
   if (!fotos || !fotos.length) return "";
   const imgs = fotos.map((f, i) =>
@@ -1856,65 +2976,151 @@ function mostrarDadosDaEmpresa() {
   alvo.hidden = !partes.length;
 }
 
-/* Pousadas: "Direto com a pousada" só pode aparecer quando o botão de fato
-   fala com a pousada (link com data-wa-numero, o WhatsApp dela). Sem isso, o
-   link cai no WhatsApp da Trindade Adventure e o texto precisa dizer isso. */
-function ajustarCanaisDeContato(raiz) {
-  $$("[data-canal-contato]", raiz || document).forEach(rotulo => {
-    const cartao = rotulo.closest(".parceira");
-    const link = cartao && cartao.querySelector("a[data-wa]");
-    if (!link) return;
-    const direto = !!link.dataset.waNumero && link.dataset.waNumero !== CFG.whatsapp;
-    rotulo.textContent = direto ? "Direto com a pousada" : "Atendimento pela Trindade Adventure";
+/* ------------------------------ trilho de passeios (home) ------------------------------
+   "Escolha o passeio" rola na horizontal sozinho (scroll-snap nativo); os
+   botões aqui só são um atalho de teclado/mouse por cima disso — por isso
+   ficam escondidos sem JS (CSS: .js .trilho-nav) e nunca travam o toque. */
+function ligarTrilhoPasseios() {
+  $$(".trilho-passeios").forEach(caixa => {
+    const trilho = $(".tours-agenda", caixa);
+    const prev = $("[data-trilho-prev]", caixa);
+    const next = $("[data-trilho-next]", caixa);
+    if (!trilho || !prev || !next) return;
+    // Checagem direta do matchMedia, além do data-motion (que já reflete o
+    // mesmo sinal): a rolagem do clique nos botões vira instantânea com
+    // "reduce", não só mais rápida.
+    const reduzido = matchMedia("(prefers-reduced-motion: reduce)");
+    const comportamento = () => (reduzido.matches || document.documentElement.getAttribute("data-motion") === "paused" ? "auto" : "smooth");
+    const passo = () => {
+      const cartao = $(".tour", trilho);
+      return cartao ? cartao.getBoundingClientRect().width + 20 : trilho.clientWidth * 0.9;
+    };
+    const atualizar = () => {
+      const fimDaRolagem = trilho.scrollWidth - trilho.clientWidth;
+      prev.disabled = trilho.scrollLeft <= 1;
+      next.disabled = fimDaRolagem <= 1 || trilho.scrollLeft >= fimDaRolagem - 1;
+    };
+    prev.addEventListener("click", () => trilho.scrollBy({ left: -passo(), behavior: comportamento() }));
+    next.addEventListener("click", () => trilho.scrollBy({ left: passo(), behavior: comportamento() }));
+    trilho.addEventListener("scroll", () => requestAnimationFrame(atualizar), { passive: true });
+    window.addEventListener("resize", atualizar);
+    window.addEventListener("trindade:route", () => setTimeout(atualizar, 60));
+    atualizar();
+  });
+}
+
+/* ------------------------------ galeria dos cartões de passeio ------------------------------
+   Cada .card-passeio/.galeria tem seu próprio trilho de fotos, independente do
+   resto da página: scroll-snap nativo (funciona sem JS), setas 44×44 no
+   desktop (só aparecem no hover/foco; no toque ficam sempre visíveis pela
+   regra `html:not(.js) .galeria-seta` do estilo.css — como há JS, essa regra
+   não entra, e as setas seguem o hover/focus-within do CSS), bolinhas +
+   contador "1 / N" abaixo da foto e teclado ←/→ com o trilho focado. Sem
+   autoplay, sem loop, sem clone. Cartão com 1 foto só não tem setas nem
+   indicador no HTML — nada para ligar aqui. */
+function ligarGaleriasCards() {
+  $$("[data-galeria]").forEach(gal => {
+    if (gal.dataset.galeriaLigada) return;
+    const trilho = $(".galeria-trilho", gal);
+    const slides = trilho ? $$(".galeria-slide", trilho) : [];
+    const ant = $("[data-galeria-ant]", gal);
+    const prox = $("[data-galeria-prox]", gal);
+    if (!trilho || !ant || !prox || slides.length < 2) return;
+    gal.dataset.galeriaLigada = "1";
+
+    const ind = gal.nextElementSibling;
+    const indicador = ind && ind.classList.contains("galeria-indicador") ? ind : null;
+    const pontos = indicador ? $$(".galeria-pontos i", indicador) : [];
+    const atualEl = indicador ? $("[data-galeria-atual]", indicador) : null;
+    const reduzido = () => matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.getAttribute("data-motion") === "paused";
+    let atual = 0;
+
+    const marcar = i => {
+      atual = i;
+      pontos.forEach((p, k) => p.classList.toggle("ativo", k === i));
+      if (atualEl) atualEl.textContent = String(i + 1);
+      ant.disabled = i === 0;
+      prox.disabled = i === slides.length - 1;
+    };
+    const ir = i => trilho.scrollTo({ left: slides[i].offsetLeft, behavior: reduzido() ? "auto" : "smooth" });
+
+    const io = new IntersectionObserver(entradas => entradas.forEach(e => {
+      if (e.isIntersecting) marcar(slides.indexOf(e.target));
+    }), { root: trilho, threshold: 0.6 });
+    slides.forEach(s => io.observe(s));
+
+    ant.addEventListener("click", () => atual > 0 && ir(atual - 1));
+    prox.addEventListener("click", () => atual < slides.length - 1 && ir(atual + 1));
+    trilho.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight") { e.preventDefault(); prox.click(); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); ant.click(); }
+    });
+    marcar(0);
+  });
+}
+
+// Fileira de cartões da home (fase C, 09/11/2026): no desktop os cartões ficam numa fileira com
+// rolagem horizontal e um indicador fino embaixo. O indicador só aparece quando a fileira passa
+// da largura da tela; no celular os cartões ficam empilhados (o swipe é só das fotos).
+function ligarFileiraPasseios() {
+  $$("[data-fileira]").forEach(fileira => {
+    if (fileira.dataset.fileiraLigada) return;
+    const ind = fileira.parentElement && $(".fileira-indicador", fileira.parentElement);
+    const barra = ind && $("span", ind);
+    if (!ind || !barra) return;
+    fileira.dataset.fileiraLigada = "1";
+    const ant = $("[data-fileira-ant]", fileira.parentElement), prox = $("[data-fileira-prox]", fileira.parentElement);
+    const passo = sentido => {
+      const cartao = fileira.firstElementChild;
+      const largura = cartao ? cartao.getBoundingClientRect().width + parseFloat(getComputedStyle(fileira).columnGap || 0) : fileira.clientWidth;
+      fileira.scrollBy({ left: sentido * largura, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+    if (ant) ant.addEventListener("click", () => passo(-1));
+    if (prox) prox.addEventListener("click", () => passo(1));
+    let agendado = 0;
+    const desenhar = () => {
+      agendado = 0;
+      const total = fileira.scrollWidth, visivel = fileira.clientWidth;
+      const rola = total - visivel > 2 && getComputedStyle(fileira).overflowX !== "visible";
+      ind.classList.toggle("ativo", rola);
+      // Setas da fileira (14/11/2026): só quando há o que rolar; cada uma desativa na ponta.
+      if (ant && prox) {
+        const mostra = rola && getComputedStyle(ind).display !== "none";
+        ant.hidden = prox.hidden = !mostra;
+        ant.disabled = fileira.scrollLeft <= 2;
+        prox.disabled = fileira.scrollLeft >= total - visivel - 2;
+      }
+      if (!rola) return;
+      const fr = visivel / total;
+      barra.style.width = (fr * 100).toFixed(2) + "%";
+      barra.style.transform = "translateX(" + ((fileira.scrollLeft / (total - visivel)) * (1 / fr - 1) * 100).toFixed(2) + "%)";
+    };
+    const pedir = () => { if (!agendado) agendado = requestAnimationFrame(desenhar); };
+    fileira.addEventListener("scroll", pedir, { passive: true });
+    addEventListener("resize", pedir, { passive: true });
+    pedir();
   });
 }
 
 function iniciar() {
   // Link antigo (#/passeios?plano=boat) vira o endereço novo antes de tudo.
   migrarEnderecoAntigo();
+  Indicacao.capturar();
+  Pixel.iniciar();
+  Parceiro.capturar().then(mostrarFaixaParceiro); // captura é assíncrona (confirma com o servidor antes de gravar — Bloco 8a)
+  mostrarFaixaParceiro(); // mostra de imediato se já havia uma atribuição válida guardada de uma visita anterior
   ligarMenu();
   ligarLinksWhatsApp();
-  ajustarCanaisDeContato();
   mostrarDadosDaEmpresa();
   pintarFaixasDeHorarios();
   $("#ano").textContent = String(new Date().getFullYear());
 
-  // Fotos reais dos parceiros que já enviaram — o resto (ainda sem foto)
-  // continua com o espaço reservado ilustrado.
-  const fotoHymbe = $("#fotoHymbe");
-  if (fotoHymbe) {
-    fotoHymbe.innerHTML = miniGaleriaHTML([
-      { src: "/assets/pousada-hymbe-3.jpg", alt: "Quarto da Pousada Hymbé com cama de casal e luminária pendente" },
-      { src: "/assets/pousada-hymbe-1.jpg", alt: "Quarto da Pousada Hymbé com cama de casal e beliche, toalhas dobradas" },
-      { src: "/assets/pousada-hymbe-2.jpg", alt: "Quarto da Pousada Hymbé com cortina e abajur de palha" },
-      { src: "/assets/pousada-hymbe-4.jpg", alt: "Quarto da Pousada Hymbé com remos decorativos na parede" },
-      { src: "/assets/pousada-hymbe-5.jpg", alt: "Área comum da Pousada Hymbé com vista para a serra" },
-      { src: "/assets/pousada-hymbe-6.jpg", alt: "Corredor de entrada da Pousada Hymbé, com tapete de boas-vindas" }
-    ]);
-  }
-
-  const fotoMadeira = $("#fotoMadeira");
-  if (fotoMadeira) {
-    fotoMadeira.innerHTML = miniGaleriaHTML([
-      { src: "/assets/pousada-madeira-1.jpg", alt: "Casa de Madeira Trindade — varanda com rede e quintal" },
-      { src: "/assets/pousada-madeira-2.jpg", alt: "Café da manhã servido na varanda da Casa de Madeira, com vista para o jardim" },
-      { src: "/assets/pousada-madeira-4.jpg", alt: "Varanda da Casa de Madeira com rede e vista para o jardim" },
-      { src: "/assets/pousada-madeira-3.jpg", alt: "Casa de Madeira Trindade iluminada à noite" }
-    ]);
-  }
-
-  const fotoRestauranteHymbe = $("#fotoRestauranteHymbe");
-  if (fotoRestauranteHymbe) {
-    fotoRestauranteHymbe.innerHTML = miniGaleriaHTML([
-      { src: "/assets/restaurante-hymbe-2.jpg", alt: "Espreguiçadeiras do restaurante Hymbé na areia da praia" },
-      { src: "/assets/restaurante-hymbe-5.jpg", alt: "Deck do restaurante Hymbé ao entardecer" },
-      { src: "/assets/restaurante-hymbe-4.jpg", alt: "Placa de boas-vindas do restaurante Hymbé" },
-      { src: "/assets/restaurante-hymbe-1.jpg", alt: "Guarda-sóis do restaurante Hymbé na praia" },
-      { src: "/assets/restaurante-hymbe-3.jpg", alt: "Vista aérea da praia em frente ao restaurante Hymbé" }
-    ]);
-  }
-
   ligarMiniGalerias();
+  ligarTrilhoPasseios();
+  ligarGaleriasCards();
+  ligarFileiraPasseios();
+  window.addEventListener("trindade:route", () => setTimeout(() => { ligarGaleriasCards(); ligarFileiraPasseios(); }, 60));
 
   // Se a detecção automática já sabe que veio do Instagram ou do Google,
   // deixa pré-marcado no formulário — a pessoa só confirma, não escolhe do zero.
@@ -1926,6 +3132,10 @@ function iniciar() {
 
   aplicarRota(false);
   montarOsDemais();
+  ligarAcabamentos();
+  Vitrine.ligarAbas();
+  Vitrine.ligarDetalhe();
+  RetornoPagamento.aoVoltar();
 
   // Tempo e mar e a métrica de visita esperam a página terminar de carregar:
   // no 4G, a foto da abertura chega primeiro. A faixa já reserva o espaço.
@@ -1936,3 +3146,32 @@ function iniciar() {
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
 else iniciar();
+
+/* Cartão de passeio (17/11/2026, pedido do cliente): clicar em qualquer parte do cartão abre a página do passeio.
+   Botões e links de dentro (Reservar, WhatsApp, setas da galeria) continuam fazendo o que fazem; texto selecionado
+   não navega. O cartão também tem um link .sr para quem usa teclado ou leitor de tela. */
+document.addEventListener("click", e => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const card = e.target.closest(".card-passeio[data-href]");
+  if (!card || e.target.closest("a, button, input, select, textarea, label, summary")) return;
+  if (window.getSelection && String(window.getSelection()) !== "") return;
+  navegar(card.dataset.href);
+});
+
+/* WhatsApp flutuante na home (17/11/2026, pedido do cliente): escondido no começo da página, para o visitante
+   conhecer o site antes; aparece quando os cartões dos passeios chegam à tela. O CSS só esconde na rota "inicio". */
+(function () {
+  const raiz = document.documentElement;
+  const atualizar = () => {
+    const cartoes = document.getElementById("mais-procurados");
+    const r = cartoes ? cartoes.getBoundingClientRect() : null;
+    raiz.classList.toggle("wa-liberado", !r || r.height === 0 || r.top < window.innerHeight * 0.6);
+  };
+  // Direto no evento (uma medida só, barata): com requestAnimationFrame a conta parava em aba de fundo.
+  const agendar = atualizar;
+  window.addEventListener("scroll", agendar, { passive: true });
+  window.addEventListener("resize", agendar);
+  window.addEventListener("popstate", agendar);
+  document.addEventListener("click", () => setTimeout(agendar, 60));
+  atualizar();
+})();

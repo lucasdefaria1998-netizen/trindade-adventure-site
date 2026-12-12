@@ -18,7 +18,7 @@ para o Cloudflare. `testes/` e este LEIA-ME ficam fora do deploy.
 | `estilo.css` | Cores, tipografia e layout. |
 | `boot.js` | Roda antes do primeiro desenho: marca JavaScript, tema e preferência de movimento, e ativa a fonte. Sem `defer`, no `<head>`. |
 | `app.js` | Comportamento do site público: navegação, tempo e mar ao vivo, montador de reserva, mapa, envio para a API. |
-| `motion.js`, `pescaria-galeria.js` | Acabamento: rolagem suave e revelação ao rolar; galeria da pescaria. O site funciona sem eles. |
+| `motion.js` | Acabamento: rolagem suave e revelação ao rolar. O site funciona sem ele. |
 | `_worker.js` | O backend. Um arquivo só, porque o deploy por arraste-e-solta do Cloudflare não compila a pasta `/functions` — só aceita `_worker.js`. Responde `/api/*` (reservas, disponibilidade, painel), entrega cada página com título e metadados próprios e responde 404 de verdade para endereço ou arquivo que não existe. |
 | `admin.html` | O painel da operação (agenda, reservas, origem dos clientes, ajustes). Só abre para quem faz login — ver seção "Painel da operação" abaixo. |
 | `assets/` | Fotos. `og-v2.jpg` é a imagem que aparece quando alguém cola o link no WhatsApp. |
@@ -60,8 +60,9 @@ Dentro do painel:
   cada um, para conferir na sua lista de seguidores antes de mandar as fotos
   prometidas.
 - **Ajustes** — vagas por horário, horário de saída, WhatsApp, Instagram,
-  cupom das pousadas e o texto do benefício de seguir. Muda na hora, sem
-  precisar publicar o site de novo.
+  cupom (hoje sem uso visível: a página de Pousadas que o mostrava foi
+  removida em 05/11/2026) e o texto do benefício de seguir. Muda na hora,
+  sem precisar publicar o site de novo.
 
 ## Como o site sabe de onde veio o cliente
 
@@ -121,26 +122,32 @@ padrão — a operação pediu o horário mesmo assim, então esse plano tem tam
 horário-limite (só vale pra ele; os outros planos continuam seguindo a
 regra normal). Mude os dois arquivos juntos, como em qualquer horário fixo.
 
-**Voo de Parapente no `/reservar`** — não é um "plano" de verdade no
-`_worker.js` (não tem agenda nem vaga: `app.js` PLANOS tem uma entrada
-`parapente` só para aparecer como opção no passo 1, com `soWhatsApp: true` e
-`horarioCombinado: true`). Ao escolher parapente, o passo "Horário" vira um
-aviso ("combinado pelo WhatsApp") em vez da grade, aparece um campo
-obrigatório de peso, e o envio pula o Turnstile e o `POST /api/reservas`:
-vai direto para o WhatsApp. O JSON-LD de `/voo-de-parapente` (TouristTrip +
-Offer, 350 BRL) vem de uma tabela à parte no `_worker.js`,
-`OFERTAS_SO_WHATSAPP` — não de `PLANOS`.
+**City tour Paraty no `/reservar`** (desde 05/11/2026; antes era o Voo de
+Parapente, removido do site) — não é um "plano" de verdade no `_worker.js`
+(não tem agenda: `app.js` PLANOS tem uma entrada `city-tour-paraty` só para
+aparecer como opção no passo 1, com `soWhatsApp: true` e `horarioCombinado:
+true`). Ao escolher o City tour, o passo "Horário" vira um aviso ("combinado
+pelo WhatsApp") em vez da grade, e o envio pula o Turnstile e o `POST
+/api/reservas`: vai direto para o WhatsApp. O JSON-LD de `/city-tour-paraty`
+(TouristTrip + Offer, 200 BRL) vem de uma tabela à parte no `_worker.js`,
+`OFERTAS_SO_WHATSAPP` — não de `PLANOS`. Sem `sinalFixo` definido (ainda não
+há decisão de sinal/cancelamento para esse passeio), o resumo e a mensagem do
+WhatsApp mostram "combinado pelo WhatsApp" em vez de um valor de sinal.
 
 **Texto de uma página no Google/WhatsApp** — tabela `site-config` no
 `<head>` do `index.html`: `titulo`, `descricao`, `imagem` (JPG). Algumas
-descrições citam preço (Essencial, Adventure, Boat, Pescaria): ao mudar um
+descrições citam preço (Essencial, Adventure, Boat): ao mudar um
 preço, mude também ali. Página nova = entrada nova na tabela + seção com
 `data-secao` no HTML + linha no `sitemap.xml`.
 
 **CNPJ, razão social, Cadastur** — `negocio` na mesma tabela `site-config`.
 Campo vazio não aparece no rodapé. O CNPJ também está no JSON-LD (`taxID`).
 
-**Cupom das pousadas** — `CFG.cupom` em `app.js` e o texto em `index.html`.
+**Cupom** — `CFG.cupom` em `app.js`. Sem uso visível no site desde 05/11/2026
+(a página de Pousadas, que voltou em 17/11, agora fala do voucher, não do cupom).
+
+**Restaurante do almoço e pousadas do voucher** — `parceiros` na tabela
+`site-config` (ver "Parceiros no site" abaixo).
 
 Depois de qualquer alteração, publique de novo (seção abaixo).
 
@@ -148,7 +155,7 @@ Depois de qualquer alteração, publique de novo (seção abaixo).
 
 Até 05/10/2026 o site navegava por `#/` (`/#/passeios?plano=adventure`).
 Agora cada página tem endereço próprio: `/passeios`, `/passeios/adventure`,
-`/passeios/juatinga`, `/reservar`, `/pousadas`, `/pescaria`, `/historia`,
+`/passeios/juatinga`, `/reservar`, `/city-tour-paraty`, `/pousadas`, `/historia`,
 `/contato`, `/cameras`, `/termos-do-passeio`, `/politica-de-privacidade`.
 Links antigos com `#/` continuam funcionando — o `app.js` converte na hora,
 mantendo `?fonte=` do rastreamento.
@@ -161,7 +168,7 @@ mantendo `?fonte=` do rastreamento.
 
 ### Regra: mudou o arquivo, mude o `?v=`
 
-`boot.js`, `app.js`, `motion.js`, `pescaria-galeria.js` e `estilo.css` são
+`boot.js`, `app.js`, `motion.js` e `estilo.css` são
 chamados no `index.html` com `?v=…`. Quando o pedido traz `?v=` (formato
 `A-Z a-z 0-9 . _ -`, até 40 caracteres), o `_worker.js` responde
 `Cache-Control: public, max-age=31536000, immutable`: o navegador guarda por um
@@ -230,9 +237,29 @@ localhost — grava no D1 local e confere a contagem de linhas:
     node testes/testar-api.mjs
     node testes/check-versao.mjs
 
+Pagamento online (Asaas, só Pix) — sem wrangler e sem rede, com Node 22.5+ (usa `node:sqlite`):
+
+    node testes/testar-pagamento.mjs            # regra 30/100, crianças até 12 anos, webhook CHECKOUT e PAYMENT_*, saldo no dia, estorno até 12 h (Asaas simulado)
+    node testes/testar-pagamento-desligado.mjs  # desligado = mesmas respostas do d1ad1fc e nenhuma SQL da migração 0003
+
+Para publicar e para ligar o pagamento: variáveis, migração 0003, webhook e agendador estão nos comentários do
+`_worker.js` (seção do pagamento) e no roteiro `scripts/roteiro-sandbox.sh` (só imprime).
+
 (`testar-api` tem ~250 verificações: portão dos POST, limite por IP, Turnstile, idempotência, painel com JWT de teste,
 `/api/csp-report`, redirecionamento de domínio.) Se rodar `testar-api` duas vezes em menos de 1 minuto, o worker
 ainda guarda os certificados de teste da rodada anterior (por até 60 s) e as chamadas do painel falham: espere.
+
+## Selos e aceite dos termos
+
+Os ícones no sprite do `index.html` são Guia local, Orientações de segurança, Pagamento protegido e Reserva digital confirmada. O de snorkel saiu do sprite e do mapa `SELOS`: nenhum passeio o usava. Ele volta quando o dono disser em qual passeio o equipamento é incluso. O mapa `SELOS_POR_PLANO` em `site/app.js` diz qual selo cada passeio mostra. Pagamento protegido só aparece com `PAGAMENTO_ONLINE=1`. Reserva digital confirmada aparece sempre. Os selos estão nos cartões, nas páginas de passeio e no resumo de `/reservar`.
+
+Quem reserva pelo site precisa aceitar os Termos do Passeio (checkbox nunca vem marcado). O botão de enviar fica desabilitado até lá. O servidor recusa com 422, sem chamar o Asaas, se `aceiteTermos` não for `true` ou se `termoVersao` não for a versão atual (`v0-provisorio`, o texto que já está em `/termos-do-passeio`). O contato por WhatsApp é um checkbox separado e opcional.
+
+O registro fica na tabela `aceite_termos` (migração `migracoes/0005_aceite_termos.sql`; o worker também cria sozinho). Colunas: reserva, versão, hash SHA-256 do texto, hora UTC, IP completo e user-agent. Há `UNIQUE (reserva_id, termo_versao)`. Triggers bloqueiam `UPDATE` e `DELETE`. A reserva e o aceite entram no mesmo batch do D1: se o aceite falha, a reserva não fica gravada. Um reenvio com a mesma Idempotency-Key só devolve a reserva se existir aceite da versão atual com o hash atual; senão a resposta é 409 `aceite_ausente`. O painel (`/admin`, aba Aceites, atrás do Access) lista versão, hash, hora e código — sem IP e sem user-agent. Retenção: 5 anos. O expurgo não roda sozinho; o passo a passo (derrubar os triggers, apagar o que for mais velho que o corte UTC, recriar os triggers) está no comentário da 0005. Não aplique essa migração no banco remoto a partir daqui.
+
+O teste de navegador está em `testes/aceite-selos.spec.js` (Playwright, 360px e 1280px), com o site em `http://127.0.0.1:8788`:
+
+    npx --yes playwright test testes/aceite-selos.spec.js
 
 O teste ponta a ponta da reserva no navegador está em
 `testes/e2e-reserva.browser.js` (cole no console de http://127.0.0.1:8788/reservar;
@@ -267,12 +294,11 @@ site. Só mexa neles de novo se for trocar de banco ou de política de acesso.
 
 ## Pendências antes de divulgar o link
 
-1. **Uma pousada ainda é fictícia.** "Vila Caiçara Trindade" existe só para
-   mostrar o formato do cartão e está marcada com o selo *Exemplo*. Substitua
-   por uma parceira real ou apague o bloco `<article>` em `index.html`
-   (`data-cena="pousada_c"`). A outra pousada de exemplo que existia,
-   "Recanto da Praia Brava", já foi substituída por uma parceira real (Casa
-   de Madeira Trindade — ver seção de parceiros abaixo).
+1. **Pescaria voltou sem fotos e Pousadas voltou (17/11/2026).** `/pescaria` é só texto, R$ 500 e WhatsApp;
+   `/passeios/fishing` segue em 301 para `/passeios`. Fotos da pesca e `pescaria-galeria.js` continuam apagados.
+   O restaurante (e as fotos `pousada-hymbe-*`) saíram do site. Casa de Madeira Trindade está ativa em `/pousadas`
+   — confirme por escrito que o voucher vale lá. **Depois do deploy, purgar o cache do Cloudflare.** Detalhes na
+   seção "Pousadas (até 10), pescaria sem fotos e parceiros por QR".
 2. **As câmeras não existem.** A seção está marcada como demonstração. Quando
    houver câmera de verdade, ela precisa de uma URL de transmissão HLS e o
    quadro passa a exibir vídeo real. Enquanto isso, considere esconder a aba.
@@ -307,27 +333,30 @@ site. Só mexa neles de novo se for trocar de banco ou de política de acesso.
    comentário `TODO(cadastur)` acima da tabela `site-config` lembrando disso. Razão social e CNPJ
    continuam normais: 64.565.826 IGOR SANTIAGO FRAGA · CNPJ 64.565.826/0001-80.
 
-## Parceiros reais no site
+## Parceiros no site
 
-- **Restaurante Hymbé, na praia** (`@hymberestaurantepraia`) — onde o voucher
-  de almoço dos roteiros Adventure e Boat é usado. Tem um bloco próprio na
-  página de Passeios, logo depois dos três roteiros, com galeria de fotos.
-- **Pousada Hymbé Trindade** — já existia no site; a foto placeholder foi
-  trocada por uma galeria de fotos reais da pousada.
-- **Casa de Madeira Trindade** (`@demadeiratrindade`, WhatsApp
-  `5524987873576`) — pousada parceira nova, na página de Pousadas.
+Tudo em `parceiros`, na tabela `site-config` do `index.html`; o `_worker.js` aplica no HTML
+antes de entregar a página (funciona sem JavaScript).
 
-O botão "Falar" de cada pousada manda a mensagem pelo WhatsApp *da própria
-pousada*, não pelo da operação — isso é o atributo `data-wa-numero` no
+- **Restaurante do almoço:** removido do site em 17/11/2026 (nome, bloco e configuração).
+- **Pousadas** (`/pousadas`) — cada pousada é um `<article data-pousada="slug">`. Só aparece
+  quem está em `parceiros.pousadasAtivas`; as outras saem do HTML no servidor. Lista vazia =
+  aviso "estamos fechando as primeiras pousadas". **Casa de Madeira Trindade**
+  (`casa-de-madeira`, `@demadeiratrindade`, WhatsApp `5524987873576`) já está no HTML,
+  ativa desde 17/11/2026 (confirmar por escrito que o voucher vale lá).
+- `parceiros.pousadasAtivas` (vitrine do site) e a tabela `parceiros` do D1 (códigos TRI do
+  painel de parceiros) são **listas independentes**: o site não lê o D1. Ao ativar ou tirar
+  uma pousada, confira as duas.
+
+O botão "Falar" de um parceiro com WhatsApp próprio manda a mensagem para
+esse número, não para o da operação — isso é o atributo `data-wa-numero` no
 `<a>`, que sobrescreve o número padrão (`CFG.whatsapp`) só para aquele link.
-Se adicionar uma pousada nova com WhatsApp próprio, use o mesmo padrão;
+Se adicionar um parceiro novo com WhatsApp próprio, use o mesmo padrão;
 sem `data-wa-numero`, o link cai no WhatsApp da Trindade Adventure.
 
-As galerias de foto (Hymbé, Casa de Madeira, Restaurante Hymbé) usam o
-componente `miniGaleriaHTML`/`ligarMiniGalerias()` em `app.js` — um carrossel
-simples sem biblioteca externa, com setas e paginação por toque. Para trocar
-as fotos de uma galeria, edite o array de `{src, alt}` passado pra
-`miniGaleriaHTML` dentro de `iniciar()`.
+Para galeria de fotos de um parceiro há o componente `miniGaleriaHTML`/`ligarMiniGalerias()`
+em `app.js` — um carrossel simples sem biblioteca externa, com setas e contador. Hoje nenhum
+bloco usa (o restaurante fictício não tem foto).
 
 ## Decisões de projeto que valem conhecer
 
@@ -380,8 +409,7 @@ E-mails publicados: `contato@trindadeadventury.com.br` (rodapé, `/contato`, JSO
 
 Cada rota também sai com JSON-LD próprio, montado pelo `_worker.js`: `BreadcrumbList` nas
 rotas internas e `TouristTrip` + `Offer` (preço da tabela `PLANOS`, BRL, `InStock`) em
-Essencial, Adventure e Boat. Passeios sob consulta e a pescaria não têm `Offer` (a pescaria
-ainda não tem a unidade do preço decidida). `og:image:width/height` vêm de
+Essencial, Adventure e Boat. Passeios sob consulta não têm `Offer`. `og:image:width/height` vêm de
 `site-config.imagensDim` — ao trocar a imagem de uma página, atualize a medida ali.
 
 ## Painel: checagem dupla (Access + JWT)
@@ -445,8 +473,139 @@ citarem o mesmo pedido no WhatsApp.
    (`max-age=31536000; includeSubDomains`, sem `preload`) antes de qualquer `preload`.
 7. **Observar a CSP:** deixar a Report-Only rodando ~7 dias em produção (logs `[csp]`) antes de trocar para
    "valendo" (Etapa 25 do plano — ainda não feita).
-8. **Decisões de texto ainda abertas** (nada foi escrito sobre elas): unidade do preço, duração, capacidade e
-   incluso da pescaria; número de paradas do Adventure; água inclusa x levar; desconto das pousadas na home;
-   "Hymbé Vila" x "Hymbé, na praia"; destino da página `/cameras`; dados dos passeios sob consulta; como se paga o
-   restante (70%) e o que acontece com o sinal no cancelamento; CEP para o JSON-LD; fotos em paisagem
-   (1200×630) para a pré-visualização de `/passeios/boat` e `/pousadas`.
+8. **Decisões de texto ainda abertas** (nada foi escrito sobre elas): número de paradas do Adventure; água inclusa x levar;
+   nome real do restaurante do almoço; quais pousadas aceitam o voucher; destino da página `/cameras`; dados dos passeios sob consulta; CEP para o JSON-LD; fotos em paisagem
+   (1200×630) para a pré-visualização de `/passeios/boat`.
+9. **City tour Paraty (05/11/2026): sem duração, horários, ponto de encontro, idiomas, capacidade, inclusões,
+   ingressos nem política de sinal/cancelamento definidos ainda.** Hoje é um plano `soWhatsApp`/`horarioCombinado`
+   (como o parapente era): preço fixo (R$ 200/pessoa, unidade a confirmar), sem agenda, reserva só por WhatsApp,
+   sem pagamento online. Preencher esses dados em `app.js` (PLANOS) e em `index.html` (seção `#city-tour-paraty`
+   e card em `/passeios`) quando o Lucas decidir.
+
+## Pousadas (até 10), pescaria sem fotos e parceiros por QR (17/11/2026)
+
+**Restaurante fora.** O bloco do restaurante e o nome "Restaurante Exemplo" saíram do site e do `site-config`
+(o voucher agora diz "almoço, na praia, ou nas pousadas parceiras"). As fotos `pousada-hymbe-*` foram apagadas.
+
+**/pousadas com até 10 pousadas.** Cada pousada é um `<article data-pousada="slug">` no `index.html`. Para adicionar:
+copie o cartão da Casa de Madeira Trindade (já ativa, `parceiros.pousadasAtivas: ["casa-de-madeira"]`), troque o slug,
+os textos, as fotos e os contatos, e acrescente o slug em `pousadasAtivas`. Não precisa preencher todas. O servidor
+mostra no máximo 10 (`MAX_POUSADAS` no `_worker.js`) e tira do HTML quem não está na lista.
+
+**/pescaria voltou, sem fotos de pessoas** (as antigas mostravam gente que não autorizou): texto, R$ 500, reserva pelo WhatsApp como antes e os 6 cartões "Peixes da costa" com fotos de peixes de domínio público (FDA, NOAA, Russ Pangratz, H. L. Todd; créditos em `/creditos-das-fotos#peixes`). Cartão do **peixe-espada ainda sem foto** (o Wikimedia limitou os downloads); para pôr: salvar `peixe-espada.jpg` em `assets/` (720 px) e acrescentar o `<img class="peixe-foto">` no cartão. Está no menu, no rodapé e no sitemap.
+`/passeios/fishing` continua redirecionando para `/passeios`. A galeria e as fotos da pesca continuam apagadas.
+
+**Parceiros por QR.**
+1. No painel → aba **Parceiros** há o *QR do convite* (`/parceiro`). Imprima e entregue à empresa que vai fechar parceria.
+2. A empresa lê o QR, preenche nome, tipo, responsável, WhatsApp, Instagram e **2 fotos** (reduzidas no celular). Página
+   avulsa `parceiro.html` (+ `parceiro.js`, `parceiro.css`), noindex, fora do sitemap. Limite: 3 cadastros por IP a cada 10 min.
+3. O cadastro cai no painel como **pendente**, já com o **QR de indicação** dela (`/p/<código>`, código aleatório de 8
+   caracteres) e botão **Imprimir QR** (cartões e adesivos). Aprovar, recusar ou voltar a pendente pelo painel. As fotos
+   só aparecem no painel; nada fica público.
+4. Quando alguém lê o QR de indicação, o servidor conta o escaneamento e manda para `/?fonte=parceiro-<código>`. O
+   rastreio de origem que já existia grava na reserva (`link:parceiro-<código>`) e aparece na aba **Origem**. QR de parceiro
+   recusado ou código desconhecido vai para a home sem fonte.
+5. Opcional: variável `CONVITE_PARCEIRO` no Cloudflare. Com ela, o cadastro só vale vindo do QR do convite com
+   `?c=<valor>` (digite o mesmo valor no painel para gerar o QR certo). Sem ela, o cadastro fica aberto.
+
+Tabela `parceiros_indicadores`: o worker cria sozinho; o SQL está em `migracoes/0006_parceiros_indicadores.sql`.
+Esta rede é só cadastro + QR + contagem: comissão e check-in de guia (branch `feat/parceiros-indicadores`) não vieram.
+
+**Testes (rodados em 17/11/2026, Node 26):** `testar-api` 250/250, `testar-parceiros` 22/22 (novo: cadastro, painel, fotos,
+QR), `testar-pagamento` 127/127, `testar-pagamento-desligado` 126/126, `check-versao` OK. O `testar-http` fecha com 40 falhas
+que **já existiam** na versão do agente de 17/11 (E12, E14, FOTOS, E23, E26 de fotos/ordem da home); nenhuma é nova.
+No Node recente o `wrangler pages dev` não lê o `testes/wrangler.toml`: suba assim (a partir de `testes/`):
+`npx wrangler pages dev ../site --port 8788 --d1 DB=00000000-0000-0000-0000-000000000000 --binding ORIGENS_PERMITIDAS=... TURNSTILE_SECRET=... ACCESS_AUD=... ACCESS_CERTS_URL=http://127.0.0.1:8791/certs`
+(valores iguais aos do `wrangler.toml`).
+
+## Home e Trindade Adventure (17/11/2026)
+
+- **Home:** perguntas frequentes foram para o fim da página (antes dos links); o City tour Paraty subiu para logo depois
+  dos cartões de passeios.
+- **Trindade Adventure agora tem ≈ 3 horas** (antes ≈ 6 h): `_worker.js` e `app.js` (`duracaoMin: 180`), textos, JSON-LD e
+  Termos. Com isso as saídas vão até 15:00, como no Essencial. O `testar-pagamento-desligado` alinha essa duração na
+  versão de referência (d1ad1fc) para continuar comparando só o pagamento.
+- **Destaques com ícones** no roteiro (mergulho, cachoeira, restaurante, voucher) — ícones novos `i-cachoeira` e
+  `i-voucher` no sprite do `index.html`.
+- **Fotos do Drive ("Fotos novas", do Igor):** Praia do Meio e duas da Praia do Cachadaço (`assets/adv-*.jpg`) na galeria
+  e nas paradas do roteiro, cada parada com texto. Ficaram de fora fotos com marca d'água de terceiros (Praia dos Ranchos,
+  uma do Cachadaço) e a "Piscina natural" com texto escrito por cima. A Cachoeira da Pedra que Engole ainda não tem foto.
+- O CSS crítico (`scripts/css-critico.mjs`, precisa de puppeteer) **não** foi regenerado: os destaques e as fotos novas
+  usam o `estilo.min.css`, que chega logo depois da primeira pintura.
+
+## Cartões clicáveis, WhatsApp flutuante e tela de carregamento (17/11/2026)
+
+- **Cartão de passeio inteiro clicável:** cada `<article class="card-passeio">` tem `data-href` (a página do passeio) e um
+  link `.sr` para teclado/leitor de tela. O clique em qualquer parte abre o passeio; Reservar, WhatsApp e as setas da
+  galeria continuam com a própria ação (código no fim do `app.js`).
+- **WhatsApp flutuante (celular):** na home fica escondido até os cartões dos passeios chegarem à tela
+  (classe `wa-liberado` no `<html>`); nas outras páginas, igual a antes. Os botões de WhatsApp dos cartões ficam.
+- **Tela de carregamento:** só as duas ondas da logo, se mexendo em sentidos opostos, sobre o verde da marca. Aparece na
+  primeira página de cada visita (`sessionStorage` "trindade.carregou", ligado no `boot-inline`), sai no `load` da página
+  (`boot.js`) e, se algo travar, some sozinha em 3 s (CSS). Com "movimento pausado" as ondas ficam paradas. O CSS dela
+  está no CSS crítico (index e `CSS_CRITICO_ROTA`); hashes da CSP regenerados com `node scripts/hashes-csp.mjs`.
+
+## Voucher no parceiro e painel do parceiro (18/11/2026)
+
+- **Fim do cadastro (`/parceiro`):** o parceiro já recebe na tela os 2 QR codes (voucher e indicação) e o **link secreto do
+  painel** (`/painel-parceiro#t=<token>`), com botões de copiar e de mandar para o próprio WhatsApp. O token aparece só
+  nessa hora; no banco fica o hash SHA-256 (coluna `token_hash`). Perdeu o link? Seu painel → Parceiros → **Novo link do
+  painel** (o antigo para de funcionar).
+- **QR do voucher (`/v/<código>`), no balcão:** o turista vê nome, tipo, descrição, Instagram e as 2 fotos do parceiro,
+  digita o código da reserva e confirma. Sai um número `V-XXXXXX` para mostrar no caixa. Regras: parceiro **aprovado**,
+  reserva **confirmada**, de **Adventure ou Boat**, **no dia do passeio**; **um voucher por reserva** (valor = voucher da
+  reserva, R$ 60 × pagantes). Repetir no mesmo parceiro devolve o mesmo número; em outro parceiro é recusado.
+- **Painel do parceiro:** totais (vouchers, pessoas, valor, leituras do QR de indicação), os 2 QR codes para imprimir e a
+  lista de vouchers.
+- **Seu painel → Parceiros:** QR de indicação e de voucher de cada parceiro, número e valor de vouchers, botão de novo link
+  e a tabela de todos os vouchers.
+- Tabela nova `vouchers_parceiro` (o worker cria sozinho). Testes: `node testes/testar-parceiros.mjs` (43 verificações).
+
+## Fotos de drone (Drive, 19/11/2026)
+
+`assets/drone-*.jpg` (480/960/1280): Praia do Meio (DJI_0912, 0914), Praia dos Ranchos (0956, 0967) e Igreja de Santa Rita com o cais de Paraty (0884), da pasta do Drive de fotos de drone (dono: Patrick). Entraram no lugar das fotos provisórias dos cartões do Essencial e do Adventure e do roteiro do Essencial, na parada do almoço do Adventure e na galeria do City tour. **Confirmar a autorização e o crédito do fotógrafo** (a página de créditos ainda não cita essas fotos).
+
+## Vídeo de abertura (19/11/2026)
+
+Trecho 0:40–0:54 do vídeo "Portal" (Drive do Patrick), sem áudio: `assets/abertura-1280.mp4` (computador, ~3 MB) e `assets/abertura-retrato-540.mp4` (celular, recorte vertical, ~1,8 MB). Toca uma vez só na home; no fim para no último quadro e o título "O melhor da Trindade começa aqui" aparece (lógica no `boot.js`, classes `abertura-tocando` / `abertura-fim`). Não toca com movimento reduzido, economia de dados ou autoplay bloqueado: aí fica a foto do último quadro (`abertura-fim-1280.webp`) com o título. Se a tela de carregamento estiver aparecendo, o vídeo começa quando ela sai. Confirmar autorização/crédito do autor do vídeo.
+
+## Qualidade das fotos (20/11/2026)
+
+- Fotos de drone refeitas a partir dos originais de 4000 px em JPEG qualidade 82, com versões 480/960/1280/1920.
+- Fim da abertura: o vídeo some devagar e fica uma foto nítida do mesmo quadro, tirada do vídeo original em 4K (`abertura-fim-1920.webp` e `otim/abertura-fim-retrato-864.webp`), no mesmo espaço e centro do vídeo.
+- Fotos das paradas do roteiro do Adventure com `srcset` (antes só 480 px).
+- Cartão do Adventure: 1ª foto agora é a de drone da Praia do Meio (DJI_0913).
+- **Fotos que só melhoram com original maior do cliente** (hoje com menos de 1000 px): cachoeira do Saco Bravo, igreja de Paraty-Mirim, praias da Juatinga (Antigos, Brava, piscina da Galheta), Praia e piscina das Galhetas, Ponta Negra, Casa de Madeira, cardume, Pão de Açúcar do Mamanguá, piscina natural (Drive) e as "provisória" do Lucas.
+
+## Termo do parceiro e login do painel (24/11/2026)
+
+- **Termo de Compromisso do Parceiro** (`TERMO_PARCEIRO` no `_worker.js`, versão `parceiro-v1`, **provisório — revisar com advogado**): aparece no cadastro (`/parceiro`) com caixa de aceite obrigatória; o cadastro também exige a **chave Pix do repasse**. Regra do repasse no termo: **todo dia, a partir das 19h, por Pix**, referente aos vouchers do dia. No banco: `pix_chave`, `termo_versao`, `termo_hash` (SHA-256 do texto), `termo_aceito_em`, `termo_ip`. Painel do parceiro e painel da equipe mostram Pix e aceite.
+- **Login do painel com usuário e senha**: `/admin` sem sessão vai para `/admin/entrar`. Usuário `igortrindade` (ou `ADMIN_USUARIO`). A senha **não fica no código**: o segredo `ADMIN_SENHA_HASH` guarda só o hash PBKDF2; `SESSAO_SEGREDO` assina o cookie `ta_painel` (12 h). Para definir/trocar a senha: `node scripts/definir-senha-painel.mjs` (pede a senha no Terminal e grava os dois segredos no Cloudflare) e publicar de novo. 6 tentativas por IP a cada 15 min. O JWT do Cloudflare Access continua aceito; para entrar só com usuário e senha, desligar o aplicativo do Access que cobre `/admin` no Zero Trust.
+- Testes novos: `testes/testar-login.mjs` (12) e termo/Pix em `testes/testar-parceiros.mjs` (49). Para rodar local, subir o `wrangler pages dev` com `ADMIN_SENHA_HASH` (hash de teste de `node scripts/definir-senha-painel.mjs --so-hash`) e `SESSAO_SEGREDO`.
+
+## Nova abertura: vídeo "TRINDADE 3" (24/11/2026)
+
+Trecho 0:20–0:45 (25 s, sem áudio) do vídeo vertical 4K "TRINDADE 3": `assets/abertura-t3-retrato-540.mp4` (celular, vídeo inteiro em pé, ~2,2 MB) e `assets/abertura-t3-1280.mp4` (computador, recorte deitado 16:9 do original, faixa a partir de 1504 px de altura, ~3,5 MB). Mesma lógica de antes (baixa por trás da tela de carregamento, só toca quando dá para ir até o fim, desiste em internet lenta). No fim fica a foto nítida do último quadro, tirada do 4K: `abertura-t3-fim-1920.webp` e `otim/abertura-t3-fim-retrato-864.webp`. Travas de segurança aumentadas: CSS 34 s, `boot.js` 40 s. Os arquivos da abertura antiga continuam em `assets/` (não usados). Confirmar crédito do autor do vídeo.
+
+## Banana boat, preço por grupo e vendedor (24/11/2026)
+
+- **Banana boat** (adicional, R$ 50 por pessoa) no Trindade Essencial e no Trindade Adventure: campo "Banana boat" na reserva (0 até o total do grupo, crianças inclusive). Soma no total do pedido (e no Pix, com pagamento online). Servidor: `BANANA_BOAT_PRECO` e `bananaBoat: true` em `PLANOS` (`_worker.js`); coluna `reservas.banana_boat` criada sozinha; aparece na mensagem do WhatsApp e na lista de reservas do painel. O Boat não tem banana (422).
+- **Passeios sob consulta** (Mamanguá, Saco Bravo, Costa da Juatinga): valor por pessoa conforme o grupo — 2 pessoas R$ 750 · 3 R$ 700 · 4 R$ 650 · 5 R$ 600 · 6 R$ 550 · 7 R$ 500 · 8 ou mais R$ 460. Inclui snorkel, translado e guia turístico; **não inclui voucher**. Continua sendo reservado pelo WhatsApp. JSON-LD com `AggregateOffer` (460–750).
+- **Vendedor** no `/parceiro` (aba própria, ou `/parceiro#vendedor`): pessoa física que vende os passeios. Nome, WhatsApp, Instagram, onde vende, Pix e **uma foto**; mesmo termo. Ganha só o QR de indicação e o painel (sem QR de voucher; `/api/vouchers` recusa código de vendedor). **Regra de comissão do vendedor ainda não definida** — o painel diz "conforme combinado com a equipe".
+
+## Comissão do vendedor e catálogo do WhatsApp (24/11/2026)
+
+- **Comissão do vendedor:** R$ 10 por pessoa (`COMISSAO_VENDEDOR_POR_PESSOA`). O QR `/p/<código>` leva a `/?fonte=parceiro-<código>`; o `app.js` guarda o código por 30 dias (`trindade.indicacao`, o último QR lido vale) e manda `indicacao` no pedido. O servidor grava `reservas.indicado_por` e `reservas.comissao_valor` (só para vendedor aprovado). A comissão conta quando a reserva fica confirmada (ou não compareceu). O painel do vendedor mostra as vendas e quanto tem a receber; o painel da equipe mostra o total a pagar e tem o botão "Marcar comissão como paga" (tabela `comissoes_pagas`). Com o Asaas ligado, a reserva se confirma sozinha quando o Pix entra.
+- **Catálogo do WhatsApp:** textos dos passeios alinhados ao catálogo, com os conflitos marcados como `<!-- PENDENTE_LUCAS -->`. Relatório e prints em `entrega-24-11/`.
+- **Fotos de vídeo** (`assets/video-*.jpg`, 480/960/1280/1920): quadros dos vídeos de drone "TRINDADE 1, 2, 5 e 7" (Drive do Patrick). O nome dos lugares não foi confirmado.
+
+## Pagamento 100%, voucher e respostas do catálogo (24/11/2026)
+
+- **Pagamento pelo site: sempre 100%** (`PAGAMENTO.somenteIntegral` no `_worker.js`); não existe mais sinal de 30% nem saldo no dia. O código do sinal e do saldo continua no worker (os testes religam o modo antigo para cobri-lo). Textos do site, mensagem do WhatsApp e Termos falam em 100%.
+- **Ligar o Asaas:** `node scripts/ligar-asaas.mjs` (pede a chave escondida e grava ASAAS_API_KEY, ASAAS_WEBHOOK_TOKEN, ASAAS_API_URL=https://api.asaas.com e PAGAMENTO_ONLINE=1). Depois, cadastrar o webhook no Asaas (o script mostra URL e token) e publicar o site de novo. `--desligar` volta para o WhatsApp.
+- **Voucher de R$ 60:** vale no restaurante, no banana boat, no passeio de barco, na banca de caipirinha, na banca de milho e nas pousadas parceiras; comprando antes, até no estacionamento. Depois de usado, o cliente não consegue cancelar (`/api/reservas/cancelar` → 409 `voucher_usado`), só remarcar pela equipe.
+- Respostas do Lucas: água não é inclusa; Adventure ≈ 3 h com voucher de R$ 60; snorkel incluso; City tour R$ 200; pescaria R$ 500; parapente continua fora. Translado tirado dos passeios sob consulta (o embarque do Mamanguá é em Paraty-Mirim); o Trindade Boat fica no site mesmo fora do catálogo. Nenhum PENDENTE_LUCAS restante.
+
+## Fotos de baixa qualidade retiradas (24/11/2026)
+
+Saíram do site (borradas ou estouradas quando vistas no tamanho real, todas com menos de 830 px): Praia e Piscina das Galhetas (cartão e roteiro do Boat), cardume (cartão do Adventure), Praia Brava, Piscina da Galheta e Praia dos Antigos da Juatinga (cartão e página), Ponta Negra aérea (Saco Bravo e grade de lugares) e Praia Brava com o rio (grade de lugares). No lugar entraram as fotos de drone da Praia dos Ranchos (Boat) e a da enseada (cartão do Adventure); a capa do Boat agora é a do barco chegando à praia. A Juatinga ficou com 2 fotos (Antigos aérea e a da praia com pedras) — precisa de fotos novas do cliente. Os arquivos continuam em `assets/` (não usados).
