@@ -1211,7 +1211,7 @@ async function checarAdmin(request, env) {
   // Só para o desenvolvedor testar sem o Access; em produção a variável fica sem valor e este caminho morre sozinho.
   if (env.ADMIN_KEY) {
     const chave = request.headers.get("X-Admin-Key");
-    if (chave && chave === env.ADMIN_KEY) return { ok: true, email: "chave-dev" };
+    if (chave && mesmoSegredo(chave, env.ADMIN_KEY)) return { ok: true, email: "chave-dev" };
   }
   return { ok: false };
 }
@@ -2073,10 +2073,11 @@ function pagamentoOnlineAtivo(env) {
 /* 29/11/2026: PAUSA do pagamento online para reservas NOVAS. O Asaas recusou o checkout ("A criação do checkout
    está desabilitada. Regularize a situação cadastral."). Com true, o site volta ao fluxo do WhatsApp (o mesmo de
    PAGAMENTO_ONLINE desligado), mas webhook, consulta e estorno de cobranças que já existem continuam funcionando.
-   Quando o Asaas liberar a conta: voltar para false e publicar. */
-const PAGAMENTO_PAUSADO = true;
+   13/12/2026: a pausa virou variável do Cloudflare. Fica PAUSADO sempre, a não ser que PAGAMENTO_PAUSADO = "0"
+   (aí basta mudar a variável no painel do Cloudflare, sem publicar o site de novo). */
+const pagamentoPausado = env => String((env && env.PAGAMENTO_PAUSADO) || "").trim() !== "0";
 function pagamentoNovoAtivo(env) {
-  return !PAGAMENTO_PAUSADO && pagamentoOnlineAtivo(env);
+  return !pagamentoPausado(env) && pagamentoOnlineAtivo(env);
 }
 
 // Todo plano de PLANOS (preço fixo e horário fixo) paga online quando o pagamento está ligado.

@@ -28,7 +28,7 @@
         var p = j.parceiro;
         desenharGrafico(j); mostrarComodidades(p); $("pBusca").hidden = !Rec;
         $("pTitulo").textContent = p.nome;
-        var vend = p.tipo === "Vendedor" || p.tipo === "Barqueiro";
+        var vend = p.tipo === "Vendedor" || p.tipo === "Barqueiro" || p.tipo === "Guia";
         $("pSub").textContent = (vend ? p.tipo : p.tipo + " · parceiro") + " Trindade Adventure";
         $("pPendente").hidden = p.status !== "pendente";
         var st = $("pStatus");
@@ -90,7 +90,7 @@
   var diaSP = function (iso) { var d = new Date(iso); return isNaN(d) ? String(iso || "").slice(0, 10) : new Date(d.getTime() - 3 * 3600000).toISOString().slice(0, 10); };
   var hojeSP = function () { return new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); };
   var maisDias = function (iso, n) { return new Date(Date.parse(iso + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10); };
-  function ehVendedor(j) { return !!(j.comissoes && (j.parceiro.tipo === "Vendedor" || j.parceiro.tipo === "Barqueiro")); }
+  function ehVendedor(j) { return !!(j.comissoes && (j.parceiro.tipo === "Vendedor" || j.parceiro.tipo === "Barqueiro" || j.parceiro.tipo === "Guia")); }
   function itensDo(j) {
     if (ehVendedor(j)) return j.comissoes.lista.filter(function (c) { return c.situacao === "a_receber" || c.situacao === "paga"; })
       .map(function (c) { return { dia: String(c.data).slice(0, 10), n: Number(c.pessoas) || 0, v: Number(c.valor) || 0, q: 1, paga: c.situacao === "paga" }; });

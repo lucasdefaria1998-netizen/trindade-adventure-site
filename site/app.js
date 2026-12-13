@@ -106,6 +106,8 @@ const SELOS_POR_PLANO = {
   essencial: ["guia", "seguranca", "reserva"],
   adventure: ["guia", "seguranca", "reserva"],
   boat: ["guia", "seguranca", "reserva"],
+  diversao: ["guia", "seguranca", "reserva"],
+  "cabeca-do-indio": ["guia", "seguranca", "reserva"],
   "city-tour-paraty": ["guia", "seguranca", "reserva"]
 };
 const TERMO_VERSAO_ATUAL = "v0-provisorio";
@@ -476,6 +478,7 @@ const Pixel = {
       window.fbq("track", "PageView");
       this.ligado = true;
       const aviso = document.querySelector("[data-meta-pixel]"); if (aviso) aviso.hidden = false;
+      const semPixel = document.querySelector("[data-sem-pixel]"); if (semPixel) semPixel.hidden = true;
     } catch (e) { /* o Pixel nunca quebra a página */ }
   },
   track(nome, dados) {
@@ -2309,12 +2312,16 @@ function rotularBotaoEnvio(p) {
   if (barra) barra.textContent = pagaNoSite ? "Concluir reserva" : "Enviar pedido";
 }
 
+/* 13/12/2026: o botão de enviar fica sempre clicável. Sem os termos aceitos (ou com algo faltando), o clique
+   roda validar(), mostra o erro e leva o cliente direto ao campo — em vez de um botão mudo. */
 function atualizarBotaoEnvio() {
   const ok = !!($("#fAceiteTermos") && $("#fAceiteTermos").checked);
   for (const id of ["#btnEnviarReserva", "#btnEnviarBarra"]) {
     const b = $(id);
-    if (b) b.disabled = !ok;
+    if (b) b.disabled = false;
   }
+  const erroAceite = $("#errAceite");
+  if (ok && erroAceite && !erroAceite.hidden) { erroAceite.textContent = ""; erroAceite.hidden = true; }
 }
 
 function abrirModalTermos() {

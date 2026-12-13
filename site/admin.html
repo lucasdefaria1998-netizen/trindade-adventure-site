@@ -555,19 +555,19 @@ header.topo .titulos p{overflow-wrap:anywhere}
   <h3 style="font-size:15px;margin-bottom:12px">Reserva manual (balcão / telefone)</h3>
   <div class="grade-form">
     <label>Passeio
-      <select id="mPlano"><option value="essencial">Essencial — R$ 80</option><option value="adventure">Adventure — R$ 150</option><option value="boat">Boat — R$ 400</option></select>
+      <select id="mPlano"><option value="essencial">Essencial — R$ 80</option><option value="adventure">Adventure — R$ 150</option><option value="boat">Boat — R$ 400</option><option value="diversao">Diversão — R$ 150</option><option value="cabeca-do-indio">Cabeça do Índio — R$ 120</option></select>
     </label>
     <label>Data <input type="date" id="mData"></label>
     <label>Horário <input id="mHora" placeholder="8, 9, 8.5..." inputmode="decimal"></label>
     <label>Pessoas <input type="number" id="mPax" value="2" min="1"></label>
     <label>Nome <input id="mNome" placeholder="Nome do cliente"></label>
     <label>Telefone <input id="mTel" placeholder="(24) 9...."></label>
+    <label>Observações <input id="mObs" maxlength="500" placeholder="Ex.: atividade do Diversão, crianças"></label>
   </div>
   <div class="acoes" style="margin-top:16px;justify-content:flex-end">
     <button class="btn sm" id="mCancelar">Cancelar</button>
     <button class="btn primary sm" id="mSalvar">Lançar reserva</button>
   </div>
-</div>
 </dialog>
 
 <script src="/vendor/qrcode-generator-0.14.0.js"></script>
@@ -595,8 +595,10 @@ async function api(caminho, opts) {
 }
 
 function aviso(txt, erro) {
-  $("#aviso").innerHTML = txt ? '<div class="msg' + (erro ? " erro" : "") + '">' + txt + "</div>" : "";
-  if (txt && !erro) setTimeout(() => { $("#aviso").innerHTML = ""; }, 4000);
+  // 13/12/2026: texto puro (textContent), nunca HTML — mensagens de erro do servidor não viram código.
+  const caixa = $("#aviso"); caixa.replaceChildren();
+  if (txt) { const d = document.createElement("div"); d.className = "msg" + (erro ? " erro" : ""); d.textContent = String(txt); caixa.append(d); }
+  if (txt && !erro) setTimeout(() => { caixa.replaceChildren(); }, 4000);
 }
 
 $("#botaoSair").addEventListener("click", async () => {
@@ -707,7 +709,7 @@ async function carregarReservas() {
         '</td><td><span class="pill ' + r.status + '">' + rotStatus(r.status) + "</span>" +
         (r.pagamento_status ? '<br><span style="color:var(--muted)">' + esc(rotPagamento(r.pagamento_status)) + "</span>" : "") +
         (r.saldo_forma === "presencial" && r.saldo_centavos > 0 ? '<br><span style="color:var(--muted)">saldo ' + money(r.saldo_centavos / 100) + " no dia</span>" : "") +
-        (r.saldo_link ? '<br><a href="' + esc(r.saldo_link) + '">link do saldo</a>' : "") +
+        (linkAsaas(r.saldo_link) ? '<br><a href="' + esc(linkAsaas(r.saldo_link)) + '" target="_blank" rel="noopener">link do saldo</a>' : "") +
         "</td><td>" +
         acoesReserva(r) + "</td></tr>" +
         (r.obs ? '<tr><td colspan="11" style="color:var(--muted);font-size:11px;padding-top:0">obs: ' + esc(r.obs) + "</td></tr>" : "");
@@ -722,7 +724,7 @@ async function carregarReservas() {
   }));
   $$("#tabelaReservas [data-excluir-teste]").forEach(btn => btn.addEventListener("click", async () => {
     if (!confirm("Excluir de vez a reserva " + btn.dataset.codigo + "? Use só para reservas de TESTE. Não dá para desfazer.")) return;
-    try { await api("/reservas/" + btn.dataset.excluirTeste, { method: "DELETE" }); aviso("Reserva " + esc(btn.dataset.codigo) + " excluída."); }
+    try { await api("/reservas/" + btn.dataset.excluirTeste, { method: "DELETE" }); aviso("Reserva " + btn.dataset.codigo + " excluída."); }
     catch (e) { aviso("Não excluiu: " + e.message, true); }
     carregarReservas();
   }));
@@ -734,7 +736,7 @@ async function carregarReservas() {
         aviso(d.repetido ? "O saldo já estava quitado." : "Saldo de " + money(d.valor) + " marcado como pago no dia.");
       } else if (btn.dataset.pag === "saldo") {
         const d = await api("/reservas/" + id + "/saldo", { method: "POST", body: "{}" });
-        aviso("Link opcional do saldo: " + esc(d.link));
+        aviso("Link opcional do saldo: " + d.link);
       } else if (btn.dataset.pag === "cancelar") {
         const d = await api("/reservas/" + id + "/cancelar", { method: "POST", body: "{}" });
         aviso(d.mensagem || "Reserva cancelada.");
@@ -782,7 +784,7 @@ $("#mCancelar").addEventListener("click", () => dlg.close());
 $("#mSalvar").addEventListener("click", async () => {
   const body = {
     plano: $("#mPlano").value, data: $("#mData").value, hora: Number($("#mHora").value),
-    pax: Number($("#mPax").value), nome: $("#mNome").value, telefone: $("#mTel").value
+    pax: Number($("#mPax").value), nome: $("#mNome").value, telefone: $("#mTel").value, obs: $("#mObs").value
   };
   try {
     await api("/reservas", { method: "POST", body: JSON.stringify(body) });
@@ -1023,14 +1025,14 @@ $("#listaParceiros").addEventListener("click", async e => {
     const capacidade = Number($("#barcoCap" + id).value), repasse = Number($("#barcoRep" + id).value);
     try { await api("/parceiros/" + id + "/barco", { method: "PATCH", body: JSON.stringify({ capacidade, repasse }) }); }
     catch (err) { return aviso("Erro: " + err.message, true); }
-    aviso("Barco de " + esc(b.dataset.nome) + " salvo: " + capacidade + " pessoas por saída, R$ " + repasse + " por pessoa.");
+    aviso("Barco de " + b.dataset.nome + " salvo: " + capacidade + " pessoas por saída, R$ " + repasse + " por pessoa.");
     return carregarParceiros();
   }
   if (b.dataset.excluirParceiro) {
     if (!confirm("Excluir de vez o parceiro " + b.dataset.nome + "? Use só para cadastros de TESTE. O QR dele para de funcionar e não dá para desfazer.")) return;
     try { await api("/parceiros/" + b.dataset.excluirParceiro, { method: "DELETE" }); }
     catch (err) { return aviso("Não excluiu: " + err.message, true); }
-    aviso("Parceiro " + esc(b.dataset.nome) + " excluído.");
+    aviso("Parceiro " + b.dataset.nome + " excluído.");
     return carregarParceiros();
   }
   if (b.dataset.novoLink) {
@@ -1239,6 +1241,10 @@ $("#salvarConfig").addEventListener("click", async () => {
 });
 
 /* ------- utilidades ------- */
+// Só links https do Asaas viram <a href> (nada de javascript: ou outro site).
+function linkAsaas(u) {
+  try { const x = new URL(String(u || "")); return x.protocol === "https:" && /^(www\.|sandbox\.)?asaas\.com$/.test(x.hostname) ? x.href : ""; } catch { return ""; }
+}
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function rotStatus(s) { return { pendente: "pendente", confirmada: "confirmada", cancelada: "cancelada", nao_compareceu: "faltou", expirada: "expirada" }[s] || s; }
 function rotPagamento(s) {
@@ -1253,7 +1259,7 @@ function textoPax(r) {
   if (Number(r.criancas) > 0) return r.pax + " (" + r.adultos + " pagam + " + r.criancas + " crianças)";
   return String(r.pax);
 }
-function nomePlano(id) { return { essencial: "Trindade Essencial", adventure: "Trindade Adventure", boat: "Trindade Boat" }[id] || id; }
+function nomePlano(id) { return { essencial: "Trindade Essencial", adventure: "Trindade Adventure", boat: "Trindade Boat", diversao: "Trindade Diversão", "cabeca-do-indio": "Cabeça do Índio", "city-tour-paraty": "City tour Paraty" }[id] || id; }
 
 /* quem está logado (Cloudflare Access injeta no header; o Worker não devolve,
    mas o e-mail aparece no cabeçalho do Access — deixamos genérico) */
@@ -1320,7 +1326,7 @@ $("#dRanking").addEventListener("click", e => { const a = e.target.closest("[dat
 
 /* =================== 02/12/2026: BUSCA (digitada ou por voz) =================== */
 function abrirAba(nome) { const b = $('.abas button[data-aba="' + nome + '"]'); if (b) b.click(); }
-function irParaReservas({ de = "", ate = "", texto = "", status = "" } = {}) {
+function irParaReservas({ de = "", ate = "", texto = "", status = "todas" } = {}) {
   $("#fDe").value = de; $("#fAte").value = ate; $("#fStatus").value = status; filtroReserva = texto;
   abrirAba("reservas");
 }
