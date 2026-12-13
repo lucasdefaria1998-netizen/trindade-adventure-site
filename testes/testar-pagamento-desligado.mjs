@@ -159,7 +159,7 @@ for (const [nomeFlag, flag] of FLAGS) {
   for (const caminho of ["/api/disponibilidade?data=" + AMANHA, "/api/disponibilidade?data=2026-10-26", "/api/pagamento?ref=" + "a".repeat(32)]) {
     const rn = await chamar(novo, envNovo, caminho), rr = await chamar(ref, envRef, caminho);
     // 26/11/2026: o Trindade Diversão entrou em horariosPorPlano; o resto da resposta segue igual.
-    if (caminho.startsWith("/api/disponibilidade")) { try { const j = JSON.parse(rn.texto); if (j.horariosPorPlano) { delete j.horariosPorPlano.diversao; delete j.horariosPorPlano["cabeca-do-indio"]; } rn.texto = JSON.stringify(j); } catch {} }
+    if (caminho.startsWith("/api/disponibilidade")) { try { const j = JSON.parse(rn.texto); if (j.horariosPorPlano) { delete j.horariosPorPlano.diversao; delete j.horariosPorPlano["cabeca-do-indio"]; delete j.horariosPorPlano["praia-do-sono"]; delete j.horariosPorPlano.galhetas; } rn.texto = JSON.stringify(j); } catch {} }
     checar(`[${nomeFlag}] GET ${caminho}: igual ao ${REF}`, rn.status === rr.status && rn.texto === rr.texto, `${rn.status} ${rn.texto.slice(0, 200)} | ${rr.status} ${rr.texto.slice(0, 200)}`);
   }
   for (const [caminho, metodo, cab] of [["/api/asaas/webhook", "POST", { "asaas-access-token": "token-de-teste" }], ["/api/tarefas/pagamento", "POST", { "x-tarefas-token": "t" }]]) {

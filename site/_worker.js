@@ -1286,9 +1286,13 @@ const PLANOS = {
   // assim, então essa lista fixa não é filtrada pela regra de retorno (ver horariosDoPlano abaixo).
   boat: { nome: "Trindade Boat", preco: 400, voucher: 60, duracaoMin: 480, horarios: [8.5, 11], semCorteRetorno: true },
   // 26/11/2026: trilha igual à do Essencial/Adventure e, no lugar do voucher, uma atividade na água à escolha.
-  diversao: { nome: "Trindade Diversão", preco: 150, voucher: 0, duracaoMin: 180, horarios: null, brinquedo: true, voltaBarco: false },
-  // 08/12/2026: trilha guiada até a Cabeça do Índio, R$ 120, cerca de 5 h.
-  "cabeca-do-indio": { nome: "Cabeça do Índio", preco: 120, voucher: 0, duracaoMin: 300, horarios: null }
+  // 13/12/2026: R$ 250 com banana boat incluso e voucher de almoço (R$ 60); sem escolha de atividade.
+  diversao: { nome: "Trindade Diversão", preco: 250, voucher: 60, duracaoMin: 180, horarios: null, voltaBarco: false },
+  // 08/12/2026: trilha guiada até a Cabeça do Índio, cerca de 5 h. 13/12/2026: R$ 100.
+  "cabeca-do-indio": { nome: "Cabeça do Índio", preco: 100, voucher: 0, duracaoMin: 300, horarios: null },
+  // 13/12/2026: barco ida e volta, saída em qualquer horário, tempo livre, sem voucher.
+  "praia-do-sono": { nome: "Praia do Sono", preco: 250, voucher: 0, duracaoMin: 60, horarios: null },
+  galhetas: { nome: "Praia das Galhetas", preco: 200, voucher: 0, duracaoMin: 60, horarios: null }
 };
 const BRINQUEDOS = ["Banana boat", "Sofá", "Stand-up"];
 
@@ -1304,9 +1308,9 @@ const totalDoPedido = (plano, adultos, banana, volta) => plano.preco * adultos +
 // definidos (PENDENTE Lucas) — ver comentário em app.js (PLANOS, plano "city-tour-paraty") e no LEIA-ME.
 const OFERTAS_SO_WHATSAPP = {
   "/city-tour-paraty": { nome: "City tour Paraty", preco: 300 }, // 26/11/2026: R$ 300 com transfer
-  // 24/11/2026: passeios sob consulta. 11/12/2026: R$ 450 por pessoa, saída mínima de 2 pessoas.
-  "/passeios/mamangua": { nome: "Mamanguá Adventure", precoMin: 450, precoMax: 450 },
-  "/passeios/saco-bravo": { nome: "Saco Bravo Adventure", precoMin: 450, precoMax: 450 },
+  // 24/11/2026: passeios sob consulta. 13/12/2026: R$ 400 por pessoa, sem mínimo de pessoas.
+  "/passeios/mamangua": { nome: "Mamanguá Adventure", precoMin: 400, precoMax: 400 },
+  "/passeios/saco-bravo": { nome: "Saco Bravo Adventure", precoMin: 400, precoMax: 400 },
 };
 
 const doisDig = n => String(n).padStart(2, "0");
@@ -1506,7 +1510,7 @@ function validarReserva(b, cfg, agora) {
     else e.email = "E-mail inválido.";
   }
 
-  if (d.plano === "diversao") {
+  if (d.plano && PLANOS[d.plano].brinquedo) {
     if (!BRINQUEDOS.includes(b.brinquedo)) e.brinquedo = "Escolha a atividade: banana boat, sofá ou stand-up.";
     else d.brinquedo = b.brinquedo;
   }

@@ -555,7 +555,7 @@ header.topo .titulos p{overflow-wrap:anywhere}
   <h3 style="font-size:15px;margin-bottom:12px">Reserva manual (balcão / telefone)</h3>
   <div class="grade-form">
     <label>Passeio
-      <select id="mPlano"><option value="essencial">Essencial — R$ 80</option><option value="adventure">Adventure — R$ 150</option><option value="boat">Boat — R$ 400</option><option value="diversao">Diversão — R$ 150</option><option value="cabeca-do-indio">Cabeça do Índio — R$ 120</option></select>
+      <select id="mPlano"><option value="essencial">Essencial — R$ 80</option><option value="adventure">Adventure — R$ 150</option><option value="boat">Boat — R$ 400</option><option value="diversao">Diversão — R$ 250</option><option value="cabeca-do-indio">Cabeça do Índio — R$ 100</option><option value="praia-do-sono">Praia do Sono — R$ 250</option><option value="galhetas">Praia das Galhetas — R$ 200</option></select>
     </label>
     <label>Data <input type="date" id="mData"></label>
     <label>Horário <input id="mHora" placeholder="8, 9, 8.5..." inputmode="decimal"></label>
@@ -1259,7 +1259,7 @@ function textoPax(r) {
   if (Number(r.criancas) > 0) return r.pax + " (" + r.adultos + " pagam + " + r.criancas + " crianças)";
   return String(r.pax);
 }
-function nomePlano(id) { return { essencial: "Trindade Essencial", adventure: "Trindade Adventure", boat: "Trindade Boat", diversao: "Trindade Diversão", "cabeca-do-indio": "Cabeça do Índio", "city-tour-paraty": "City tour Paraty" }[id] || id; }
+function nomePlano(id) { return { essencial: "Trindade Essencial", adventure: "Trindade Adventure", boat: "Trindade Boat", diversao: "Trindade Diversão", "cabeca-do-indio": "Cabeça do Índio", "praia-do-sono": "Praia do Sono", galhetas: "Praia das Galhetas", "city-tour-paraty": "City tour Paraty" }[id] || id; }
 
 /* quem está logado (Cloudflare Access injeta no header; o Worker não devolve,
    mas o e-mail aparece no cabeçalho do Access — deixamos genérico) */

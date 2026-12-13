@@ -69,12 +69,17 @@ const PLANOS = [
   // comentário do _worker.js, que é quem vale de verdade.
   { id:"boat", barqueiro:true,      nome:"Trindade Boat",      preco:400, voucher:60, dur:"≈ 8h", duracaoMin:480, horarios:[8.5, 11], semCorteRetorno:true,
     resumo:"Barco por cinco paradas na costa da Trindade, snorkel na piscina natural e almoço." },
-  // 26/11/2026: trilha como no Essencial/Adventure e, no lugar do voucher, banana boat, sofá OU stand-up (escolha na reserva).
-  { id:"diversao", nome:"Trindade Diversão", preco:150, voucher:0, dur:"≈ 3h", duracaoMin:180, horarios:null, brinquedo:true, voltaBarco:false,
-    resumo:"Trilha guiada até a piscina natural e uma atividade na água: banana boat, sofá ou stand-up." },
+  // 26/11/2026: trilha como no Essencial/Adventure. 13/12/2026: R$ 250 com banana boat incluso e voucher de almoço.
+  { id:"diversao", nome:"Trindade Diversão", preco:250, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null, voltaBarco:false,
+    resumo:"Trilha pela Praia do Meio, Cachadaço, piscina natural e Pedra que Engole, com banana boat e voucher de almoço." },
   // 08/12/2026: trilha guiada até a Cabeça do Índio (o _worker.js é quem vale).
-  { id:"cabeca-do-indio", nome:"Cabeça do Índio", preco:120, voucher:0, dur:"≈ 5h", duracaoMin:300, horarios:null,
+  { id:"cabeca-do-indio", nome:"Cabeça do Índio", preco:100, voucher:0, dur:"≈ 5h", duracaoMin:300, horarios:null,
     resumo:"Trilha guiada até a Cabeça do Índio, a pedra em forma de rosto na costa de Trindade." },
+  // 13/12/2026: barco ida e volta, saída em qualquer horário, tempo livre, sem voucher.
+  { id:"praia-do-sono", nome:"Praia do Sono", preco:250, voucher:0, dur:"ida e volta", duracaoMin:60, horarios:null,
+    resumo:"Barco ida e volta até a Praia do Sono, com tempo livre na praia." },
+  { id:"galhetas", nome:"Praia das Galhetas", preco:200, voucher:0, dur:"ida e volta", duracaoMin:60, horarios:null,
+    resumo:"Barco ida e volta até a Praia das Galhetas e a piscina natural, com tempo livre." },
   // City tour Paraty: sem duração, horário nem ponto de encontro definidos ainda (PENDENTE Lucas) —
   // por isso fica fora de PLANOS no _worker.js, como os demais passeios sob consulta. Aqui ele entra só
   // para aparecer como opção selecionável no passo 1 do /reservar; o envio não passa pela API, vai
@@ -108,6 +113,8 @@ const SELOS_POR_PLANO = {
   boat: ["guia", "seguranca", "reserva"],
   diversao: ["guia", "seguranca", "reserva"],
   "cabeca-do-indio": ["guia", "seguranca", "reserva"],
+  "praia-do-sono": ["seguranca", "reserva"],
+  galhetas: ["seguranca", "reserva"],
   "city-tour-paraty": ["guia", "seguranca", "reserva"]
 };
 const TERMO_VERSAO_ATUAL = "v0-provisorio";

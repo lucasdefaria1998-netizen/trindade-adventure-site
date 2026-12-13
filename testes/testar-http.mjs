@@ -332,7 +332,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   checar("#25 /onde-usar-meu-voucher: sem cartão de pousada (o voucher não vale em pousadas)", cartoes.length === 0 && Array.isArray(ativas));
   checar("#25 /onde-usar-meu-voucher: aviso honesto com a lista vazia e convite para ser parceiro", doc.includes('data-vitrine-vazia="todos"') && doc.includes('href="/parceiro">Seja parceiro'));
   const xml = await (await pegar("/sitemap.xml")).text();
-  checar("#25 sitemap tem 19 URLs (11/12: /pousadas voltou) (26/11: /passeios/diversao e /onde-usar-meu-voucher; 08/12: /passeios/cabeca-do-indio; sem /parceiros, /pousadas e /banana-sofa-stand-up)", (xml.match(/<loc>/g) || []).length === 19 && xml.includes("/pousadas</loc>") && !xml.includes("/parceiros</loc>") && !xml.includes("/banana-sofa-stand-up</loc>") && xml.includes("/onde-usar-meu-voucher</loc>") && xml.includes("/passeios/diversao</loc>") && xml.includes("/pescaria</loc>") && !xml.includes("/parceiro<"), (xml.match(/<loc>/g) || []).length);
+  checar("#25 sitemap tem 21 URLs (13/12: Praia do Sono e Galhetas) (11/12: /pousadas voltou) (26/11: /passeios/diversao e /onde-usar-meu-voucher; 08/12: /passeios/cabeca-do-indio; sem /parceiros, /pousadas e /banana-sofa-stand-up)", (xml.match(/<loc>/g) || []).length === 21 && xml.includes("/pousadas</loc>") && !xml.includes("/parceiros</loc>") && !xml.includes("/banana-sofa-stand-up</loc>") && xml.includes("/onde-usar-meu-voucher</loc>") && xml.includes("/passeios/diversao</loc>") && xml.includes("/pescaria</loc>") && !xml.includes("/parceiro<"), (xml.match(/<loc>/g) || []).length);
   checar("#25 site-config com /pescaria, /onde-usar-meu-voucher e /passeios/diversao, sem /pousadas, /parceiros e /passeios/fishing", "/pescaria" in SITE.paginas && "/onde-usar-meu-voucher" in SITE.paginas && "/passeios/diversao" in SITE.paginas && ("/pousadas" in SITE.paginas) && !("/parceiros" in SITE.paginas) && !("/passeios/fishing" in SITE.paginas));
 
   // O restaurante do almoço (e o Hymbé) saiu do site: nenhuma página fala dele.
@@ -637,7 +637,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const OFICIAL = "https://trindadeadventury.com.br";
   const ANTIGO = "trindade-adventure" + ".pages.dev"; // montado por concatenação para este arquivo não aparecer no rg do domínio antigo
   const locs = [...(await (await pegar("/sitemap.xml")).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
-  checar("E22 sitemap: 18 <loc>, todos começam com o domínio oficial", locs.length === 19 && locs.every(l => l.startsWith(OFICIAL + "/") || l === OFICIAL + "/"), locs.filter(l => !l.startsWith(OFICIAL)).join(","));
+  checar("E22 sitemap: 21 <loc>, todos começam com o domínio oficial", locs.length === 21 && locs.every(l => l.startsWith(OFICIAL + "/") || l === OFICIAL + "/"), locs.filter(l => !l.startsWith(OFICIAL)).join(","));
   const robots = await (await pegar("/robots.txt")).text();
   checar("E22 robots.txt: Sitemap oficial e Disallow /admin e /api/", robots.includes(`Sitemap: ${OFICIAL}/sitemap.xml`) && /Disallow: \/admin/.test(robots) && /Disallow: \/api\//.test(robots) && !robots.includes(ANTIGO));
   const dimJpg = rel => { const b = readFileSync(new URL("../site" + rel, import.meta.url)); let i = 2; while (i < b.length) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + b.readUInt16BE(i + 2); } return null; };
@@ -662,11 +662,11 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
       if (j["@type"] === "TouristTrip") {
         // Essencial/Adventure/Boat vêm de PLANOS (com agenda); o voo de parapente vem de
         // OFERTAS_SO_WHATSAPP (sem agenda) — por isso não diz "por pessoa" na página.
-        const PRECOS = { "/passeios/essencial": ["80", " por pessoa"], "/passeios/adventure": ["150", " por pessoa"], "/passeios/boat": ["400", " por pessoa"], "/city-tour-paraty": ["300", ""], "/passeios/cabeca-do-indio": ["120", " por pessoa"], "/passeios/diversao": ["150", " por pessoa"] };
+        const PRECOS = { "/passeios/essencial": ["80", " por pessoa"], "/passeios/adventure": ["150", " por pessoa"], "/passeios/boat": ["400", " por pessoa"], "/city-tour-paraty": ["300", ""], "/passeios/cabeca-do-indio": ["100", " por pessoa"], "/passeios/diversao": ["250", " por pessoa"], "/passeios/praia-do-sono": ["250", " por pessoa"], "/passeios/galhetas": ["200", " por pessoa"] }; // 13/12/2026: preços novos
         const [preco, unidade] = PRECOS[caminho] || [undefined, ""];
         // 24/11/2026: os três passeios sob consulta têm valor por pessoa conforme o grupo (2 pessoas R$ 750 … 8+ R$ 460).
         if (["/passeios/mamangua", "/passeios/saco-bravo"].includes(caminho)) {
-          checar(`E22 ${caminho}: TouristTrip com AggregateOffer (R$ 450 por pessoa, BRL; 11/12/2026) igual ao da página`, j.offers && j.offers["@type"] === "AggregateOffer" && j.offers.lowPrice === "450" && j.offers.highPrice === "450" && j.offers.priceCurrency === "BRL" && j.offers.url === OFICIAL + caminho && doc.includes("R$ 450") && doc.includes("mínima de 2 pessoas"), JSON.stringify(j.offers));
+          checar(`E22 ${caminho}: TouristTrip com AggregateOffer (R$ 400 por pessoa, BRL; 13/12/2026) igual ao da página`, j.offers && j.offers["@type"] === "AggregateOffer" && j.offers.lowPrice === "400" && j.offers.highPrice === "400" && j.offers.priceCurrency === "BRL" && j.offers.url === OFICIAL + caminho && doc.includes("R$ 400") && doc.includes("sem mínimo de pessoas"), JSON.stringify(j.offers));
           continue;
         }
         checar(`E22 ${caminho}: TouristTrip com Offer (preço ${preco} BRL, InStock) igual ao da página`, j.offers && j.offers.price === preco && j.offers.priceCurrency === "BRL" && j.offers.availability === "https://schema.org/InStock" && j.offers.url === OFICIAL + caminho && j.provider["@id"] === OFICIAL + "/#empresa" && doc.includes("R$ " + preco + unidade), JSON.stringify(j.offers));
@@ -769,7 +769,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const todas = ["/", ...[...(await (await pegar("/sitemap.xml")).text()).matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => new URL(m[1]).pathname)].filter((u, i, a) => a.indexOf(u) === i);
   let sujas = [];
   for (const u of todas) { const d = await (await pegar(u)).text(); if (/\bTODO\b|PREENCHER/.test(d)) sujas.push(u); }
-  checar(`E19 as ${todas.length} URLs do sitemap sem marcador TODO/PREENCHER`, todas.length === 19 && !sujas.length, sujas.join(","));
+  checar(`E19 as ${todas.length} URLs do sitemap sem marcador TODO/PREENCHER`, todas.length === 21 && !sujas.length, sujas.join(","));
 }
 
 
@@ -958,7 +958,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
     checar(`E26 cartão ${plano}: Reservar → /reservar?plano=${plano} e preço R$ ${preco}`, blocoCartoes.includes(`href="/reservar?plano=${plano}"`) && blocoCartoes.includes(`R$ ${preco}`));
   }
   checar("E26 WhatsApp dos 3 cartões pede Data e Pessoas", (blocoCartoes.match(/data-wa="[^"]*Data: ___ · Pessoas: ___/g) || []).length === 3);
-  checar("E26 garantia de 12h nos 5 cartões (Diversão entrou em 26/11, Cabeça do Índio em 08/12)", (blocoCartoes.match(/Cancelamento gratuito até 12 h antes da saída/g) || []).length === 5);
+  checar("E26 garantia de 12h nos 7 cartões (Diversão 26/11, Cabeça do Índio 08/12, Praia do Sono e Galhetas 13/12)", (blocoCartoes.match(/Cancelamento gratuito até 12 h antes da saída/g) || []).length === 7);
   checar("E26 parapente fora da home (removido do site)", !/parapente/i.test(docHome) && !docHome.includes('id="titulo-prova"'), (docHome.match(/.{0,60}parapente.{0,60}/i) || [""])[0]);
   checar("E26 menu sem o item Parapente (removido) e com Onde usar meu voucher (26/11)", !/<a href="\/voo-de-parapente" data-rota="parapente">Parapente<\/a>/.test(doc) && /<a href="\/onde-usar-meu-voucher" data-rota="pousadas">Onde usar meu voucher<\/a>/.test(doc));
 
@@ -1006,7 +1006,7 @@ checar("T6  todas as páginas têm title diferente", titulos.size === Object.key
   const historiaDoc = await (await pegar("/historia")).text();
   checar("E26 \"Cinco praias e três cachoeiras\" mudou para /historia (não foi apagado)", historiaDoc.includes("Cinco praias e três cachoeiras") && historiaDoc.includes("Praia do Cepilho") && historiaDoc.includes('id="titulo-lugares"'));
 
-  checar("E26 site-config: paginas com 19 entradas (cabeca-do-indio em 08/12; com pescaria, parceiros e banana-sofa-stand-up; sem voo-de-parapente, city-tour-paraty, creditos-das-fotos e juatinga)", Object.keys(SITE.paginas).length === 20, Object.keys(SITE.paginas).length);
+  checar("E26 site-config: paginas com 22 entradas (praia-do-sono e galhetas em 13/12; cabeca-do-indio em 08/12; com pescaria, parceiros e banana-sofa-stand-up; sem voo-de-parapente, city-tour-paraty, creditos-das-fotos e juatinga)", Object.keys(SITE.paginas).length === 22, Object.keys(SITE.paginas).length);
 
   checar("E26 sem style= inline na home nova", !docHome.includes("style="));
   checar("E26 sem marcador de pendência na home nova", !/PREENCHER|TODO|\[[A-ZÇÃÕÉ ]{3,}\]/.test(docHome));
