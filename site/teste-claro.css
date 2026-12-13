@@ -1,0 +1,265 @@
+/* TESTE (08/12/2026): versão clara do site, só para avaliar. Carregada por último no index.html;
+   reaproveita os tokens do tema claro original (areia + verde-mata). Para desfazer: apagar este
+   arquivo e a linha <link ... teste-claro.css> do index.html. */
+:root:root:root,:root:root[data-theme]{
+  --bg:#F5F1E8; --surface:#FFFFFF; --surface-2:#EFE9DC;
+  --areia:#F5F1E8; --areia-2:#EFE9DC; --papel:#FFFFFF;
+  --tinta:#1B1A17; --tinta-2:#3D3A33; --apagado:#5C574C;
+  --ink:#1B1A17; --ink-2:#3D3A33; --muted:#5C574C;
+  --linha:#DDD5C3; --line:#DDD5C3; --line-2:#B9AE8E; --ponto:#8A8170; --placeholder:#E7E0D0;
+  --mata:#0B4F3A; --mata-escura:#083B2B; --mar:#1F6F8B; --barro:#8A5A00; --barro-soft:#F3E3D3;
+  --accent:#0B4F3A; --accent-hover:#083B2B; --accent-ink:#FFFFFF; --accent-soft:#E3ECE6;
+  --gold:#8A5A00; --gold-soft:#F3E3D3; --agua:#1F6F8B; --wa-icone:#0E7A4A;
+  --ok:#0d6b38; --warn:#7d6019; --bad:#8f3524;
+  --sombra:0 4px 12px rgb(0 0 0 / .12);
+  --logo-green:#0B4F3A; --logo-sand:#6f6449;
+  --vidro-fundo:rgb(255 255 255 / .7); --vidro-fundo-hover:rgb(255 255 255 / .85);
+  --vidro-fundo-forte:rgb(245 241 232 / .82); --vidro-borda:rgb(27 26 23 / .12);
+  --vidro-verde:rgb(11 79 58 / .94); --vidro-verde-hover:rgb(8 59 43 / .96);
+  --vidro-sombra:0 10px 28px -16px rgb(0 0 0 / .25);
+  --vidro-aresta:inset 0 1px 0 rgb(255 255 255 / .6); --vidro-profundo:0 24px 44px -32px rgb(0 0 0 / .3);
+  color-scheme:light;
+}
+body::before{opacity:.35}
+#climaBar{background:rgb(245 241 232 / .85)}
+.topbar::before{border-bottom-color:rgb(27 26 23 / .08)}
+@media(max-width:1040px){.js .nav{background:rgb(245 241 232 / .95)}}
+#modalTermos{background:rgb(255 255 255 / .96)}
+/* A abertura continua sobre a foto, com texto claro e degradê escuro (fica como está). */
+#inicio>.hero::before{background:linear-gradient(180deg,rgb(8 12 10 / .55) 0,rgb(8 12 10 / .12) 120px,rgb(8 12 10 / 0) 28%,rgb(8 12 10 / .12) 56%,rgb(8 12 10 / .6) 85%,var(--bg) 100%)}
+html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){color:#f2eee5}
+.btn-claro,.nav .nav-cta,.btn-claro *{color:#fff!important}
+/* Tons de areia (08/12): menos branco. Fundo areia, cartões areia clara, bordas bege. */
+:root:root:root,:root:root[data-theme]{
+  --bg:#E9DFCB; --areia:#E9DFCB; --areia-2:#E1D5BD;
+  --surface:#F3EDE0; --papel:#F3EDE0; --surface-2:#E1D5BD;
+  --linha:#CDBF9F; --line:#CDBF9F; --line-2:#B3A27C; --placeholder:#DCCFB4;
+  --accent-soft:#D9E0CF; --barro-soft:#E8D4B8; --gold-soft:#E8D4B8;
+  --vidro-fundo:rgb(243 237 224 / .75); --vidro-fundo-hover:rgb(243 237 224 / .9);
+  --vidro-fundo-forte:rgb(233 223 203 / .85);
+}
+#climaBar{background:rgb(225 213 189 / .9)}
+@media(max-width:1040px){.js .nav{background:rgb(233 223 203 / .96)}}
+#modalTermos{background:rgb(243 237 224 / .97)}
+/* Mais cor sem escurecer (08/12): areia dourada, cartões creme quente, verde e azul mais vivos,
+   e as manchas coloridas do fundo de volta. */
+:root:root:root,:root:root[data-theme]{
+  --bg:#F0DDB4; --areia:#F0DDB4; --areia-2:#EBD3A3;
+  --surface:#FBF1DC; --papel:#FBF1DC; --surface-2:#F4E3BF;
+  --linha:#DEC48F; --line:#DEC48F; --line-2:#C9A867; --placeholder:#EAD5A8;
+  --mata:#0E7A55; --mata-escura:#0A5E41; --accent:#0E7A55; --accent-hover:#0A5E41; --accent-soft:#CFE8D6;
+  --mar:#1478A0; --agua:#1478A0; --barro:#A65F00; --gold:#A65F00; --barro-soft:#F6D9A8; --gold-soft:#F6D9A8;
+  --vidro-fundo:rgb(251 241 220 / .78); --vidro-fundo-forte:rgb(240 221 180 / .86);
+  --vidro-verde:rgb(14 122 85 / .95); --vidro-verde-hover:rgb(10 94 65 / .97);
+}
+body::before{opacity:1;background:radial-gradient(62vw 54vh at 8% 6%,rgb(20 160 120 / .16),transparent 70%),radial-gradient(54vw 52vh at 96% 34%,rgb(20 120 190 / .14),transparent 70%),radial-gradient(70vw 60vh at 46% 108%,rgb(240 150 60 / .18),transparent 70%)}
+#climaBar{background:rgb(235 211 163 / .92)}
+@media(max-width:1040px){.js .nav{background:rgb(240 221 180 / .97)}}
+.nota-credito{font-size:12px}
+/* 11/12/2026: cartões "Quem leva você / Como funciona / Ponto de encontro" estavam com texto branco
+   sobre fundo claro (invisíveis). Agora usam as cores do tema. */
+.hero-colunas li{background:var(--surface);border:1px solid var(--line);box-shadow:inset 0 -3px 0 var(--accent)}
+.hero-colunas li:first-child{box-shadow:inset 0 -3px 0 var(--barro)}
+.hero-coluna-titulo{color:var(--accent)}
+.hero-colunas p:not(.hero-coluna-titulo){color:var(--tinta-2)}
+.hero-colunas .link-seta{color:var(--barro);font-weight:600}
+.hero-colunas .link-seta:focus-visible{outline-color:var(--accent)}
+/* Onde usar meu voucher: título visível para a lista de restaurantes parceiros. */
+.vitrine-titulo{font:700 clamp(24px,3.2vw,34px)/1.15 var(--serifa);color:var(--accent);margin:36px 0 4px}
+.vitrine-sub{margin:0 0 18px;color:var(--tinta-2)}
+.voucher-convite{margin-top:40px}
+/* TESTE 11/12/2026: paleta Branco Espuma 60% / Verde Abissal 30% / Vermelho Salva-vidas 10%.
+   Para voltar à areia dourada: apagar daqui até o fim do arquivo. */
+:root:root:root,:root:root[data-theme]{
+  --bg:#EEEDE8; --areia:#EEEDE8; --areia-2:#E4E3DC;
+  --surface:#F8F8F5; --papel:#F8F8F5; --surface-2:#E4E3DC;
+  --linha:#D3D5CF; --line:#D3D5CF; --line-2:#A9B0AA; --placeholder:#DFE0DA;
+  --tinta:#10201F; --tinta-2:#2F403E; --apagado:#56635F; --ink:#10201F; --ink-2:#2F403E; --muted:#56635F;
+  --mata:#0F4C49; --mata-escura:#0A3735; --accent:#0F4C49; --accent-hover:#0A3735; --accent-soft:#D5E3E1;
+  --mar:#0F4C49; --agua:#1A6E6A; --barro:#D92D24; --gold:#D92D24; --barro-soft:#F8DAD7; --gold-soft:#F8DAD7;
+  --vidro-fundo:rgb(248 248 245 / .8); --vidro-fundo-forte:rgb(238 237 232 / .88);
+  --vidro-verde:rgb(15 76 73 / .95); --vidro-verde-hover:rgb(10 55 53 / .97);
+  --logo-green:#0F4C49;
+}
+body::before{background:radial-gradient(60vw 50vh at 10% 4%,rgb(15 76 73 / .10),transparent 70%),radial-gradient(50vw 50vh at 96% 40%,rgb(217 45 36 / .06),transparent 70%)}
+#climaBar{background:rgb(228 227 220 / .94)}
+@media(max-width:1040px){.js .nav{background:rgb(238 237 232 / .97)}}
+/* Destaque (10%): botões de ação em vermelho salva-vidas. */
+.btn-primario,.nav .nav-cta,.nav-cta{background:#D92D24}
+.btn-primario:hover,.nav .nav-cta:hover,.nav .nav-cta[aria-current="page"]{background:#B8231B}
+/* 11/12/2026: mais verde abissal — barra do topo, rodapé e faixas de destaque. */
+.topbar.is-scrolled::before,.topbar::before{background:rgb(15 76 73 / .06)}
+.vitrine-titulo{color:#0F4C49}
+.voucher-regra{border-left:4px solid #0F4C49}
+.nota-abat{font-size:12.5px;color:var(--tinta-2);font-style:italic}
+/* Destaque do restaurante parceiro: bloco verde abissal com fotos. */
+.destaque-parceiro{display:grid;grid-template-columns:1.1fr 1fr;gap:0;margin:8px 0 28px;border-radius:22px;overflow:hidden;background:#0F4C49;color:#EEF4F2;box-shadow:0 24px 48px -28px rgb(10 55 53 / .6)}
+.destaque-fotos{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:4px;min-height:360px}
+.destaque-fotos img{width:100%;height:100%;object-fit:cover;display:block}
+.destaque-foto-principal{grid-row:1 / 3}
+.destaque-texto{padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;gap:12px;justify-content:center}
+.destaque-selo{margin:0;align-self:flex-start;padding:5px 12px;border-radius:999px;background:#D92D24;color:#fff;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.destaque-texto h3{margin:0;font:700 clamp(34px,4.4vw,52px)/1 var(--serifa);text-transform:uppercase;color:#fff}
+.destaque-texto p{margin:0;color:#D6E5E2;font-size:16px;line-height:1.55}
+.destaque-itens{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.destaque-itens li{padding:5px 12px;border-radius:999px;background:rgb(255 255 255 / .12);border:1px solid rgb(255 255 255 / .22);font-size:13px}
+@media(max-width:760px){.destaque-parceiro{grid-template-columns:1fr}.destaque-fotos{min-height:300px}}
+/* Botões "liquid glass" (inspirado em github.com/bilalgursen/liquid-glass, MIT): pílula de vidro
+   translúcido com borda de luz, que incha sob o ponteiro e afunda ao tocar. Versão só em CSS. */
+.btn{border-radius:999px!important;position:relative;isolation:isolate;transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .3s ease,background-color .3s ease}
+.btn::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;
+  background:linear-gradient(180deg,rgb(255 255 255 / .45) 0,rgb(255 255 255 / .08) 45%,rgb(255 255 255 / 0) 55%,rgb(255 255 255 / .12) 100%);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .7),inset 0 -1px 0 rgb(0 0 0 / .12),inset 0 0 0 1px rgb(255 255 255 / .18)}
+.btn:hover{transform:scale(1.05)}
+.btn:active{transform:scale(.96);transition-duration:.12s}
+.btn-primario,.nav .nav-cta{background:rgb(217 45 36 / .9)!important;box-shadow:0 10px 24px -10px rgb(217 45 36 / .7),0 2px 6px rgb(0 0 0 / .12);-webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6)}
+.btn-secundario,.btn-claro{background:rgb(255 255 255 / .55)!important;color:#0F4C49!important;border:1px solid rgb(15 76 73 / .18)!important;box-shadow:0 8px 20px -12px rgb(10 55 53 / .45);-webkit-backdrop-filter:blur(12px) saturate(1.8);backdrop-filter:blur(12px) saturate(1.8)}
+.destaque-texto .btn-primario{align-self:flex-start}
+@media (prefers-reduced-motion:reduce){.btn,.btn:hover,.btn:active{transition:none;transform:none}}
+.btn-claro *{color:inherit!important}
+.destaque-foto-principal{object-position:62% 50%}
+/* Deslize para reservar (vidro). */
+.deslizar{--x:0px;--p:0;position:relative;display:flex;align-items:center;height:60px;margin-top:6px;border-radius:999px;overflow:hidden;text-decoration:none;
+  background:rgb(255 255 255 / .12);border:1px solid rgb(255 255 255 / .28);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),inset 0 -1px 0 rgb(0 0 0 / .15);transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.deslizar.arrastando{transform:scale(1.02)}
+.deslizar.dica .deslizar-bolha{animation:deslizar-dica .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes deslizar-dica{40%{transform:translateX(28px)}}
+.deslizar-preenche{position:absolute;inset:0;width:calc(var(--x) + 60px);border-radius:inherit;background:linear-gradient(90deg,rgb(217 45 36 / .75),#D92D24);opacity:calc(.35 + var(--p) * .65)}
+.deslizar-texto{position:relative;flex:1;text-align:center;padding:0 18px 0 70px;color:#fff;font-weight:600;font-size:15px;letter-spacing:.02em;
+  background:linear-gradient(100deg,#fff 40%,rgb(255 255 255 / .45) 50%,#fff 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:deslizar-brilho 2.6s linear infinite;opacity:calc(1 - var(--p) * .8)}
+@keyframes deslizar-brilho{to{background-position:-250% 0}}
+.deslizar-bolha{position:absolute;left:4px;top:4px;width:52px;height:50px;border-radius:999px;display:grid;place-items:center;color:#D92D24;cursor:grab;touch-action:none;
+  transform:translateX(var(--x));transition:transform .5s cubic-bezier(.34,1.56,.64,1),width .3s;
+  background:radial-gradient(120% 90% at 30% 20%,#fff,rgb(255 255 255 / .82) 60%,rgb(255 255 255 / .6));
+  box-shadow:0 8px 18px -6px rgb(0 0 0 / .45),inset 0 1px 0 #fff,inset 0 -3px 6px rgb(0 0 0 / .12)}
+.deslizar.arrastando .deslizar-bolha{transition:none;cursor:grabbing;width:60px}
+.deslizar.feito .deslizar-bolha{color:#0F4C49}
+.deslizar:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.deslizar-texto{animation:none}.deslizar-bolha{transition:none}}
+/* 11/12/2026: deslizar nos cartões dos passeios (página principal): ocupa a linha toda, vidro verde abissal. */
+.card-acoes{flex-wrap:wrap}
+.card-acoes .deslizar{flex:1 1 100%;order:-1;margin:0 0 8px;height:56px;background:rgb(15 76 73 / .92);border-color:rgb(15 76 73 / .4);box-shadow:0 10px 22px -12px rgb(10 55 53 / .7),inset 0 1px 0 rgb(255 255 255 / .3)}
+.card-acoes .deslizar .deslizar-bolha{width:48px;height:46px}
+.card-acoes .btn-secundario{flex:1 1 100%}
+.card-acoes .deslizar,.card-acoes .btn-secundario{grid-column:1 / -1}
+/* 11/12/2026 (teste como usuário): correções. */
+/* 1) Botão "Reservar" sobre a foto das páginas de passeio parecia desativado: volta a ser vermelho. */
+.btn-claro{background:rgb(217 45 36 / .92)!important;border:1px solid rgb(255 255 255 / .25)!important;box-shadow:0 10px 24px -10px rgb(217 45 36 / .7),0 2px 6px rgb(0 0 0 / .18)}
+.btn-claro,.btn-claro *{color:#fff!important}
+.btn-claro:hover{background:#B8231B!important}
+/* 2) Logo legível sobre o vídeo/foto da abertura (página inicial, antes de rolar). */
+html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .brand{--logo-green:#fff;--logo-sand:#F2EEE5;filter:drop-shadow(0 1px 6px rgb(0 0 0 / .45))}
+/* 3) Selo do O Teimoso menor no celular. */
+@media(max-width:760px){.destaque-selo{font-size:10.5px;letter-spacing:.04em;padding:4px 10px}}
+/* 4) Reserva sem animação de entrada (ao rolar rápido a tela ficava vazia por 1–2 s). */
+[data-secao="reservar"] .revelar{opacity:1!important;transform:none!important}
+
+/* 11/12/2026: cartões de parceiros (restaurantes e pousadas) em vidro líquido (pedido do cliente).
+   A foto ocupa o cartão inteiro e o texto fica num painel de vidro fosco por cima. */
+.pousadas{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px}
+.parceira{position:relative;display:grid;min-height:440px;border:0;border-radius:28px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(120% 90% at 20% 10%,#1d7a6f 0%,#0F4C49 55%,#082f2d 100%)!important;
+  box-shadow:0 18px 40px rgb(15 76 73 / .28),0 2px 6px rgb(0 0 0 / .12);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+.parceira .thumb{position:absolute;inset:0;aspect-ratio:auto;z-index:-1}
+.parceira .thumb img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+.parceira .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgb(0 0 0 / 0) 35%,rgb(0 0 0 / .45) 100%)}
+.parceira-corpo{align-self:end;margin:12px;padding:18px 20px 20px;gap:8px;border-radius:22px;color:#fff;
+  background:linear-gradient(135deg,rgb(255 255 255 / .26),rgb(255 255 255 / .10));
+  -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+  border:1px solid rgb(255 255 255 / .38);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),inset 0 -1px 0 rgb(255 255 255 / .12),0 8px 24px rgb(0 0 0 / .18)}
+.parceira h3{color:#fff;font-size:24px;text-shadow:0 1px 8px rgb(0 0 0 / .25)}
+.parceira-local,.parceira-corpo>p:not(.parceira-local){color:rgb(255 255 255 / .9)!important}
+.parceira .pill{background:rgb(255 255 255 / .22);border:1px solid rgb(255 255 255 / .45);color:#fff}
+.parceira-comodidades li{background:rgb(255 255 255 / .16);border:1px solid rgb(255 255 255 / .3);color:#fff}
+.parceira-rodape{border-top:1px solid rgb(255 255 255 / .25);padding-top:12px}
+.parceira-rodape .link-texto{color:#fff}
+.parceira-clicavel:hover{transform:translateY(-4px);box-shadow:0 26px 52px rgb(15 76 73 / .34),0 2px 6px rgb(0 0 0 / .12)}
+.parceira-clicavel:hover .thumb img{transform:scale(1.05)}
+.parceira-clicavel:focus-visible{outline:3px solid #D92D24;outline-offset:3px}
+
+/* Destaque do restaurante: fotos de fundo e o texto num painel de vidro. */
+.destaque-parceiro{display:grid;grid-template-columns:1fr;grid-template-areas:"tudo";border-radius:30px;min-height:560px;isolation:isolate}
+.destaque-fotos,.destaque-texto{grid-area:tudo}
+.destaque-fotos{min-height:100%;z-index:-1}
+.destaque-texto{align-self:end;justify-self:start;max-width:480px;margin:18px;border-radius:24px;
+  background:linear-gradient(135deg,rgb(255 255 255 / .24),rgb(255 255 255 / .08));
+  -webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  border:1px solid rgb(255 255 255 / .4);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),0 10px 30px rgb(0 0 0 / .25)}
+.destaque-texto p{color:#fff}
+@media(max-width:760px){
+  .destaque-parceiro{min-height:620px}
+  .destaque-fotos{grid-template-columns:1fr 1fr;grid-template-rows:2fr 1fr}
+  .destaque-foto-principal{grid-row:auto;grid-column:1 / 3}
+  .destaque-texto{margin:10px;justify-self:stretch}
+  .parceira{min-height:400px}
+}
+@media(prefers-reduced-motion:reduce){.parceira,.parceira .thumb img{transition:none}.parceira-clicavel:hover{transform:none}.parceira-clicavel:hover .thumb img{transform:none}}
+/* Ajustes do vidro: leve tom escuro para ler bem sobre qualquer foto; foto sempre aparece em cima. */
+.parceira{min-height:0;padding-top:220px}
+.parceira-corpo,.destaque-texto{background:linear-gradient(135deg,rgb(255 255 255 / .22),rgb(8 47 45 / .30))}
+.destaque-texto .btn{min-width:max-content;padding-inline:24px;white-space:nowrap}
+@media(max-width:760px){
+  .destaque-parceiro{grid-template-areas:"fotos" "texto";min-height:0}
+  .destaque-fotos{grid-area:fotos;height:380px;min-height:0}
+  .destaque-texto{grid-area:texto;margin:-110px 10px 10px;max-width:none}
+  .parceira{padding-top:190px}
+}
+@media(min-width:761px){.destaque-parceiro{min-height:0}.destaque-fotos{height:580px;min-height:0;overflow:hidden}.destaque-fotos img{min-height:0}}
+/* 11/12/2026: Trindade Hospeda em /pousadas. */
+.destaque-hospeda .destaque-foto-principal{object-position:50% 60%}
+.hospeda-unidades{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin:0 0 18px}
+.hospeda-unidades .caixa{margin:0;border-radius:20px;background:linear-gradient(135deg,#ffffff,#eef4f2);border:1px solid rgb(15 76 73 / .15)}
+.hospeda-unidades h3{margin:0 0 6px;font:800 22px/1.1 var(--serifa);text-transform:uppercase;color:#0F4C49}
+.hospeda-unidades p{margin:0;font-size:15px;color:var(--ink-2)}
+.hospeda-frase{margin:0 0 14px;font-weight:600;color:#0F4C49}
+.hospeda-galeria{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0 0 32px}
+.hospeda-galeria img{flex:0 0 auto;height:220px;width:auto;border-radius:18px;object-fit:cover;scroll-snap-align:start;box-shadow:0 8px 20px rgb(0 0 0 / .12)}
+@media(max-width:760px){.hospeda-galeria img{height:180px}}
+/* 11/12/2026 (pedido do cliente): menu legível sobre o vídeo da home; foto dos parceiros mais livre do texto. */
+html[data-rota-atual=inicio] .topbar:not(.is-scrolled){background:linear-gradient(180deg,rgb(0 0 0 / .55),rgb(0 0 0 / 0))!important}
+html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){text-shadow:0 1px 6px rgb(0 0 0 / .6)}
+.voucher-regra{margin-top:8px}
+/* Cartão: foto em cima, livre; o vidro só encosta na parte de baixo da foto. */
+.parceira{padding-top:0;grid-template-rows:auto 1fr}
+.parceira .thumb{position:relative;inset:auto;z-index:0;aspect-ratio:4/3}
+.parceira .thumb::after{display:none}
+.parceira-corpo{margin:-34px 12px 12px;position:relative;z-index:1}
+/* Destaque: no computador, fotos à esquerda e vidro à direita encostando pouco nelas. */
+@media(min-width:761px){
+  .destaque-parceiro{grid-template-columns:1.35fr 1fr;grid-template-areas:"fotos texto"}
+  .destaque-fotos{grid-area:fotos;height:520px}
+  .destaque-texto{grid-area:texto;align-self:center;margin:18px 18px 18px -48px;max-width:none}
+}
+@media(max-width:760px){.destaque-texto{margin-top:-36px}}
+@media(min-width:761px){.destaque-parceiro{grid-template-columns:1.6fr 1fr}.destaque-texto{margin-left:-32px}}
+
+/* 11/12/2026 (pedido do cliente): botões em amarelo praia, com texto verde-escuro para leitura. */
+:root{--sol:#FFC93C;--sol-forte:#F2B705;--sol-tinta:#0B2E2C}
+.btn-primario,.nav .nav-cta,.nav-cta,.btn-claro{background:var(--sol)!important;color:var(--sol-tinta)!important;border-color:transparent!important}
+.btn-primario *,.nav-cta *,.btn-claro,.btn-claro *{color:var(--sol-tinta)!important}
+.btn-primario:hover,.nav .nav-cta:hover,.nav-cta:hover,.btn-claro:hover{background:var(--sol-forte)!important}
+.destaque-selo{background:var(--sol);color:var(--sol-tinta)}
+.deslizar-preenche{background:linear-gradient(90deg,rgb(255 201 60 / .7),var(--sol))}
+.deslizar-bolha{color:var(--sol-tinta)}
+.parceira-clicavel:focus-visible{outline-color:var(--sol-forte)}
+/* Deslize para reservar também no amarelo praia. */
+.card-acoes .deslizar{background:var(--sol)!important;border-color:rgb(242 183 5 / .6)!important;box-shadow:0 10px 22px -12px rgb(180 130 0 / .7),inset 0 1px 0 rgb(255 255 255 / .6)!important}
+.deslizar-texto{color:var(--sol-tinta)!important;white-space:nowrap;font-size:14.5px;background:none!important;-webkit-text-fill-color:var(--sol-tinta)}
+.deslizar-preenche{background:linear-gradient(90deg,rgb(242 183 5 / .5),var(--sol-forte))!important}
+.deslizar-bolha{background:#fff!important}
+
+/* 12/12/2026: correções da revisão. */
+/* Menu do celular aberto na home: o painel é claro, então a letra é escura (o texto claro é só da barra sobre o vídeo). */
+@media(max-width:1040px){html[data-rota-atual=inicio] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){color:#10201F;text-shadow:none}}
+/* Avisos: texto branco em fundo escuro; no celular da reserva ficam acima da barra de envio. */
+.torrada{background:rgb(11 46 44 / .96);color:#fff;width:max-content;max-width:min(90vw,460px);border-radius:22px;text-align:center}
+@media(max-width:720px){html[data-rota-atual=reservar] .torrada{bottom:calc(168px + env(safe-area-inset-bottom))}}
+/* Campos claros (o cinza escuro parecia campo desativado). */
+:root .field input,:root .field select,:root .field textarea,:root .outra-data input,:root .pix-copia input{background-color:#FFFDF8;box-shadow:inset 0 1px 2px rgb(16 32 31 / .10)}
+/* Selo amarelo com letra escura dentro do destaque. */
+.destaque-texto p.destaque-selo,.destaque-texto .destaque-selo{color:var(--sol-tinta)}
+/* Botão de largura toda quebra a linha em vez de cortar o texto. */
+.btn-largo{white-space:normal;text-align:center;overflow-wrap:anywhere}

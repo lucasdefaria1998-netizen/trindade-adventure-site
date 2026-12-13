@@ -1,0 +1,20 @@
+# Avisos por e-mail para a equipe (25/11/2026).
+# Worker pequeno que só manda e-mail. O site (Cloudflare Pages) não tem a ligação "send_email",
+# então chama este Worker por uma ligação de serviço (service binding) chamada AVISOS.
+# Sem endereço público: workers_dev e preview_urls desligados — só o site consegue chamar.
+# Os e-mails saem de avisos@trindadeadventury.com.br (domínio com Email Routing) para endereços
+# verificados no Email Routing da conta, o que é gratuito no plano Free.
+name = "trindade-avisos"
+main = "index.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[vars]
+# Quem recebe (separados por vírgula). Precisam estar verificados em Email Routing → Destination addresses
+# e também na lista allowed_destination_addresses abaixo.
+DESTINOS = "lucasdefaria1998@gmail.com"
+
+[[send_email]]
+name = "EMAIL"
+allowed_destination_addresses = ["lucasdefaria1998@gmail.com", "igorsantiagotrindade@gmail.com"]

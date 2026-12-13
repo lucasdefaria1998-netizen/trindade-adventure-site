@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do parceiro | Trindade Adventure</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo.min.css?v=20261202-comodidades">
+<link rel="stylesheet" href="/parceiro.css?v=20261202-crm">
+<link rel="stylesheet" href="/painel-parceiro.css?v=20261213-dash">
+</head>
+<body class="parceiro-body pp">
+<main class="parceiro-pagina parceiro-pagina-larga">
+  <header class="parceiro-topo pp-topo">
+    <a class="pp-marca" href="/" aria-label="Trindade Adventure — site">
+      <svg class="pp-logo" viewBox="0 0 1312 314" role="img" aria-label="Trindade Adventure">
+        <g transform="translate(50,44)">
+          <g transform="translate(0,32)">
+            <g fill="none" stroke="var(--logo-green)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 84 L38 22 L64 66"/><path d="M52 84 L80 40 L116 84"/>
+              <path d="M4 104 q14 -10 28 0 t28 0 t28 0 t28 0"/><path d="M18 126 q14 -10 28 0 t28 0 t28 0"/>
+            </g>
+          </g>
+          <g transform="translate(174,0)" fill="none" stroke="var(--logo-green)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 16 H92 M50 16 V120"/>
+            <path d="M20 120 V14 H56 C86 14 86 68 56 68 H20 M54 68 L86 120" transform="translate(134,0)"/>
+            <path d="M50 14 V120" transform="translate(268,0)"/>
+            <path d="M18 120 V14 L82 120 V14" transform="translate(402,0)"/>
+            <path d="M20 14 V120 H48 C90 120 90 14 48 14 Z" transform="translate(536,0)"/>
+            <path d="M8 120 L50 14 L92 120 M26 76 H74" transform="translate(670,0)"/>
+            <path d="M20 14 V120 H48 C90 120 90 14 48 14 Z" transform="translate(804,0)"/>
+            <path d="M88 14 H20 V120 H88 M20 67 H72" transform="translate(938,0)"/>
+          </g>
+          <g transform="translate(174,164) scale(0.44)" fill="none" stroke="var(--logo-sand)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 120 L50 14 L92 120 M26 76 H74"/>
+            <path d="M20 14 V120 H48 C90 120 90 14 48 14 Z" transform="translate(134,0)"/>
+            <path d="M10 14 L50 120 L90 14" transform="translate(268,0)"/>
+            <path d="M88 14 H20 V120 H88 M20 67 H72" transform="translate(402,0)"/>
+            <path d="M18 120 V14 L82 120 V14" transform="translate(536,0)"/>
+            <path d="M8 16 H92 M50 16 V120" transform="translate(670,0)"/>
+            <path d="M18 14 V82 C18 116 82 116 82 82 V14" transform="translate(804,0)"/>
+            <path d="M20 120 V14 H56 C86 14 86 68 56 68 H20 M54 68 L86 120" transform="translate(938,0)"/>
+            <path d="M88 14 H20 V120 H88 M20 67 H72" transform="translate(1072,0)"/>
+          </g>
+        </g>
+      </svg>
+    </a>
+    <p class="pp-rotulo">Painel do parceiro</p>
+    <h1 id="pTitulo">Painel do parceiro</h1>
+    <p id="pSub">Carregando…</p>
+    <p class="pp-status" id="pStatus" hidden></p>
+  </header>
+  <p class="parceiro-aviso" id="pPendente" hidden>Seu cadastro está <b>em aprovação</b>. Os QR codes já podem ser impressos; o voucher passa a valer assim que a Trindade Adventure aprovar.</p>
+
+  <p class="parceiro-ajuda" id="pRepasse" hidden></p>
+  <h2 class="pp-secao" id="tResumo" hidden>Desde o início</h2>
+  <section class="parceiro-resumo" id="pResumo" hidden>
+    <div><b id="pQtd">0</b><span id="rQtd">vouchers</span></div>
+    <div><b id="pPessoas">0</b><span id="rPessoas">pessoas</span></div>
+    <div><b id="pValor">R$ 0</b><span id="rValor">em vouchers</span></div>
+    <div><b id="pScans">0</b><span>leituras do QR de indicação</span></div>
+  </section>
+
+  <div class="painel-busca" id="pBusca" hidden>
+    <button class="painel-mic" id="pMic" type="button" aria-label="Falar com o painel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <span id="pMicDica">Toque e fale: “minhas vendas”, “imprimir QR”, “o que tenho no restaurante”, “atualizar”.</span>
+  </div>
+
+  <h2 class="pp-secao" id="tDash" hidden>Dashboard</h2>
+  <section class="parceiro-cartao pp-dash" id="pGrafico" hidden>
+    <div class="pp-controles">
+      <div class="pp-periodo" role="group" aria-label="Período">
+        <button type="button" data-periodo="7" aria-pressed="false">7 dias</button>
+        <button type="button" data-periodo="30" aria-pressed="true">30 dias</button>
+        <button type="button" data-periodo="90" aria-pressed="false">90 dias</button>
+        <button type="button" data-periodo="mes" aria-pressed="false">Este mês</button>
+      </div>
+      <div class="pp-periodo" role="group" aria-label="Mostrar no gráfico">
+        <button type="button" data-medida="n" aria-pressed="true">Pessoas</button>
+        <button type="button" data-medida="v" aria-pressed="false">Reais</button>
+      </div>
+    </div>
+    <div class="pp-kpis" id="pDashKpis"></div>
+    <h2 id="pGraficoTitulo">Últimos 30 dias</h2>
+    <div class="painel-graf" id="pGraficoSvg"></div>
+    <p class="parceiro-ajuda" id="pGraficoDica">Toque numa barra para ver o dia.</p>
+    <ul class="pp-insights" id="pInsights"></ul>
+  </section>
+
+  <section class="parceiro-cartao" id="pComodidades" hidden>
+    <h2>O que o seu restaurante oferece</h2>
+    <p class="parceiro-ajuda">Marque o que tem. Aparece para os clientes na página de parceiros da Trindade Adventure.</p>
+    <form id="pComForm" class="comodidades">
+      <label><input type="checkbox" name="comodidades" value="pe_na_areia"> Pé na areia</label>
+      <label><input type="checkbox" name="comodidades" value="cadeira_guarda_sol"> Cadeira e guarda-sol</label>
+      <label><input type="checkbox" name="comodidades" value="musica_ao_vivo"> Música ao vivo</label>
+      <label><input type="checkbox" name="comodidades" value="banheiro"> Banheiro</label>
+      <label><input type="checkbox" name="comodidades" value="estacionamento"> Estacionamento</label>
+      <button class="btn btn-primario" type="submit">Salvar</button>
+      <span class="parceiro-ajuda" id="pComMsg" aria-live="polite"></span>
+    </form>
+  </section>
+
+  <h2 class="pp-secao" id="tQrs" hidden>Seus QR codes</h2>
+  <section class="parceiro-qrs" id="pQrs" hidden>
+    <div class="qr-caixa" id="caixaVoucher">
+      <h2>QR do voucher</h2>
+      <p>Para o balcão. O turista lê no dia do passeio e confirma o voucher aqui.</p>
+      <div class="qr-img" id="qrVoucher"></div>
+      <code id="urlVoucher"></code>
+      <button class="btn btn-secundario" type="button" data-imprimir="voucher">Imprimir</button>
+    </div>
+    <div class="qr-caixa">
+      <h2>QR de indicação</h2>
+      <p>Para cartões e adesivos. Leva o cliente ao site da Trindade Adventure com a sua indicação.</p>
+      <div class="qr-img" id="qrIndicacao"></div>
+      <code id="urlIndicacao"></code>
+      <button class="btn btn-secundario" type="button" data-imprimir="indicacao">Imprimir</button>
+    </div>
+  </section>
+
+  <section class="parceiro-cartao" id="pLista" hidden>
+    <div class="lista-topo"><h2 id="pListaTitulo">Vouchers usados aqui</h2><button class="btn btn-secundario btn-sm" type="button" id="pAtualizar">Atualizar</button></div>
+    <div class="tabela-rolar"><table class="parceiro-tabela"><thead id="pCabecalho"><tr><th>Número</th><th>Data</th><th>Reserva</th><th>Pessoas</th><th>Valor</th></tr></thead><tbody id="pVouchers"></tbody></table></div>
+    <p class="parceiro-ajuda" id="pVazio" hidden>Nenhum voucher ainda.</p>
+  </section>
+
+  <p class="parceiro-msg erro" id="pErro" hidden></p>
+  <nav class="pp-atalhos" id="pAtalhos" aria-label="Ir para" hidden>
+    <a href="#tDash" data-alvo="pGrafico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</a>
+    <a href="#tResumo" data-alvo="pResumo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Resumo</a>
+    <a href="#tQrs" data-alvo="pQrs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg>QR</a>
+    <a href="#pComodidades" data-alvo="pComodidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-7h6v7"/></svg>Oferecemos</a>
+    <a href="#pLista" data-alvo="pLista"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span id="pAtalhoLista">Vouchers</span></a>
+  </nav>
+  <p class="parceiro-ajuda">Guarde o endereço desta página (favoritos): ele é o seu acesso. Não compartilhe.</p>
+</main>
+<script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
+<script src="/painel-parceiro.js?v=20261213-guia" defer></script>
+</body>
+</html>
