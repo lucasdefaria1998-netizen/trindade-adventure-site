@@ -29,8 +29,13 @@
         desenharGrafico(j); mostrarComodidades(p); $("pBusca").hidden = !Rec;
         $("pTitulo").textContent = p.nome;
         var vend = p.tipo === "Vendedor" || p.tipo === "Barqueiro";
-        $("pSub").textContent = (vend ? p.tipo : p.tipo + " · parceiro") + " Trindade Adventure" + (p.status === "ativo" ? " · aprovado" : p.status === "recusado" ? " · desativado" : "");
+        $("pSub").textContent = (vend ? p.tipo : p.tipo + " · parceiro") + " Trindade Adventure";
         $("pPendente").hidden = p.status !== "pendente";
+        var st = $("pStatus");
+        st.className = "pp-status pp-status-" + (p.status === "ativo" ? "ok" : p.status === "pendente" ? "espera" : "off");
+        st.textContent = p.status === "ativo" ? (vend ? "Aprovado — o seu QR já conta as indicações" : "Aprovado — o voucher já vale aqui")
+          : p.status === "pendente" ? "Em aprovação pela equipe" : "Desativado — fale com a equipe";
+        st.hidden = false;
         var rep = $("pRepasse");
         rep.textContent = (vend ? "Você ganha R$ 10 por pessoa de cada passeio fechado por quem leu o seu QR. A comissão conta quando o passeio é pago e vai por Pix" + (p.pix ? " na chave " + p.pix : "") + "."
           : "Repasse dos vouchers: todo dia a partir das 19h, por Pix" + (p.pix ? " na chave " + p.pix : "") + ".") +
@@ -45,7 +50,10 @@
           return "<tr><td><b>" + esc(v.numero) + "</b></td><td>" + esc(dataBR(v.data_passeio)) + "</td><td>" + esc(v.reserva_codigo) + "</td><td>" + Number(v.pessoas) + "</td><td>" + real(v.valor) + "</td></tr>";
         }).join("");
         $("pVazio").hidden = j.vouchers.length > 0;
-        ["pResumo", "pQrs", "pLista"].forEach(function (id) { $(id).hidden = false; });
+        ["pResumo", "pQrs", "pLista", "tResumo", "tQrs"].forEach(function (id) { $(id).hidden = false; });
+        $("pAtalhoLista").textContent = vend ? "Vendas" : "Vouchers";
+        Array.prototype.forEach.call(document.querySelectorAll("#pAtalhos [data-alvo]"), function (a) { a.hidden = $(a.dataset.alvo).hidden; });
+        $("pAtalhos").hidden = false;
         // Vendedor: só o QR de indicação (o voucher é usado no balcão de um negócio parceiro) e as comissões.
         if (vend) {
           $("caixaVoucher").hidden = true;

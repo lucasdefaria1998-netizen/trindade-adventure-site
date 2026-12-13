@@ -1,0 +1,54 @@
+/* 13/12/2026: painel do parceiro com a mesma identidade do painel da equipe (só esta página carrega este arquivo). */
+@font-face{font-family:"Big Shoulders Display";font-style:normal;font-weight:800 900;font-display:swap;src:url(/assets/fontes/big-shoulders-display-latin-v24.woff2) format("woff2")}
+body.pp{
+  --mata:#0B4F3A; --mata-escura:#083B2B; --mata-funda:#062E22; --mar:#1F6F8B;
+  --sol:#FFC93C; --sol-forte:#F2B705; --sol-tinta:#0B2E2C;
+  --pp-linha:#E4DCCB; --pp-sombra:0 1px 2px rgb(16 32 31 / .05),0 6px 20px -8px rgb(16 32 31 / .16);
+  --pp-titulo:"Big Shoulders Display","Work Sans",sans-serif;
+  background:radial-gradient(1000px 420px at 100% 0,rgb(31 111 139 / .10),transparent 60%),radial-gradient(800px 380px at 0 0,rgb(255 201 60 / .14),transparent 60%),#F5F1E8;
+  background-attachment:fixed;
+}
+body.pp .parceiro-pagina{padding-top:0;padding-bottom:110px}
+
+/* Topo verde-mata com o logo. */
+.pp-topo{position:relative;margin:0 -16px 20px;padding:22px 22px 24px;border-radius:0 0 24px 24px;background:linear-gradient(160deg,var(--mata) 0%,var(--mata-escura) 65%,var(--mata-funda) 100%);color:#fff;box-shadow:0 14px 30px -18px rgb(6 46 34 / .7);--logo-green:#FFFFFF;--logo-sand:var(--sol)}
+@media(min-width:900px){.pp-topo{margin:16px 0 22px;border-radius:24px}}
+.pp-marca{display:inline-block;border-radius:8px}
+.pp-logo{display:block;width:170px;height:auto}
+.pp-rotulo{margin:16px 0 0!important;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:rgb(255 255 255 / .62)!important}
+body.pp .pp-topo h1{margin:4px 0 6px;font-family:var(--pp-titulo);font-weight:800;font-size:clamp(34px,8vw,48px);line-height:1;letter-spacing:.01em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
+body.pp .pp-topo p{color:rgb(255 255 255 / .82)}
+.pp-status{display:inline-flex;align-items:center;gap:8px;margin:14px 0 0!important;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:600}
+.pp-status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pp-status[hidden]{display:none}
+body.pp .pp-status-ok{background:var(--sol);color:var(--sol-tinta)}
+body.pp .pp-status-espera{background:rgb(255 255 255 / .14);color:#fff;border:1px solid rgb(255 255 255 / .35)}
+body.pp .pp-status-off{background:#F8E1D8;color:#8f3524}
+
+/* Títulos dos blocos. */
+.pp-secao{margin:26px 0 12px;padding-left:12px;border-left:4px solid var(--sol);font-family:var(--pp-titulo);font-weight:800;font-size:26px;line-height:1.1;letter-spacing:.01em;text-transform:uppercase;color:var(--mata);scroll-margin-top:16px}
+.pp-secao[hidden]{display:none}
+
+/* Cartões. */
+body.pp .parceiro-cartao,body.pp .qr-caixa,body.pp .parceiro-resumo div{border-color:var(--pp-linha);box-shadow:var(--pp-sombra)}
+body.pp .parceiro-cartao{scroll-margin-top:16px}
+body.pp .parceiro-cartao h2,body.pp .qr-caixa h2{font-family:var(--pp-titulo);font-weight:800;text-transform:uppercase;letter-spacing:.01em;color:var(--mata);font-size:22px}
+body.pp .parceiro-resumo div{position:relative;overflow:hidden;padding:18px 14px 14px}
+body.pp .parceiro-resumo div::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--mata),var(--mar))}
+body.pp .parceiro-resumo div:first-child::before{background:linear-gradient(90deg,var(--sol),var(--sol-forte))}
+body.pp .parceiro-resumo b{font-family:var(--pp-titulo);font-weight:800;font-size:clamp(26px,5vw,34px);line-height:1.1;color:var(--mata);white-space:nowrap}
+body.pp .qr-caixa .qr-img{padding:10px;border-radius:14px;background:#fff;border:1px dashed var(--pp-linha)}
+body.pp .parceiro-tabela th{color:var(--mata);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+body.pp .parceiro-tabela tbody tr:hover td{background:rgb(11 79 58 / .04)}
+body.pp .parceiro-aviso{border-radius:14px;background:#FFF3D1;border-color:#F2D58A;color:var(--sol-tinta)}
+body.pp .btn-secundario{border-radius:999px!important}
+body.pp .btn-primario{border-radius:999px}
+body.pp .painel-mic{box-shadow:var(--pp-sombra);border-color:var(--pp-linha)}
+
+/* Atalhos fixos embaixo (no celular, o parceiro vai direto ao bloco). */
+.pp-atalhos{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;display:flex;gap:4px;padding:6px;border-radius:22px;background:rgb(8 59 43 / .94);box-shadow:0 12px 30px -10px rgb(6 46 34 / .7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);max-width:calc(100vw - 24px)}
+.pp-atalhos[hidden],.pp-atalhos a[hidden]{display:none}
+.pp-atalhos a{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:72px;min-height:48px;padding:7px 10px;border-radius:16px;color:rgb(255 255 255 / .85);font-size:12px;font-weight:600;text-decoration:none}
+.pp-atalhos a:hover,.pp-atalhos a:focus-visible{background:var(--sol);color:var(--sol-tinta)}
+.pp-atalhos svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media print{.pp-atalhos{display:none!important}}
