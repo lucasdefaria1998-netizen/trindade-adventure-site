@@ -197,12 +197,107 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
 .pendente-acoes{display:flex;gap:8px}
 .pendente-acoes .btn{min-height:44px;padding:10px 22px;font-size:15px}
 .abas-parceiros{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+
+/* 13/12/2026: identidade da Trindade Adventure no painel (mesmas cores, fontes e logo do site). */
+@font-face{font-family:"Work Sans";font-style:normal;font-weight:300 700;font-display:swap;src:url(/assets/fontes/work-sans-latin-v24.woff2) format("woff2")}
+@font-face{font-family:"Big Shoulders Display";font-style:normal;font-weight:800 900;font-display:swap;src:url(/assets/fontes/big-shoulders-display-latin-v24.woff2) format("woff2")}
+:root{
+  --mata:#0B4F3A; --mata-escura:#083B2B; --mata-funda:#062E22; --mar:#1F6F8B;
+  --sol:#FFC93C; --sol-forte:#F2B705; --sol-tinta:#0B2E2C;
+  --bg:#F5F1E8; --surface:#FFFFFF; --surface-2:#EFE9DC; --line:#E4DCCB; --line-2:#CFC4AA;
+  --ink:#1B1A17; --ink-2:#3D3A33; --muted:#6A6457;
+  --accent:#0B4F3A; --accent-ink:#FFFFFF; --gold:#C98A00;
+  --ok:#0D6B38; --ok-bg:#E1EFE6; --warn:#8A5A00; --warn-bg:#FBEFCF; --bad:#A33A22; --bad-bg:#F8E1D8;
+  --display:"Work Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --titulo:"Big Shoulders Display","Work Sans",sans-serif;
+  --sombra:0 1px 2px rgb(16 32 31 / .05),0 6px 20px -8px rgb(16 32 31 / .14);
+}
+body{background:radial-gradient(1200px 500px at 100% -10%,rgb(31 111 139 / .10),transparent 60%),radial-gradient(900px 420px at 20% -20%,rgb(255 201 60 / .14),transparent 60%),var(--bg);background-attachment:fixed}
+/* Menu lateral verde-mata, com o logo em claro. */
+.lateral{background:linear-gradient(180deg,var(--mata) 0%,var(--mata-escura) 62%,var(--mata-funda) 100%);border-right:0;color:#E8F0EC;--logo-green:#FFFFFF;--logo-sand:var(--sol)}
+.lateral .marca{flex-direction:column;align-items:flex-start;gap:6px;padding:8px 8px 18px;border-bottom:1px solid rgb(255 255 255 / .12)}
+.lateral .marca-logo{display:block;width:190px;height:auto}
+.lateral .marca small{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgb(255 255 255 / .62);padding-left:4px}
+.lateral .grupo{color:rgb(255 255 255 / .5)}
+.lateral .abas button{color:rgb(255 255 255 / .82)}
+.lateral .abas button:hover{background:rgb(255 255 255 / .09);color:#fff}
+.lateral .abas button[aria-current="true"]{background:var(--sol);color:var(--sol-tinta);box-shadow:0 6px 16px -8px rgb(0 0 0 / .5)}
+.lateral .pe{border-top-color:rgb(255 255 255 / .12);color:rgb(255 255 255 / .6)}
+.lateral .pe .btn{background:transparent;color:#fff;border-color:rgb(255 255 255 / .3)}
+.lateral .pe .btn:hover{border-color:#fff}
+/* Título de cada seção no estilo do site. */
+header.topo{border-bottom:0;padding:6px 0 4px}
+header.topo .titulos h1{font-family:var(--titulo);font-weight:800;font-size:34px;line-height:1;letter-spacing:.01em;text-transform:uppercase;color:var(--mata)}
+header.topo .titulos p{font-size:13px;margin-top:6px}
+header.topo .titulos{position:relative;padding-left:14px}
+header.topo .titulos::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:4px;border-radius:4px;background:linear-gradient(180deg,var(--sol),var(--mar))}
+/* Cartões claros, cantos maiores e sombra leve. */
+.card,.kpi,.funil .et,.entrada-item,.msg{border-radius:14px;border-color:var(--line);box-shadow:var(--sombra)}
+.kpi{position:relative;overflow:hidden;padding:16px 16px 14px}
+.kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--mata),var(--mar))}
+.kpi:first-child::before{background:linear-gradient(90deg,var(--sol),var(--sol-forte))}
+.kpi .v{font-family:var(--titulo);font-weight:800;font-size:32px;letter-spacing:.01em;color:var(--mata)}
+.card h3{font-size:15px;color:var(--mata)}
+.btn{border-radius:999px}
+.btn.primary{background:var(--sol);color:var(--sol-tinta);border-color:transparent}
+.btn.primary:hover{background:var(--sol-forte)}
+.busca input{border-radius:999px;padding:11px 18px;box-shadow:var(--sombra);border-color:var(--line)}
+.mic{box-shadow:var(--sombra)}
+.periodo button[aria-pressed="true"]{background:var(--mata);border-color:var(--mata);color:#fff}
+.pill{border-radius:999px;padding:3px 9px}
+.slot{border-radius:10px}
+.graf-col .barra-v{background:linear-gradient(180deg,var(--mar),var(--mata));border-radius:6px 6px 0 0}
+.graf-col.pico .barra-v{background:linear-gradient(180deg,var(--sol),var(--sol-forte))}
+.barras .fill,.hbar .t i,.slot .barra i{background:linear-gradient(90deg,var(--mata),var(--mar))}
+th{color:var(--mata)}
+tr:hover td{background:rgb(11 79 58 / .035)}
+dialog{border-radius:16px}
+.menu-lateral{background:var(--mata);color:#fff;border-color:var(--mata)}
+.app>.wrap{min-width:0}
+header.topo{flex-wrap:nowrap}
+header.topo .titulos{min-width:0;flex:1}
+header.topo .titulos p{overflow-wrap:anywhere}
+.kpi .v{font-size:clamp(22px,2.6vw,32px);white-space:nowrap}
+@media (max-width:600px){header.topo .titulos h1{font-size:28px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:24px}}
 </style>
 </head>
 <body>
 <div class="app" id="app">
 <aside class="lateral" aria-label="Menu do painel">
-  <div class="marca"><i>TA</i><div><b>Trindade Adventure</b><small>Painel da operação</small></div></div>
+  <div class="marca">
+<svg class="marca-logo" viewBox="0 0 1312 314" role="img" aria-label="Trindade Adventure">
+        <g transform="translate(50,44)">
+          <g transform="translate(0,32)">
+            <g fill="none" stroke="var(--logo-green)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 84 L38 22 L64 66"/><path d="M52 84 L80 40 L116 84"/>
+              <path d="M4 104 q14 -10 28 0 t28 0 t28 0 t28 0"/><path d="M18 126 q14 -10 28 0 t28 0 t28 0"/>
+            </g>
+          </g>
+          <g transform="translate(174,0)" fill="none" stroke="var(--logo-green)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 16 H92 M50 16 V120"/>
+            <path d="M20 120 V14 H56 C86 14 86 68 56 68 H20 M54 68 L86 120" transform="translate(134,0)"/>
+            <path d="M50 14 V120" transform="translate(268,0)"/>
+            <path d="M18 120 V14 L82 120 V14" transform="translate(402,0)"/>
+            <path d="M20 14 V120 H48 C90 120 90 14 48 14 Z" transform="translate(536,0)"/>
+            <path d="M8 120 L50 14 L92 120 M26 76 H74" transform="translate(670,0)"/>
+            <path d="M20 14 V120 H48 C90 120 90 14 48 14 Z" transform="translate(804,0)"/>
+            <path d="M88 14 H20 V120 H88 M20 67 H72" transform="translate(938,0)"/>
+          </g>
+          <g transform="translate(174,164) scale(0.44)" fill="none" stroke="var(--logo-sand)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 120 L50 14 L92 120 M26 76 H74"/>
+            <path d="M20 14 V120 H48 C90 120 90 14 48 14 Z" transform="translate(134,0)"/>
+            <path d="M10 14 L50 120 L90 14" transform="translate(268,0)"/>
+            <path d="M88 14 H20 V120 H88 M20 67 H72" transform="translate(402,0)"/>
+            <path d="M18 120 V14 L82 120 V14" transform="translate(536,0)"/>
+            <path d="M8 16 H92 M50 16 V120" transform="translate(670,0)"/>
+            <path d="M18 14 V82 C18 116 82 116 82 82 V14" transform="translate(804,0)"/>
+            <path d="M20 120 V14 H56 C86 14 86 68 56 68 H20 M54 68 L86 120" transform="translate(938,0)"/>
+            <path d="M88 14 H20 V120 H88 M20 67 H72" transform="translate(1072,0)"/>
+          </g>
+        </g>
+      </svg>
+    <small>Painel da operação</small>
+  </div>
   <nav class="abas" role="tablist">
     <span class="grupo">Visão geral</span>
     <button role="tab" data-aba="dashboard" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
