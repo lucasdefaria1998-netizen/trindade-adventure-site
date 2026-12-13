@@ -82,28 +82,79 @@
     else imprimir("Conheça os passeios da Trindade Adventure", "Indicação de " + p.nome, location.origin + "/p/" + p.codigo);
   });
 
-  /* ---------- 02/12/2026: gráfico dos últimos 30 dias, comodidades e voz ---------- */
+  /* ---------- 13/12/2026: dashboard do parceiro (período, comparação, dia mais forte, repasse de hoje) ----------
+     Tudo calculado aqui, só com os vouchers (restaurante etc.) ou as comissões (vendedor) que o painel já recebe. */
+  var periodo = 30, medida = "n";
+  var MES_NOME = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  var SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  var diaSP = function (iso) { var d = new Date(iso); return isNaN(d) ? String(iso || "").slice(0, 10) : new Date(d.getTime() - 3 * 3600000).toISOString().slice(0, 10); };
+  var hojeSP = function () { return new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); };
+  var maisDias = function (iso, n) { return new Date(Date.parse(iso + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10); };
+  function ehVendedor(j) { return !!(j.comissoes && (j.parceiro.tipo === "Vendedor" || j.parceiro.tipo === "Barqueiro")); }
+  function itensDo(j) {
+    if (ehVendedor(j)) return j.comissoes.lista.filter(function (c) { return c.situacao === "a_receber" || c.situacao === "paga"; })
+      .map(function (c) { return { dia: String(c.data).slice(0, 10), n: Number(c.pessoas) || 0, v: Number(c.valor) || 0, q: 1, paga: c.situacao === "paga" }; });
+    return j.vouchers.map(function (v) { return { dia: v.criado_em ? diaSP(v.criado_em) : String(v.data_passeio).slice(0, 10), n: Number(v.pessoas) || 0, v: Number(v.valor) || 0, q: 1 }; });
+  }
+  function soma(lista, de, ate) {
+    return lista.reduce(function (a, x) { if (x.dia >= de && x.dia <= ate) { a.n += x.n; a.v += x.v; a.q += x.q; } return a; }, { n: 0, v: 0, q: 0 });
+  }
   function desenharGrafico(j) {
-    var vend = j.comissoes && (j.parceiro.tipo === "Vendedor" || j.parceiro.tipo === "Barqueiro");
-    var itens = vend ? j.comissoes.lista.filter(function (c) { return c.situacao === "a_receber" || c.situacao === "paga"; }).map(function (c) { return { dia: c.data, n: c.pessoas, v: c.valor }; })
-      : j.vouchers.map(function (v) { return { dia: String(v.criado_em || v.data_passeio).slice(0, 10), n: Number(v.pessoas), v: Number(v.valor) }; });
-    var por = {}; itens.forEach(function (x) { por[x.dia] = por[x.dia] || { n: 0, v: 0 }; por[x.dia].n += x.n; por[x.dia].v += x.v; });
-    var hoje = new Date(Date.now() - 3 * 3600000), dias = [];
-    for (var i = 29; i >= 0; i--) { var d = new Date(hoje - i * 86400000).toISOString().slice(0, 10); dias.push({ dia: d, n: (por[d] || {}).n || 0, v: (por[d] || {}).v || 0 }); }
-    var max = Math.max.apply(null, [1].concat(dias.map(function (x) { return x.n; }))), W = 600, H = 150, base = H - 20, lw = W / 30;
+    var vend = ehVendedor(j), itens = itensDo(j), hoje = hojeSP();
+    var inicio = periodo === "mes" ? hoje.slice(0, 8) + "01" : maisDias(hoje, -(periodo - 1));
+    var por = {}; itens.forEach(function (x) { var d = por[x.dia] = por[x.dia] || { n: 0, v: 0 }; d.n += x.n; d.v += x.v; });
+    var dias = []; for (var d = inicio; d <= hoje; d = maisDias(d, 1)) dias.push({ dia: d, n: (por[d] || {}).n || 0, v: (por[d] || {}).v || 0 });
+    var t = soma(itens, inicio, hoje);
+
+    // Números do período.
+    var kpis = vend
+      ? [["Pessoas indicadas", t.n], ["Vendas", t.q], ["Comissão", real(t.v)], ["Média por venda", t.q ? (t.n / t.q).toFixed(1).replace(".", ",") + " pessoas" : "—"]]
+      : [["Vouchers", t.q], ["Pessoas", t.n], ["Em vouchers", real(t.v)], ["Pessoas por voucher", t.q ? (t.n / t.q).toFixed(1).replace(".", ",") : "—"]];
+    $("pDashKpis").innerHTML = kpis.map(function (k) { return '<div><span>' + esc(k[0]) + "</span><b>" + esc(String(k[1])) + "</b></div>"; }).join("");
+
+    // Gráfico.
+    var max = Math.max.apply(null, [1].concat(dias.map(function (x) { return x[medida]; }))), W = 600, H = 150, base = H - 20, lw = W / dias.length, cada = Math.ceil(dias.length / 7);
     var svg = dias.map(function (x, i) {
-      var h = x.n / max * (base - 6), bx = i * lw + lw * 0.15, bw = lw * 0.7;
+      var h = x[medida] / max * (base - 6), bx = i * lw + lw * 0.15, bw = Math.max(1.5, lw * 0.7);
       return '<g class="g-dia" data-dia="' + x.dia + '" data-txt="' + esc(dataBR(x.dia) + ": " + x.n + " pessoas · " + real(x.v)) + '"><rect x="' + (i * lw) + '" y="0" width="' + lw + '" height="' + base + '" fill="transparent"/>' +
-        (h > 0 ? '<rect class="g-barra" x="' + bx + '" y="' + (base - h) + '" width="' + bw + '" height="' + h + '" rx="3"/>' : "") +
-        (i % 5 === 0 ? '<text x="' + (i * lw + lw / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + x.dia.slice(8, 10) + "/" + x.dia.slice(5, 7) + "</text>" : "") + "</g>";
+        (h > 0 ? '<rect class="g-barra" x="' + bx + '" y="' + (base - h) + '" width="' + bw + '" height="' + h + '" rx="' + Math.min(3, bw / 2) + '"/>' : "") +
+        (i % cada === 0 ? '<text x="' + (i * lw + lw / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + x.dia.slice(8, 10) + "/" + x.dia.slice(5, 7) + "</text>" : "") + "</g>";
     }).join("");
-    var total = dias.reduce(function (a, x) { return a + x.n; }, 0);
-    $("pGraficoTitulo").textContent = "Últimos 30 dias";
-    $("pGraficoDica").textContent = total + (vend ? " pessoas fecharam pelo seu QR." : " pessoas usaram o voucher aqui.") + " Toque numa barra para ver o dia.";
+    $("pGraficoTitulo").textContent = (periodo === "mes" ? "Este mês" : "Últimos " + periodo + " dias") + (medida === "n" ? " · pessoas por dia" : " · reais por dia");
+    $("pGraficoDica").textContent = t.n + (vend ? " pessoas fecharam pelo seu QR no período." : " pessoas usaram o voucher aqui no período.") + " Toque numa barra para ver o dia.";
     $("pGraficoSvg").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc($("pGraficoTitulo").textContent) + '"><line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" class="g-base"/>' + svg + "</svg>";
-    $("pGrafico").hidden = false;
+
+    // Destaques: mês x mês passado, dia da semana mais forte, hoje / a receber.
+    var ins = [], ini = hoje.slice(0, 8) + "01", fimAnt = maisDias(ini, -1), iniAnt = fimAnt.slice(0, 8) + "01";
+    var diaHoje = Number(hoje.slice(8, 10)), corte = maisDias(iniAnt, diaHoje - 1); if (corte > fimAnt) corte = fimAnt;
+    var esteMes = soma(itens, ini, hoje).n, mesPassado = soma(itens, iniAnt, corte).n, mes = Number(hoje.slice(5, 7)) - 1, ateDia = " até o dia " + Number(corte.slice(8, 10));
+    if (esteMes || mesPassado) {
+      var dif = esteMes - mesPassado, cls = dif > 0 ? "sobe" : dif < 0 ? "desce" : "igual";
+      ins.push('<li class="pp-ins-' + cls + '"><b>' + (dif > 0 ? "▲ " : dif < 0 ? "▼ " : "= ") + esc(MES_NOME[mes]) + ": " + esteMes + " pessoas</b><span>" +
+        (mesPassado ? (dif === 0 ? "igual a " : Math.abs(dif) + (dif > 0 ? " a mais que " : " a menos que ")) + esc(MES_NOME[(mes + 11) % 12]) + ateDia + " (" + mesPassado + ")" : "sem movimento em " + esc(MES_NOME[(mes + 11) % 12]) + ateDia) + ".</span></li>");
+    }
+    var semana = [0, 0, 0, 0, 0, 0, 0]; itens.forEach(function (x) { if (x.dia >= inicio && x.dia <= hoje) semana[new Date(x.dia + "T12:00:00Z").getUTCDay()] += x.n; });
+    var forte = semana.indexOf(Math.max.apply(null, semana));
+    if (semana[forte] > 0) ins.push("<li><b>" + esc(SEMANA[forte].charAt(0).toUpperCase() + SEMANA[forte].slice(1)) + " é o dia mais forte</b><span>" + semana[forte] + " pessoas nesse dia da semana, no período.</span></li>");
+    if (vend) {
+      var c = j.comissoes.totais || {};
+      ins.push("<li class=\"pp-ins-sol\"><b>A receber: " + esc(real(c.aReceber)) + "</b><span>Já recebido: " + esc(real(c.pago)) + ". A comissão vai por Pix quando o passeio é pago.</span></li>");
+    } else {
+      var h0 = soma(itens, hoje, hoje);
+      ins.push("<li class=\"pp-ins-sol\"><b>Hoje: " + h0.q + (h0.q === 1 ? " voucher" : " vouchers") + " · " + esc(real(h0.v)) + "</b><span>" + (h0.q ? "Repasse por Pix a partir das 19h." : "Nenhum voucher usado aqui hoje até agora.") + "</span></li>");
+    }
+    $("pInsights").innerHTML = ins.join("");
+    $("pGrafico").hidden = false; $("tDash").hidden = false;
   }
   document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-periodo],[data-medida]");
+    if (b && dados) {
+      var grupo = b.dataset.periodo ? "[data-periodo]" : "[data-medida]";
+      if (b.dataset.periodo) periodo = b.dataset.periodo === "mes" ? "mes" : Number(b.dataset.periodo); else medida = b.dataset.medida;
+      document.querySelectorAll(grupo).forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      desenharGrafico(dados);
+      return;
+    }
     var g = e.target.closest && e.target.closest(".g-dia");
     if (!g) return;
     document.querySelectorAll(".g-dia.ativo").forEach(function (x) { x.classList.remove("ativo"); });

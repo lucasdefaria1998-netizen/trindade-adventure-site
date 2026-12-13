@@ -8,7 +8,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/estilo.min.css?v=20261202-comodidades">
 <link rel="stylesheet" href="/parceiro.css?v=20261202-crm">
-<link rel="stylesheet" href="/painel-parceiro.css?v=20261213-visual">
+<link rel="stylesheet" href="/painel-parceiro.css?v=20261213-dash">
 </head>
 <body class="parceiro-body pp">
 <main class="parceiro-pagina parceiro-pagina-larga">
@@ -54,7 +54,7 @@
   <p class="parceiro-aviso" id="pPendente" hidden>Seu cadastro está <b>em aprovação</b>. Os QR codes já podem ser impressos; o voucher passa a valer assim que a Trindade Adventure aprovar.</p>
 
   <p class="parceiro-ajuda" id="pRepasse" hidden></p>
-  <h2 class="pp-secao" id="tResumo" hidden>Resumo</h2>
+  <h2 class="pp-secao" id="tResumo" hidden>Desde o início</h2>
   <section class="parceiro-resumo" id="pResumo" hidden>
     <div><b id="pQtd">0</b><span id="rQtd">vouchers</span></div>
     <div><b id="pPessoas">0</b><span id="rPessoas">pessoas</span></div>
@@ -67,10 +67,25 @@
     <span id="pMicDica">Toque e fale: “minhas vendas”, “imprimir QR”, “o que tenho no restaurante”, “atualizar”.</span>
   </div>
 
-  <section class="parceiro-cartao" id="pGrafico" hidden>
+  <h2 class="pp-secao" id="tDash" hidden>Dashboard</h2>
+  <section class="parceiro-cartao pp-dash" id="pGrafico" hidden>
+    <div class="pp-controles">
+      <div class="pp-periodo" role="group" aria-label="Período">
+        <button type="button" data-periodo="7" aria-pressed="false">7 dias</button>
+        <button type="button" data-periodo="30" aria-pressed="true">30 dias</button>
+        <button type="button" data-periodo="90" aria-pressed="false">90 dias</button>
+        <button type="button" data-periodo="mes" aria-pressed="false">Este mês</button>
+      </div>
+      <div class="pp-periodo" role="group" aria-label="Mostrar no gráfico">
+        <button type="button" data-medida="n" aria-pressed="true">Pessoas</button>
+        <button type="button" data-medida="v" aria-pressed="false">Reais</button>
+      </div>
+    </div>
+    <div class="pp-kpis" id="pDashKpis"></div>
     <h2 id="pGraficoTitulo">Últimos 30 dias</h2>
     <div class="painel-graf" id="pGraficoSvg"></div>
     <p class="parceiro-ajuda" id="pGraficoDica">Toque numa barra para ver o dia.</p>
+    <ul class="pp-insights" id="pInsights"></ul>
   </section>
 
   <section class="parceiro-cartao" id="pComodidades" hidden>
@@ -113,6 +128,7 @@
 
   <p class="parceiro-msg erro" id="pErro" hidden></p>
   <nav class="pp-atalhos" id="pAtalhos" aria-label="Ir para" hidden>
+    <a href="#tDash" data-alvo="pGrafico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</a>
     <a href="#tResumo" data-alvo="pResumo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Resumo</a>
     <a href="#tQrs" data-alvo="pQrs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg>QR</a>
     <a href="#pComodidades" data-alvo="pComodidades"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-7h6v7"/></svg>Oferecemos</a>
@@ -121,6 +137,6 @@
   <p class="parceiro-ajuda">Guarde o endereço desta página (favoritos): ele é o seu acesso. Não compartilhe.</p>
 </main>
 <script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
-<script src="/painel-parceiro.js?v=20261213-visual" defer></script>
+<script src="/painel-parceiro.js?v=20261213-dash" defer></script>
 </body>
 </html>

@@ -52,3 +52,25 @@ body.pp .painel-mic{box-shadow:var(--pp-sombra);border-color:var(--pp-linha)}
 .pp-atalhos a:hover,.pp-atalhos a:focus-visible{background:var(--sol);color:var(--sol-tinta)}
 .pp-atalhos svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media print{.pp-atalhos{display:none!important}}
+
+/* 13/12/2026: dashboard do parceiro. */
+.pp-controles{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:space-between;margin-bottom:14px}
+.pp-periodo{display:flex;flex-wrap:wrap;gap:6px}
+.pp-periodo button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--pp-linha);background:#fff;color:var(--mata);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.pp-periodo button[aria-pressed="true"]{background:var(--mata);border-color:var(--mata);color:#fff}
+.pp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.pp-kpis div{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:14px;background:#F7F3EA}
+.pp-kpis span{font-size:12px;color:#5b6a60}
+.pp-kpis b{font-family:var(--pp-titulo);font-weight:800;font-size:clamp(22px,4.4vw,28px);line-height:1.1;color:var(--mata);white-space:nowrap}
+@media(max-width:640px){.pp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body.pp .pp-dash h2#pGraficoTitulo{font-family:inherit;text-transform:none;font-size:15px;font-weight:600;letter-spacing:0;margin:0 0 6px}
+body.pp .painel-graf .g-barra{fill:var(--mata)}
+body.pp .painel-graf .g-dia.ativo .g-barra,body.pp .painel-graf .g-dia:hover .g-barra{fill:var(--sol-forte)}
+.pp-insights{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.pp-insights li{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;border:1px solid var(--pp-linha);border-left:4px solid var(--mar);background:#fff}
+.pp-insights b{color:var(--mata);font-size:15px}
+.pp-insights span{font-size:13px;color:#5b6a60}
+.pp-insights .pp-ins-sobe{border-left-color:#0D6B38}
+.pp-insights .pp-ins-desce{border-left-color:#A33A22}
+.pp-insights .pp-ins-sol{border-left-color:var(--sol);background:#FFF8E3}
+.pp-atalhos a{min-width:60px;padding:7px 6px}
