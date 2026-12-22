@@ -62,7 +62,7 @@ const CFG = {
 const PLANOS = [
   { id:"essencial", nome:"Trindade Essencial", preco:80,  voucher:0,  dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:false,
     resumo:"Trilha guiada até a Praia do Cachadaço, snorkel na piscina natural e a Pedra que Engole." },
-  { id:"adventure", nome:"Trindade Adventure", preco:150, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:false,
+  { id:"adventure", nome:"Trindade Adventure", preco:130, voucher:60, dur:"≈ 3h", duracaoMin:180, horarios:null, bananaBoat:true, voltaBarco:false,
     resumo:"Mergulho de snorkel na piscina natural, Pedra que Engole e almoço." },
   // Horários fixos definidos pela operação em 24/10/2026: 08:30 ou 11:00 (saída 20 min depois). A
   // concentração das 11h não passa pelo horário-limite de retorno padrão (semCorteRetorno) — mesmo
