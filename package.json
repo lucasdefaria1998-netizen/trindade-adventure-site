@@ -1,0 +1,1 @@
+{"description":"Site da Trindade Adventure (Cloudflare Pages + Worker em site/). Regras: AGENTS.md. Harness: harness/README.md.","name":"trindade-adventure-site","private":true,"scripts":{"check":"node harness/check.mjs","test:passeios":"node harness/testes/testar-passeios-galhetas-sono-unit.mjs"}}

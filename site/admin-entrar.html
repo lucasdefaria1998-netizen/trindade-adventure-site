@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar no painel | Trindade Adventure</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estilo.min.css?v=20261202-comodidades">
+<link rel="stylesheet" href="/parceiro.css?v=20261202-crm">
+</head>
+<body class="parceiro-body">
+<main class="parceiro-pagina">
+  <header class="parceiro-topo">
+    <a class="parceiro-marca" href="/">Trindade Adventure</a>
+    <h1>Painel da operação</h1>
+    <p>Entre com o usuário e a senha do painel.</p>
+  </header>
+  <form class="parceiro-form" id="formEntrar" novalidate>
+    <label>Usuário
+      <input name="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" required>
+    </label>
+    <label>Senha
+      <input name="senha" type="password" autocomplete="current-password" maxlength="200" required>
+    </label>
+    <p class="parceiro-msg" id="msgEntrar" role="status" aria-live="polite"></p>
+    <button class="btn btn-primario btn-largo" type="submit" id="botaoEntrar">Entrar</button>
+  </form>
+</main>
+<script src="/admin-entrar.js?v=20261124-login" defer></script>
+</body>
+</html>

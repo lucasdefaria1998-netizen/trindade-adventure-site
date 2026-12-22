@@ -1,4 +1,24 @@
-.wrangler/
+# Dependências e estado local de ferramentas
 node_modules/
-_copiados-da-sessao/
-.claude/
+.wrangler/
+harness/testes/.wrangler/
+
+# Segredos e ambiente local — nunca commitar
+.env
+.env.*
+.dev.vars
+*.pem
+*.key
+
+# Sistema/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs e temporários
+*.log
+tmp/
+
+# NÃO ignorar: site/assets/ (fotos/vídeos do site), site/*.html, site/*.js,
+# harness/ e screenshots/ de QA fazem parte do projeto.

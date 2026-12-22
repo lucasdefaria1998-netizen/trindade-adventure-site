@@ -1,0 +1,22 @@
+# Só para testes locais: "wrangler pages dev" a partir desta pasta, com um
+# banco D1 local (.wrangler/). Nada aqui é publicado nem toca a produção.
+name = "trindade-adventure-local"
+pages_build_output_dir = "../../site"
+compatibility_date = "2025-09-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "trindade-local"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+# Origens aceitas nos POST de /api/* durante os testes locais (S03).
+ORIGENS_PERMITIDAS = "http://localhost:8788,http://127.0.0.1:8788,http://localhost:8795,http://127.0.0.1:8795,https://trindadeadventury.com.br,https://trindade-adventure.pages.dev"
+TURNSTILE_SECRET = "1x0000000000000000000000000000000AA"
+# Sitekey de teste (sempre passa) já é a que vem no index.html; em produção: env.TURNSTILE_SITEKEY.
+# Cloudflare Access de teste (S23): AUD fictício e certificados servidos pelo próprio teste (testar-api.mjs, porta 8791).
+ACCESS_AUD = "aud-de-teste-local-0123456789abcdef"
+ACCESS_CERTS_URL = "http://127.0.0.1:8791/certs"
+# Correção 504 (21/12/2026): em produção o DDL de garantirEsquema* é no-op (esquema já
+# existe); no banco local novo ele precisa rodar uma vez para criar as tabelas.
+CRIAR_ESQUEMA = "1"

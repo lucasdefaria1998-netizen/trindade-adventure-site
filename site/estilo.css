@@ -5,73 +5,86 @@
    do texto e de um traço fino; cor forte só no que é ação.
    =========================================================================== */
 
-/* ---------- tokens ---------- */
+/* ---------- tokens ----------
+   Paleta editorial (direção do Silvio, 09/11/2026): areia clara, tinta quase
+   preta, mata para ação, barro para destaque. Um raio único (6px) em tudo —
+   999px só na bolinha da galeria e no botão flutuante do WhatsApp. O tema
+   escuro mantém os valores antigos de propósito (ajuste dele é P2). */
 :root{
+  /* legado: só o tema escuro e a galeria de pesca (fora desta rodada) ainda usam estes. */
   --green-900:#062a16; --green-800:#0a4526; --green-700:#0d6b38; --green-400:#35b06a; --green-200:#a9d6ba;
   --lima:#d5efad;
 
-  --bg:#f4f0e6;
-  --surface:#fbf9f3;
-  --surface-2:#ece6d7;
-  --ink:#12251a;
-  --ink-2:#34443a;
-  --muted:#56655a;
-  --line:#e0d9c7;
-  --line-2:#cbc0a4;
-  --accent:var(--green-700);
-  --accent-hover:var(--green-800);
-  --accent-ink:#fbf9f3;
-  --accent-soft:#e1ebe2;
-  --gold:#6f5f3a;
-  --gold-soft:#efe6d1;
-  --agua:#1d6a84;
+  --areia:#F5F1E8; --areia-2:#EFE9DC; --papel:#FFFFFF;
+  --tinta:#1B1A17; --tinta-2:#3D3A33; --apagado:#5C574C;
+  --linha:#DDD5C3; --ponto:#8A8170; --placeholder:#E7E0D0;
+  --mata:#0B4F3A; --mata-escura:#083B2B; --mar:#1F6F8B;
+  --barro:#8A5A00; --barro-soft:#F3E3D3;
+  --wa-icone:#0E7A4A; --wa-fundo:#25D366; --wa-icone-fundo:#0B2E1A;
+
+  --bg:var(--areia);
+  --surface:var(--papel);
+  --surface-2:var(--areia-2);
+  --ink:var(--tinta);
+  --ink-2:var(--tinta-2);
+  --muted:var(--apagado);
+  --line:var(--linha);
+  --line-2:#B9AE8E;
+  --accent:var(--mata);
+  --accent-hover:var(--mata-escura);
+  --accent-ink:#FFFFFF;
+  --accent-soft:#E3ECE6;
+  --gold:var(--barro);
+  --gold-soft:var(--barro-soft);
+  --agua:var(--mar);
   --ok:#0d6b38; --warn:#7d6019; --bad:#8f3524;
-  --sombra:0 18px 40px -22px rgb(6 42 22 / .35);
+  --sombra:0 4px 12px rgb(0 0 0 / .2);
 
-  --logo-green:var(--green-700); --logo-sand:#6f6449;
+  --logo-green:var(--mata); --logo-sand:#6f6449;
 
-  --font:"Archivo",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --font:"Work Sans",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --serifa:"Big Shoulders Display","Arial Narrow","Roboto Condensed",Impact,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 
   --wrap:1240px;
   --gutter:clamp(16px,4vw,32px);
-  --r-lg:22px; --r:16px; --r-sm:12px;
+  --r-lg:6px; --r:6px; --r-sm:6px;
   --espaco-bloco:clamp(72px,9vw,120px);
   --ease:cubic-bezier(.16,1,.3,1);
   --topo:72px;
 }
 
-/* O tema escuro é definido duas vezes de propósito: uma para quem não escolheu
+
+
+/* Tema escuro com os tokens da direção de design (09/11): fundo #14211B, texto #F5F1E8 (14.75:1),
+   apagado #C9C2B1, primário #5FB894 com texto #14211B, link #8FC3D6, chamada #E3A07A, card #1B2B23, borda #2E4A3B.
+   O tema escuro é definido duas vezes de propósito: uma para quem não escolheu
    nada (segue o sistema) e outra para a escolha explícita no botão. */
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#08150e; --surface:#0e1d14; --surface-2:#16291d;
-    --ink:#ece6d7; --ink-2:#c8c2af; --muted:#9aa696; --line:#1f3325; --line-2:#2e4a35;
-    --accent:var(--green-400); --accent-hover:var(--green-200); --accent-ink:#05170d; --accent-soft:#12301f;
-    --gold:#d3c197; --gold-soft:#2a2416; --agua:#7cc6de;
-    --ok:#4cbb7e; --warn:#d3ad63; --bad:#e39a85;
-    --sombra:0 18px 40px -22px rgb(0 0 0 / .7);
-    --logo-green:var(--green-400); --logo-sand:#c9b98f;
-    color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#08150e; --surface:#0e1d14; --surface-2:#16291d;
-  --ink:#ece6d7; --ink-2:#c8c2af; --muted:#9aa696; --line:#1f3325; --line-2:#2e4a35;
-  --accent:var(--green-400); --accent-hover:var(--green-200); --accent-ink:#05170d; --accent-soft:#12301f;
-  --gold:#d3c197; --gold-soft:#2a2416; --agua:#7cc6de;
-  --ok:#4cbb7e; --warn:#d3ad63; --bad:#e39a85;
-  --sombra:0 18px 40px -22px rgb(0 0 0 / .7);
-  --logo-green:var(--green-400); --logo-sand:#c9b98f;
+/* 09/11/2026 (fase C): tema escuro e cinematográfico em todo o site, pedido do Lucas (referência
+   "Discover Japan"). Um tema só: o botão de tema fica escondido e qualquer data-theme salvo cai aqui.
+   Contraste (WCAG): texto #F2EEE5 sobre #0F1613 = 16,6:1; apagado #BDB6A6 = 9,4:1; primário #5FB894
+   com texto #0F1613 = 8,1:1. */
+:root:root,:root[data-theme]{
+  --bg:#0F1613; --surface:#17211C; --surface-2:#131C18;
+  --areia:#0F1613; --areia-2:#131C18; --papel:#17211C; --tinta:#F2EEE5; --tinta-2:#DDD8CB; --apagado:#BDB6A6;
+  --linha:#2A3A32; --ponto:#8A9A8E; --placeholder:#1C2822;
+  --mata:#5FB894; --mata-escura:#7CC9A8; --mar:#8FC3D6; --barro:#F2B544; --barro-soft:#2A2018; --wa-icone:#5FB894;
+  --ink:#F2EEE5; --ink-2:#DDD8CB; --muted:#BDB6A6; --line:#2A3A32; --line-2:#3F5A4C;
+  --accent:#5FB894; --accent-hover:#7CC9A8; --accent-ink:#0F1613; --accent-soft:#1D3329;
+  --gold:#F2B544; --gold-soft:#2A2018; --agua:#8FC3D6;
+  --ok:#6FCB95; --warn:#D9B46E; --bad:#E7A08C;
+  --sombra:0 4px 12px rgb(0 0 0 / .45);
+  --logo-green:#5FB894; --logo-sand:#C9B98F;
   color-scheme:dark;
 }
+#btnTema{display:none}
 
 /* ---------- base ---------- */
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--topo) + 16px);scrollbar-color:var(--line-2) transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-h1,h2,h3,h4{margin:0;font-weight:600;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+h1,h2,h3,h4,:where(div[data-titulo]){margin:0;font-family:var(--serifa);font-weight:500;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
 p,ul,ol,dl,dd,figure{margin:0}
 p{text-wrap:pretty}
 img{display:block;max-width:100%}
@@ -89,18 +102,18 @@ fieldset{min-width:0;border:0;padding:0;margin:0}
 .pular:focus{left:0}
 
 /* ---------- botões ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:11px 20px;border-radius:999px;border:1px solid transparent;
-  font-size:15px;font-weight:500;line-height:1.2;text-align:center;text-decoration:none;white-space:nowrap;
-  transition:background-color .2s,border-color .2s,color .2s,transform .3s var(--ease)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:11px 20px;border-radius:var(--r);border:1px solid transparent;
+  font-size:15px;font-weight:600;line-height:1.2;text-align:center;text-decoration:none;white-space:nowrap;
+  transition:background-color .2s,border-color .2s,color .2s}
 .btn .ico{width:18px;height:18px}
 .btn-primario{background:var(--accent);color:var(--accent-ink)}
 .btn-primario:hover{background:var(--accent-hover)}
 .btn-secundario{border-color:var(--line-2);color:var(--ink)}
-.btn-secundario:hover{border-color:var(--ink-2);background:var(--surface)}
-.btn-claro{background:var(--lima);color:#123b2c}
-.btn-claro:hover{background:#fff}
-.btn-contorno-claro{border-color:rgb(255 255 255 / .55);color:#fff}
-.btn-contorno-claro:hover{background:rgb(255 255 255 / .12);border-color:#fff}
+.btn-secundario:hover{border-color:var(--ink-2);background:var(--surface-2)}
+.btn-claro{background:var(--accent);color:var(--accent-ink)}
+.btn-claro:hover{background:var(--accent-hover)}
+.btn-contorno-claro{border-color:var(--line-2);color:var(--ink)}
+.btn-contorno-claro:hover{border-color:var(--ink-2);background:var(--surface-2)}
 .btn-sm{min-height:40px;padding:8px 15px;font-size:14px}
 .btn-largo{width:100%}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -111,8 +124,7 @@ fieldset{min-width:0;border:0;padding:0;margin:0}
 .link-seta .ico{transition:transform .3s var(--ease)}
 .link-seta:hover .ico{transform:translateX(3px)}
 
-.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);font-size:12.5px;font-weight:500;line-height:1.5;white-space:nowrap}
-.pill-ouro{background:var(--gold-soft);color:var(--gold)}
+.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:var(--r);background:var(--surface-2);color:var(--ink-2);font-size:13px;font-weight:500;line-height:1.5;white-space:nowrap}
 
 .nota{padding:14px 16px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--ink-2);font-size:14.5px}
 .nota-ouro{background:var(--gold-soft);color:var(--ink)}
@@ -122,7 +134,7 @@ fieldset{min-width:0;border:0;padding:0;margin:0}
 /* ---------- tempo e mar ---------- */
 /* Barra global (todas as páginas): uma linha só, até ~40px, só temperatura e mar de agora — sem
    aviso nem recomendação de ida (isso é decisão do guia no dia, não da barra). */
-#climaBar{background:var(--surface);border-bottom:1px solid var(--line);min-height:40px}
+#climaBar{background:var(--bg);border-bottom:1px solid var(--line);min-height:40px}
 html:not(.js) #climaBar{display:none}
 .clima-faixa{max-width:var(--wrap);margin:0 auto;padding:8px var(--gutter);display:flex;align-items:center;gap:6px 18px;font-size:13px;line-height:1.3;color:var(--ink-2);overflow:hidden;white-space:nowrap}
 .clima-agora{display:inline-flex;align-items:center;gap:6px;color:var(--accent)}
@@ -131,13 +143,13 @@ html:not(.js) #climaBar{display:none}
 .clima-local{color:var(--muted)!important}
 .clima-onda{display:inline-flex;align-items:center;gap:5px;color:var(--muted)}
 .clima-onda b{font-weight:600;color:var(--ink)}
-.clima-meta{margin-left:auto;display:inline-flex;align-items:center;gap:10px;color:var(--muted);font-size:12.5px}
-.clima-acao{color:var(--accent);text-decoration:underline;text-underline-offset:2px;font-size:12.5px;min-height:24px}
+.clima-meta{margin-left:auto;display:inline-flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.clima-acao{color:var(--accent);text-decoration:underline;text-underline-offset:2px;font-size:13px;min-height:24px}
 .clima-skeleton{max-width:var(--wrap);margin:0 auto;padding:13px var(--gutter);display:flex;gap:14px;min-height:40px;box-sizing:border-box}
 .clima-skeleton span:not(.sr){display:block;height:14px;width:120px;border-radius:7px;background:var(--line)}
 .clima-skeleton span:nth-child(3){width:220px}
 @media(max-width:720px){
-  .clima-faixa{gap:5px 12px;font-size:12.5px}
+  .clima-faixa{gap:5px 12px;font-size:13px}
   .clima-onda,.clima-local{display:none}
   .clima-skeleton span:nth-child(3){display:none}
 }
@@ -149,15 +161,15 @@ html:not(.js) #climaBar{display:none}
 .brand{display:flex;align-items:center;flex:none;margin-right:auto;text-decoration:none;border-radius:8px}
 .wordmark{display:block;width:164px;height:auto}
 .nav{display:flex;align-items:center;gap:2px}
-.nav a{padding:9px 14px;border-radius:999px;font-size:14.5px;font-weight:500;color:var(--ink-2);text-decoration:none;white-space:nowrap;transition:background-color .2s,color .2s}
+.nav a{padding:9px 14px;border-radius:var(--r);font-size:14.5px;font-weight:500;color:var(--ink-2);text-decoration:none;white-space:nowrap;transition:background-color .2s,color .2s}
 .nav a:hover{color:var(--ink);background:var(--surface-2)}
 .nav a[aria-current="page"]{color:var(--ink);background:var(--accent-soft)}
 .nav .nav-cta{margin-left:8px;background:var(--accent);color:var(--accent-ink)}
 .nav .nav-cta:hover,.nav .nav-cta[aria-current="page"]{background:var(--accent-hover);color:var(--accent-ink)}
 .nav .so-menu{display:none}
-.icon-btn{width:44px;height:44px;border-radius:999px;display:grid;place-items:center;color:var(--ink-2);flex:none}
+.icon-btn{width:44px;height:44px;border-radius:var(--r);display:grid;place-items:center;color:var(--ink-2);flex:none}
 .icon-btn:hover{background:var(--surface-2);color:var(--ink)}
-.menu-toggle{display:none;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line-2);font-size:14.5px;font-weight:500}
+.menu-toggle{display:none;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:var(--r);border:1px solid var(--line-2);font-size:14.5px;font-weight:500}
 .menu-toggle-icone{position:relative;width:16px;height:10px}
 .menu-toggle-icone i{position:absolute;left:0;right:0;height:1.6px;border-radius:2px;background:currentColor;transition:transform .35s var(--ease),top .35s var(--ease)}
 .menu-toggle-icone i:first-child{top:0}
@@ -175,7 +187,7 @@ html:not(.js) #climaBar{display:none}
   .js .nav a,.js .nav .so-menu{display:flex;align-items:center;min-height:54px;padding:0 4px;border-radius:0;border-bottom:1px solid var(--line);font-size:18px;color:var(--ink)}
   .js .nav a[aria-current="page"]{background:none;color:var(--accent)}
   .js .nav a:hover{background:none}
-  .js .nav .nav-cta{order:10;justify-content:center;margin:20px 0 0;border:0;border-radius:999px;min-height:52px;background:var(--accent);color:var(--accent-ink)}
+  .js .nav .nav-cta{order:10;justify-content:center;margin:20px 0 0;border:0;border-radius:var(--r);min-height:52px;background:var(--accent);color:var(--accent-ink)}
   html:not(.js) .nav{flex-wrap:wrap}
 }
 @media(max-width:720px){
@@ -196,10 +208,16 @@ html:not(.js) #climaBar{display:none}
   :root{--tabbar-h:65px}
   body{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
   html{scroll-padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px)}
-  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:30;
+  /* 07/11/2026 (correção): tabbar nasceu com 5 abas (Início/Passeios/Reservar/
+     Pousadas/Contato — ver 9b7c731). A remoção pública de Pousadas (c17312a)
+     apagou o <a>, deixando só 4, mas o grid continuava reservando 5 colunas —
+     a 5ª ficava vazia e as 4 abas reais ficavam espremidas à esquerda, com um
+     vão morto à direita. Trocado para repeat(4,1fr), igual ao número real de
+     links no HTML (confirmado por grep antes de editar). */
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;bottom:0;left:0;right:0;z-index:30;
     background:var(--bg);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   /* Texto inativo em --ink-2 (era --muted, 3,96:1 sobre o vidro da barra): >= 4,5:1 nos dois temas. */
-  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;border-radius:14px;font-size:12px;font-weight:500;color:var(--ink-2);text-decoration:none}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;border-radius:14px;font-size:13px;font-weight:500;color:var(--ink-2);text-decoration:none}
   .tabbar svg{width:22px;height:22px}
   .tabbar a[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
 }
@@ -208,121 +226,125 @@ html:not(.js) #climaBar{display:none}
 main{max-width:var(--wrap);margin:0 auto;padding:clamp(12px,2vw,24px) var(--gutter) 0;min-height:60vh}
 .bloco{margin-top:var(--espaco-bloco)}
 .cabeca{max-width:720px;margin-bottom:clamp(24px,3vw,36px)}
-.cabeca h2{font-size:clamp(28px,3.4vw,44px);font-weight:500;letter-spacing:-.035em;line-height:1.08}
+.cabeca h2{font-size:clamp(28px,3.4vw,44px);font-weight:500;letter-spacing:-.01em;line-height:1.1}
 .cabeca p{margin-top:12px;font-size:17px;color:var(--ink-2);max-width:62ch}
-.cabeca-linha{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap;max-width:none}
-.cabeca-linha>div{max-width:720px}
 .pagina-cabeca{padding-top:clamp(20px,4vw,48px);margin-bottom:clamp(28px,4vw,48px);max-width:780px}
-.pagina-cabeca [data-titulo]{font-size:clamp(38px,5.4vw,68px);font-weight:500;letter-spacing:-.045em;line-height:1.02}
+.pagina-cabeca [data-titulo]{font-size:clamp(36px,5.4vw,56px);font-weight:500;letter-spacing:-.01em;line-height:1.05}
 .pagina-cabeca p{margin-top:16px;font-size:clamp(16.5px,1.4vw,18px);color:var(--ink-2);max-width:62ch}
 .pagina-cabeca-linha{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 32px;flex-wrap:wrap;max-width:none}
 
-/* ---------- abertura ---------- */
-.hero{position:relative;isolation:isolate;display:flex;align-items:flex-end;min-height:clamp(540px,74svh,680px);
-  padding:clamp(24px,5vw,64px);border-radius:28px;overflow:hidden;background:#07332c;color:#fff}
-.hero-foto{position:absolute;inset:0;z-index:-2}
-.hero-foto img{width:100%;height:100%;object-fit:cover;object-position:center 45%}
-.hero::after{content:"";position:absolute;inset:0;z-index:-1;
-  background:linear-gradient(90deg,rgb(3 28 22 / .9) 0%,rgb(3 28 22 / .6) 42%,rgb(3 28 22 / .08) 78%),linear-gradient(0deg,rgb(3 28 22 / .55),transparent 55%)}
-.hero-texto{max-width:640px}
-.hero-titulo{font-size:clamp(42px,6.2vw,82px);font-weight:500;letter-spacing:-.045em;line-height:1.02}
-.hero-titulo .hero-linha{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
-.hero-titulo .hero-linha>span{display:block}
-.hero-titulo em{font-style:normal;color:var(--lima)}
-.hero-lede{margin-top:20px;max-width:46ch;font-size:clamp(16px,1.35vw,18px);line-height:1.65;color:rgb(255 255 255 / .88)}
-.hero-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
-.hero-fatos{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:12px 36px;margin-top:36px;padding-top:22px;border-top:1px solid rgb(255 255 255 / .22)}
-.hero-fatos dt{font-size:13px;color:rgb(255 255 255 / .72)}
-.hero-fatos dd{font-size:22px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.hero :focus-visible{outline-color:var(--lima)}
-@media(max-width:720px){
-  .hero{min-height:0;padding:clamp(180px,48vw,240px) 22px 26px;border-radius:22px}
-  .hero::after{background:linear-gradient(0deg,rgb(3 28 22 / .95) 0%,rgb(3 28 22 / .82) 52%,rgb(3 28 22 / .15) 100%)}
-  .hero-titulo{font-size:clamp(38px,11vw,52px)}
-  .hero-lede{margin-top:14px;font-size:15.5px}
-  .hero-acoes{margin-top:22px}
+/* ---------- abertura ----------
+   Sem texto sobre a foto e sem degradê (direção do Silvio): no celular, a
+   foto vem primeiro, de ponta a ponta, 4:5; no desktop, texto à esquerda
+   (5/12) e foto à direita (7/12), 560px de altura, raio 6px. */
+.hero{display:grid;grid-template-columns:1fr;gap:28px}
+.hero-foto{border-radius:0;overflow:hidden;background:var(--placeholder)}
+.hero-foto img{width:100%;height:100%;object-fit:cover;object-position:center 85%;aspect-ratio:4/5}
+.hero-texto{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;max-width:620px}
+.hero-titulo{font-family:var(--serifa);font-size:clamp(40px,6vw,64px);font-weight:500;letter-spacing:-.01em;line-height:1.05;color:var(--ink)}
+.hero-titulo em{font-style:normal}
+.hero-lede{margin-top:18px;max-width:46ch;font-size:clamp(16px,1.35vw,18px);line-height:1.65;color:var(--ink-2)}
+.hero-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+@media(min-width:900px){
+  .hero{grid-template-columns:5fr 7fr;align-items:center;gap:40px}
+  .hero-foto{order:2;border-radius:var(--r);height:560px}
+  .hero-foto img{aspect-ratio:auto;object-position:center 82%}
+  .hero-texto{order:1}
+}
+@media(max-width:899px){
   .hero-acoes .btn{flex:1 1 auto}
-  .hero-fatos{grid-template-columns:repeat(2,1fr);gap:14px 20px;margin-top:26px;padding-top:18px}
-  .hero-fatos dd{font-size:19px}
 }
 
-/* ---------- catálogo de passeios ---------- */
-.tours{display:grid;gap:20px}
-.tours-agenda{grid-template-columns:repeat(3,minmax(0,1fr))}
-.tours-consulta{grid-template-columns:repeat(4,minmax(0,1fr))}
-.tours-consulta-cabeca{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin:48px 0 18px;padding-top:28px;border-top:1px solid var(--line)}
-.tours-consulta-cabeca h3{font-size:20px;letter-spacing:-.02em}
-.tours-consulta-cabeca p{color:var(--muted);font-size:15px}
+/* ---------- catálogo de passeios ----------
+   Grade com destaque (direção do Silvio, 09/11/2026), no lugar do trilho
+   horizontal: Essencial e Boat nas laterais, Adventure 40% mais largo no
+   meio. Cada cartão tem uma galeria de fotos (ver "galeria de cartão" mais
+   abaixo). ligarTrilhoPasseios() no app.js não encontra mais
+   .trilho-passeios/.tours-agenda e não faz nada — sem precisar tocar o JS. */
+.grade-passeios{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:641px){
+  .grade-passeios{grid-template-columns:1fr 1fr;gap:24px}
+  .grade-passeios .card-destaque{grid-column:1/-1}
+}
+@media(min-width:1024px){
+  .grade-passeios{grid-template-columns:1fr 1.4fr 1fr}
+  .grade-passeios .card-destaque{grid-column:auto}
+}
 
-.tour{display:flex;flex-direction:column;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;
-  transition:transform .5s var(--ease),box-shadow .5s var(--ease),border-color .3s}
-.tour-destaque{border-color:var(--accent)}
-.tour-media{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--surface-2)}
-.tour-media img{width:100%;height:100%;object-fit:cover;transition:transform .9s var(--ease)}
-.tour-media img.foco-62{object-position:50% 62%}
+.card-passeio{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card-destaque{border-top:3px solid var(--barro)}
+@media(hover:hover){.card-passeio:hover{border-color:var(--ink)}}
 .sprite-oculto{position:absolute}
-.tag{position:absolute;top:14px;left:14px;padding:5px 12px;border-radius:999px;background:rgb(251 249 243 / .94);color:#12251a;font-size:13px;font-weight:500}
-.tour-corpo{display:flex;flex-direction:column;gap:10px;flex:1;padding:22px 24px 24px}
-.tour h3{font-size:22px;letter-spacing:-.025em}
-.tour-desc{font-size:15px;color:var(--ink-2)}
-.tour-meta{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--muted)}
-.tour-preco{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
-.tour-preco b{font-size:28px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
-.tour-preco span{font-size:14px;color:var(--muted)}
-.tour-preco-consulta b{font-size:19px;letter-spacing:-.01em}
-.tour-nota{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--gold)}
-.tour-acoes{display:flex;gap:8px;margin-top:6px}
-.tour-acoes .btn{flex:1 1 0;min-width:0;padding-inline:14px}
-.tour-inclusos{margin:2px 0}
-.tour-inclusos li{font-size:13.5px}
-.tour-garantia{font-size:12.5px;color:var(--muted)}
+.tour-media img.foco-62{object-position:50% 62%}
 
-/* Home nova (24/10/2026): links de texto para os passeios sob consulta, logo abaixo dos 4 cartões. */
-.links-consulta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:15px}
-.links-consulta>span{color:var(--muted)}
+.card-corpo{display:flex;flex-direction:column;gap:8px;flex:1;padding:8px 20px 18px}
+@media(min-width:1024px){.card-corpo{padding:12px 24px 24px;gap:12px}}
+.card-chamada{font:600 13px/1.1 var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--barro);margin-bottom:-4px}
+.card-passeio h3{font:500 24px/1.15 var(--serifa);letter-spacing:-.01em;color:var(--ink)}
+@media(min-width:1024px){.card-destaque h3{font-size:30px}}
+.card-preco{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.card-preco b{font:600 24px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--ink)}
+.card-preco span{font-size:14px;color:var(--muted)}
+.card-duracao{margin-left:auto;font-weight:500}
+.card-inclusos{margin:2px 0}
+.card-inclusos li{font-size:15px}
+.card-garantia{font-size:13px;color:var(--muted);margin-top:auto}
+.card-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.card-acoes .btn{min-height:48px;padding-inline:14px}
+.btn-wa{background:var(--surface);color:var(--ink);border:1px solid var(--ink)}
+.btn-wa:hover{background:var(--surface-2)}
+.btn-wa .ico{color:var(--wa-icone)}
+
+/* ---------- galeria de cartão ----------
+   Trilho de fotos com scroll-snap nativo, setas no desktop (aparecem no
+   hover/foco; no toque ficam visíveis) e indicador (bolinhas + "1 / N")
+   abaixo da foto. Sem JS a faixa continua rolável — só as setas, que
+   dependem do script, ficam escondidas (html:not(.js)). */
+.galeria{position:relative;aspect-ratio:4/3;background:var(--placeholder);min-height:0}
+@media(min-width:641px) and (max-width:1023px){.card-destaque .galeria{aspect-ratio:16/9}}
+@media(min-width:1024px){.grade-passeios .galeria{aspect-ratio:auto;height:300px}}
+@media(max-width:640px){.grade-passeios .galeria{aspect-ratio:16/10}}
+.galeria-trilho{display:flex;height:100%;overflow-x:auto;overscroll-behavior-x:contain;
+  scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth;margin:0;padding:0;list-style:none}
+.galeria-trilho::-webkit-scrollbar{display:none}
+.galeria-trilho:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+.galeria-slide{flex:0 0 100%;margin:0;scroll-snap-align:start;scroll-snap-stop:always}
+.galeria-slide img{width:100%;height:100%;object-fit:cover}
+.galeria-seta{position:absolute;top:50%;translate:0 -50%;width:44px;height:44px;border-radius:var(--r);
+  display:grid;place-items:center;background:rgb(255 255 255 / .92);color:#1B1A17;border:1px solid #DDD5C3}
+.galeria-ant{left:8px}
+.galeria-ant .ico{transform:scaleX(-1)}
+.galeria-prox{right:8px}
+.galeria-seta:disabled{display:none}
+html:not(.js) .galeria-seta{display:none}
+@media(hover:hover) and (pointer:fine){
+  .galeria-seta{opacity:0;transition:opacity .15s}
+  .galeria:hover .galeria-seta,.galeria:focus-within .galeria-seta{opacity:1}
+}
+.galeria-indicador{display:flex;justify-content:space-between;align-items:center;padding:4px 20px 0;min-height:14px}
+@media(min-width:1024px){.galeria-indicador{padding-inline:24px}}
+.galeria-pontos{display:flex;gap:6px;margin:0;padding:0;list-style:none}
+.galeria-pontos i{width:6px;height:6px;border-radius:999px;background:var(--ponto)}
+.galeria-pontos i.ativo{background:var(--ink);width:18px}
+.galeria-contador{font-size:13px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.galeria-trilho{scroll-behavior:auto}}
+
+/* Home nova (24/10/2026): links de texto para os passeios sob consulta, logo abaixo da grade. */
 
 /* CTA final da home, com o ponto de encontro e os dois botões de sempre. */
 .cta-final{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}
-.cta-final h2{font-size:clamp(24px,2.8vw,32px);font-weight:500;letter-spacing:-.03em}
+.cta-final h2{font-size:clamp(24px,2.8vw,32px);font-weight:500;letter-spacing:-.01em}
 .cta-final p{margin-top:8px;color:var(--ink-2)}
 .cta-final-acoes{display:flex;flex-wrap:wrap;gap:10px}
 .cta-final-acoes .btn{width:auto}
 
-/* Links para as páginas próprias (Pousadas, Praias e lugares, História, Pescaria…), no lugar das
+/* Links para as páginas próprias (Praias e lugares, História, Pousadas…), no lugar das
    seções longas que a home nova não repete mais. */
 .links-home{display:flex;flex-wrap:wrap;gap:10px 24px}
 
-.tour-compacto .tour-media{aspect-ratio:3/2}
-.tour-compacto .tour-corpo{padding:20px}
-.tour-compacto h3{font-size:19px}
-.tour-compacto .tour-desc{font-size:14.5px}
-.tour-compacto .tour-preco b{font-size:22px}
-.tour-compacto .tour-preco-consulta b{font-size:17px}
-.tour-compacto .btn{font-size:14px;min-height:42px}
-.tour-arte{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:20px;background:var(--green-800);color:#e8f0dd}
-.tour-arte-mar{background:#123f4a}
-.tour-arte strong{font-size:30px;font-weight:500;letter-spacing:-.04em;line-height:1.05}
-.tour-arte span{font-size:14px;color:#cfe3b8}
-.arte-ondas{position:absolute;top:18px;right:-10px;width:62%;height:auto;aspect-ratio:2/1;color:rgb(232 240 221 / .22)}
-
-@media(hover:hover){
-  html[data-motion="running"] .tour:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
-  html[data-motion="running"] .tour:hover .tour-media img{transform:scale(1.04)}
-}
-@media(max-width:1100px){.tours-consulta{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:900px){
-  .tours-agenda{grid-template-columns:minmax(0,1fr)}
-  .tours-agenda .tour{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
-  .tours-agenda .tour-media{aspect-ratio:auto;min-height:260px}
-  .tours-agenda .tour-media img{position:absolute;inset:0}
-}
-@media(max-width:600px){
-  .tours-agenda .tour{display:flex}
-  .tours-agenda .tour-media{aspect-ratio:4/3;min-height:0}
-  .tours-consulta{grid-template-columns:minmax(0,1fr)}
-  .tour-corpo{padding:20px}
-  .tour-compacto .tour-media{aspect-ratio:2/1}
-  .tours-consulta-cabeca{margin-top:36px}
+@media(max-width:640px){
+  /* Card ≤ 640px de altura no celular: galeria 4:3 + corpo compacto. */
+  .card-passeio h3{font-size:24px}
 }
 
 /* ---------- um dia no Adventure ---------- */
@@ -330,8 +352,7 @@ main{max-width:var(--wrap);margin:0 auto;padding:clamp(12px,2vw,24px) var(--gutt
 .parada{min-width:0}
 .parada figure{position:relative;aspect-ratio:4/5;border-radius:var(--r);overflow:hidden;background:var(--surface-2);margin-bottom:16px}
 .parada img{width:100%;height:100%;object-fit:cover}
-.parada figcaption{position:absolute;left:10px;bottom:10px;padding:3px 9px;border-radius:999px;background:rgb(6 30 20 / .78);color:#fff;font-size:12px}
-.parada-num{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);font-size:13px;font-weight:600;margin-bottom:10px}
+.parada figcaption{position:absolute;left:10px;bottom:10px;padding:3px 9px;border-radius:var(--r);background:rgb(6 30 20 / .78);color:#fff;font-size:12px}
 .parada h3{font-size:18px}
 .parada p{margin-top:6px;font-size:14.5px;color:var(--ink-2)}
 @media(max-width:900px){
@@ -359,6 +380,8 @@ main{max-width:var(--wrap);margin:0 auto;padding:clamp(12px,2vw,24px) var(--gutt
 .lugares-fotos img.foco-65{object-position:50% 65%}
 .lugares-fotos img.foco-70{object-position:50% 70%}
 .lugares-fotos img.foco-75{object-position:50% 75%}
+.lugares-fotos img.foco-topo{object-position:50% 0}
+.lugares-fotos img.foco-esq{object-position:0 50%}
 .lugares{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 32px;list-style:none;padding:0}
 .lugar{padding:24px 0;border-top:1px solid var(--line);display:flex;flex-direction:column}
 .lugar-tipo{font-size:13px;font-weight:600;color:var(--accent)}
@@ -375,23 +398,6 @@ main{max-width:var(--wrap);margin:0 auto;padding:clamp(12px,2vw,24px) var(--gutt
   .lugares-fotos img{flex:0 0 72%;aspect-ratio:4/5;scroll-snap-align:start}
 }
 
-/* ---------- pousadas ---------- */
-.pousadas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.parceira{display:flex;flex-direction:column;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
-.parceira .thumb{aspect-ratio:16/10}
-.parceira-corpo{display:flex;flex-direction:column;gap:10px;flex:1;padding:22px 24px 24px}
-.parceira-tags{display:flex;gap:6px;flex-wrap:wrap}
-.parceira h3{font-size:21px}
-.parceira-local{font-size:14px;color:var(--muted)}
-.parceira-corpo>p:not(.parceira-local){font-size:15px;color:var(--ink-2)}
-.comodidades{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0}
-.comodidades li{padding:3px 10px;border-radius:999px;background:var(--surface-2);font-size:13px;color:var(--ink-2)}
-.parceira-rodape{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line)}
-.parceira-rodape b{font-size:16px}
-.parceira-rodape span{display:block;font-size:13.5px;color:var(--muted)}
-.parceira-acoes{display:flex;gap:8px}
-@media(max-width:800px){.pousadas{grid-template-columns:minmax(0,1fr)}}
-
 /* mini-galeria de fotos dos parceiros */
 .media{position:relative;overflow:hidden;background:var(--surface-2)}
 .media img{width:100%;height:100%;object-fit:cover}
@@ -399,35 +405,45 @@ main{max-width:var(--wrap);margin:0 auto;padding:clamp(12px,2vw,24px) var(--gutt
   background:rgb(251 249 243 / .92);color:#12251a;font-size:22px;line-height:1;box-shadow:0 2px 8px rgb(0 0 0 / .15)}
 .mg-nav:hover{background:#fff}
 .mg-nav.prev{left:12px} .mg-nav.next{right:12px}
-.mg-cont{position:absolute;bottom:12px;right:12px;padding:3px 10px;border-radius:999px;background:rgb(6 30 20 / .72);color:#fff;font-size:12.5px}
+.mg-cont{position:absolute;bottom:12px;right:12px;padding:3px 10px;border-radius:var(--r);background:rgb(6 30 20 / .72);color:#fff;font-size:13px}
 
 /* ---------- passeios: abas e roteiros ---------- */
-.abas{display:flex;gap:4px;width:fit-content;max-width:100%;overflow-x:auto;padding:4px;margin-bottom:24px;border-radius:999px;background:var(--surface-2);scrollbar-width:none}
+.abas{display:flex;gap:24px;width:100%;max-width:100%;overflow-x:auto;padding:0;margin-bottom:24px;border-bottom:1px solid var(--line);scrollbar-width:none}
 .abas::-webkit-scrollbar{display:none}
-.aba{padding:10px 18px;min-height:44px;border-radius:999px;font-size:15px;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:background-color .2s,color .2s}
+.aba{display:inline-flex;align-items:center;padding:0 2px;min-height:48px;margin-bottom:-1px;border-bottom:2px solid transparent;border-radius:0;font-size:16px;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:color .2s,border-color .2s}
 .aba-preco{margin-left:6px;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .aba:hover{color:var(--ink)}
-.aba[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0 / .08),0 0 0 1px var(--line)}
+.aba[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .painel-roteiro:focus-visible{outline-offset:6px;border-radius:var(--r-lg)}
 .roteiro{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px;align-items:start}
 .roteiro-resumo{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
-.roteiro-foto{aspect-ratio:16/9;background:var(--surface-2)}
-.roteiro-foto img{width:100%;height:100%;object-fit:cover}
+.roteiro-resumo .galeria{aspect-ratio:4/3}
+@media(min-width:641px){.roteiro-resumo .galeria{aspect-ratio:16/9}}
 .roteiro-info{display:flex;flex-direction:column;gap:14px;padding:26px 28px 28px}
 .roteiro-info>p:not(.nota):not(.roteiro-meta){color:var(--ink-2)}
 .roteiro-titulo{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap}
-.roteiro-titulo :is(h1,h2){font-size:28px;font-weight:500;letter-spacing:-.035em}
+.roteiro-titulo :is(h1,h2){font-size:28px;font-weight:500;letter-spacing:-.01em}
+.tour-preco{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.tour-preco b{font-size:28px;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tour-preco span{font-size:14px;color:var(--muted)}
+.tour-preco-consulta b{font-size:19px}
+.tour-acoes{display:flex;gap:8px;margin-top:6px}
+.tour-acoes .btn{flex:1 1 0;min-width:0;padding-inline:14px}
 .roteiro-titulo .tour-preco,.consulta-topo .tour-preco{margin:0;padding:0;border:0}
 .roteiro-meta{font-size:14px;color:var(--muted)}
 .incluso{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;padding-top:16px;border-top:1px solid var(--line)}
-.incluso h3{font-size:14.5px;margin-bottom:10px}
+.incluso :is(h2,h3){font-size:14.5px;margin-bottom:10px}
+/* Sem ícone de check (direção do Silvio): marcador "–" discreto. "Não incluso"
+   mantém o ícone #i-menos, por isso só escondemos o .ico fora de .lista-nao. */
 .lista-check{display:grid;gap:8px;list-style:none;padding:0}
-.lista-check li{display:flex;gap:10px;font-size:15px;color:var(--ink-2)}
-.lista-check .ico{margin-top:4px;color:var(--accent)}
-.lista-nao li{color:var(--muted)}
-.lista-nao .ico{color:var(--muted)}
+.lista-check li{display:flex;gap:10px;font-size:15px;line-height:1.45;color:var(--ink-2);padding-left:14px;position:relative}
+.lista-check li::before{content:"–";position:absolute;left:0;color:var(--muted)}
+.lista-check:not(.lista-nao) .ico{display:none}
+.lista-nao li{color:var(--muted);padding-left:0}
+.lista-nao li::before{content:none}
+.lista-nao .ico{color:var(--muted);margin-top:4px}
 .roteiro-dia{padding:26px 28px;border:1px solid var(--line);border-radius:var(--r-lg)}
-.roteiro-dia>h3{font-size:16px;margin-bottom:22px}
+.roteiro-dia>:is(h2,h3){font-size:16px;margin-bottom:22px}
 .rota{list-style:none;padding:0}
 .rota li{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding-bottom:22px}
 .rota li:not(:last-child)::before{content:"";position:absolute;left:19.5px;top:42px;bottom:2px;width:1px;background:var(--line-2)}
@@ -439,10 +455,10 @@ main{max-width:var(--wrap);margin:0 auto;padding:clamp(12px,2vw,24px) var(--gutt
 .roteiro-dia .nota{margin-top:4px}
 @media(max-width:900px){.roteiro{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){
-  .abas{width:auto;margin-inline:calc(-1 * var(--gutter));border-radius:0;padding:4px var(--gutter)}
+  .abas{width:auto;margin-inline:calc(-1 * var(--gutter));padding:0 var(--gutter);gap:0}
   .abas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   .aba-pre,.aba-preco{display:none}
-  .aba{padding-inline:8px;font-size:14.5px}
+  .aba{justify-content:center;padding-inline:8px;font-size:16px}
   .roteiro-info,.roteiro-dia{padding:22px 20px}
   .incluso{grid-template-columns:minmax(0,1fr)}
 }
@@ -452,24 +468,22 @@ main{max-width:var(--wrap);margin:0 auto;padding:clamp(12px,2vw,24px) var(--gutt
 .consulta{display:flex;flex-direction:column;gap:14px;min-width:0;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;scroll-margin-top:calc(var(--topo) + 24px)}
 .consulta>p{color:var(--ink-2);font-size:15px}
 .consulta>.btn{align-self:flex-start}
-.consulta-foto{margin:-24px -24px 4px;aspect-ratio:2/1;background:var(--surface-2)}
-.consulta-foto img{width:100%;height:100%;object-fit:cover}
-.consulta-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:-24px -24px 4px}
-.consulta-fotos figure{position:relative;aspect-ratio:1;background:var(--surface-2)}
-.consulta-fotos img{width:100%;height:100%;object-fit:cover}
-.consulta-fotos figcaption{position:absolute;left:8px;bottom:8px;right:8px;padding:2px 8px;width:fit-content;border-radius:999px;background:rgb(6 30 20 / .78);color:#fff;font-size:11.5px;line-height:1.5}
+/* Galeria 3:2, rente às bordas do cartão (a mesma galeria dos cartões da home e dos roteiros). */
+.consulta .galeria{margin:-24px -24px 0}
+.consulta .galeria-indicador{padding-inline:0}
+.galeria-32{aspect-ratio:3/2}
 .consulta-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 16px;flex-wrap:wrap}
-.consulta-topo :is(h1,h3){font-size:22px}
+.consulta-topo :is(h1,h2,h3){font-size:22px}
 .consulta-sub{margin-top:4px;font-size:14px;color:var(--muted)}
 .consulta-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
 @media(max-width:900px){.consultas{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.consulta{padding:20px}.consulta-foto,.consulta-fotos{margin:-20px -20px 4px}}
+@media(max-width:560px){.consulta{padding:20px}.consulta .galeria{margin:-20px -20px 0}}
 
 /* restaurante do voucher */
 .restaurante{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
 .restaurante .thumb{aspect-ratio:4/3}
 .restaurante-texto{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:clamp(24px,4vw,48px)}
-.restaurante-texto h2{font-size:clamp(26px,3vw,36px);font-weight:500;letter-spacing:-.035em}
+.restaurante-texto h2{font-size:clamp(26px,3vw,36px);font-weight:500;letter-spacing:-.01em}
 .restaurante-texto p{color:var(--ink-2);font-size:16px}
 @media(max-width:800px){.restaurante{grid-template-columns:minmax(0,1fr)}}
 
@@ -504,7 +518,7 @@ html:not(.js) #formReserva{display:none}
 .reserva{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
 .reserva-passos{display:flex;flex-direction:column;gap:16px;min-width:0}
 .passo{padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);scroll-margin-top:calc(var(--topo) + 16px)}
-.passo-titulo{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;font-size:19px;letter-spacing:-.02em}
+.passo-titulo{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;font-size:19px;letter-spacing:-.01em}
 .passo-titulo>span:first-child{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:14px;font-variant-numeric:tabular-nums}
 .passo-titulo .hint{font-size:14px;font-weight:400;color:var(--muted)}
 .passo-data{font-size:15px;font-weight:400;color:var(--muted)}
@@ -521,7 +535,7 @@ html:not(.js) #formReserva{display:none}
 .plano-opcao[aria-pressed="true"]::after{content:"";position:absolute;top:14px;right:14px;width:20px;height:20px;border-radius:50%;
   background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.6L12 5.6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
 .plano-nome{font-size:16px;font-weight:600;padding-right:26px}
-.plano-preco b{font-size:21px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.plano-preco b{font-size:21px;font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
 .plano-preco span{font-size:13.5px;color:var(--muted)}
 .plano-info{font-size:13.5px;color:var(--muted)}
 @media(max-width:700px){.passo-compacto .plano-opcao{padding:12px 14px;gap:2px}.passo-compacto .plano-nome{font-size:14.5px}.passo-compacto .plano-preco b{font-size:18px}.passo-compacto .plano-info{display:none}}
@@ -539,7 +553,7 @@ html:not(.js) #formReserva{display:none}
 .datas{display:flex;gap:8px;width:max-content}
 .data-btn{display:grid;gap:1px;min-width:66px;padding:10px 8px;text-align:center;border:1px solid var(--line-2);border-radius:var(--r);background:var(--bg);scroll-snap-align:start;transition:border-color .2s,background-color .2s}
 .data-btn:hover{border-color:var(--accent)}
-.data-btn .dsem,.data-btn .mes{font-size:12.5px;color:var(--muted)}
+.data-btn .dsem,.data-btn .mes{font-size:13px;color:var(--muted)}
 .data-btn .dia{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
 .data-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .data-btn[aria-pressed="true"] .dsem,.data-btn[aria-pressed="true"] .mes{color:inherit;opacity:.85}
@@ -547,7 +561,7 @@ html:not(.js) #formReserva{display:none}
 .horarios{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
 .hslot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:74px;padding:10px 8px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--bg);transition:border-color .2s,background-color .2s,transform .25s var(--ease)}
 .hslot b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
-.hslot .saida{font-size:12.5px;color:var(--muted)}
+.hslot .saida{font-size:13px;color:var(--muted)}
 .hslot:hover:not(:disabled){border-color:var(--accent)}
 .hslot[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .hslot[aria-pressed="true"] .saida{color:inherit;opacity:.85}
@@ -563,6 +577,22 @@ label.field{display:flex;flex-direction:column;gap:6px;font-size:14.5px;font-wei
 .field textarea{min-height:0;resize:vertical}
 .field input::placeholder,.field textarea::placeholder{color:var(--muted);opacity:1}
 .field input:focus,.field select:focus,.field textarea:focus,.outra-data input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+/* Linha de texto só, sem pílula (direção do Silvio): o ícone fica do tamanho
+   do texto, em --apagado, só para apoiar a leitura — não é mais selo. */
+.selos-passeio{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:12px 0 0;padding:0;list-style:none;font-size:14px;color:var(--ink-2)}
+.selos-passeio li{display:flex;align-items:center;gap:6px;max-width:100%;line-height:1.3}
+.selos-passeio li+li{padding-left:16px;border-left:1px solid var(--line)}
+.selos-passeio .ico{width:14px;height:14px;flex:none;color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#modalTermos{width:min(720px,calc(100vw - 24px));max-height:min(88dvh,860px);margin:auto;padding:0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--ink)}
+#modalTermos::backdrop{background:rgb(6 23 16 / .62)}
+.modal-termos{display:flex;flex-direction:column;max-height:min(88dvh,860px)}
+.modal-cabeca{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.modal-cabeca h2{font-size:22px}
+.modal-nota{margin:0;padding:12px 18px 0;font-size:14px;color:var(--ink-2)}
+.modal-corpo{overflow:auto;padding:8px 18px 20px;max-height:62dvh}
+.modal-corpo:focus{outline:2px solid var(--accent);outline-offset:-2px}
+.check button.link-texto{padding:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}
 .check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14.5px;color:var(--ink-2);cursor:pointer}
 .check input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
 .campos-instagram{grid-template-columns:minmax(0,1fr) auto;align-items:end;margin-top:14px;margin-bottom:0}
@@ -579,7 +609,7 @@ label.field{display:flex;flex-direction:column;gap:6px;font-size:14.5px;font-wei
 .linha-ouro span,.linha-ouro b{color:var(--gold)}
 .linha-total{align-items:baseline}
 .linha-total span{font-size:16px;font-weight:600;color:var(--ink)}
-.linha-total b{font-size:28px;font-weight:600;letter-spacing:-.03em}
+.linha-total b{font-size:28px;font-weight:600;letter-spacing:0}
 .resumo-nota{font-size:13px;color:var(--muted);text-align:center}
 .resumo-garantia{text-align:center;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2)}
 @media(max-width:960px){
@@ -599,8 +629,8 @@ label.field{display:flex;flex-direction:column;gap:6px;font-size:14.5px;font-wei
 @media(max-width:760px){
   .wa-flutuante{display:flex;align-items:center;justify-content:center;
     position:fixed;right:16px;bottom:calc(var(--tabbar-h,0px) + env(safe-area-inset-bottom) + 16px);z-index:28;
-    width:52px;height:52px;border-radius:50%;background:#25D366;color:#fff;
-    box-shadow:0 10px 24px -10px rgb(6 42 22 / .5)}
+    width:52px;height:52px;border-radius:50%;background:var(--wa-fundo);color:var(--wa-icone-fundo);
+    box-shadow:var(--sombra)}
   .wa-flutuante .ico{width:26px;height:26px}
   html[data-rota-atual="reservar"] .wa-flutuante{display:none}
 }
@@ -614,12 +644,27 @@ label.field{display:flex;flex-direction:column;gap:6px;font-size:14.5px;font-wei
     padding:10px 16px calc(10px + env(safe-area-inset-bottom));
     background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 20px -16px rgb(6 42 22 / .35)}
   #reservar .barra-fixa-reserva span{font-size:13px;color:var(--muted)}
-  #reservar .barra-fixa-reserva b{display:block;font-size:19px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+  #reservar .barra-fixa-reserva b{display:block;font-size:19px;font-weight:600;letter-spacing:0;color:var(--ink)}
   #reservar .barra-fixa-reserva .btn{min-height:44px;padding-inline:20px}
+  #reservar:has(#formReserva[hidden]) .barra-fixa-reserva{display:none}
   #reservar{padding-bottom:78px}
 }
 
 /* confirmação */
+/* Forma de pagamento (Pix na página ou cartão no Asaas) e tela do Pix — 24/11/2026 */
+.forma-pagamento{margin-top:18px;display:grid;gap:12px}
+.forma-titulo{font-weight:600;color:var(--ink)}
+.formas-pg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.forma-pg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line-2);border-radius:var(--r-sm);cursor:pointer}
+.forma-pg input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--accent)}
+.forma-pg b{display:block;color:var(--ink)}
+.forma-pg small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.forma-pg:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+@media (max-width:420px){.formas-pg{grid-template-columns:1fr}}
+.pix-qr{display:block;width:220px;height:220px;margin:0 auto;padding:10px;background:#fff;border-radius:12px}
+.pix-copia{display:flex;gap:8px}
+.pix-copia input{flex:1;min-width:0;min-height:48px;padding:10px 12px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:rgb(0 0 0 / .24);color:var(--ink);font-size:14px}
+.pix-estado{font-size:14.5px;color:var(--muted)}
 .confirma{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px;text-align:center}
 .confirma .selo{width:56px;height:56px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin:4px auto 0}
 .confirma h2{font-size:26px}
@@ -655,7 +700,7 @@ html[data-motion="running"] .rec{animation:pisca 1.8s infinite}
 .dados div{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid var(--line);font-size:14.5px}
 .dados dt{color:var(--muted)}
 .dados dd{font-weight:500;text-align:right}
-.faq h2{font-size:24px;font-weight:500;letter-spacing:-.03em;margin-bottom:12px}
+.faq h2{font-size:24px;font-weight:500;letter-spacing:-.01em;margin-bottom:12px}
 .faq details{border-top:1px solid var(--line)}
 .faq details:last-child{border-bottom:1px solid var(--line)}
 .faq summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:56px;padding:12px 0;font-size:16.5px;font-weight:500;cursor:pointer;list-style:none}
@@ -663,74 +708,58 @@ html[data-motion="running"] .rec{animation:pisca 1.8s infinite}
 .faq summary::after{content:"";width:9px;height:9px;flex:none;margin-right:6px;border-right:1.6px solid var(--ink-2);border-bottom:1.6px solid var(--ink-2);transform:translateY(-3px) rotate(45deg);transition:transform .3s var(--ease)}
 .faq details[open] summary::after{transform:translateY(2px) rotate(-135deg)}
 .faq details p{padding:0 0 18px;color:var(--ink-2);max-width:62ch}
+
+/* ---------- avaliações (o _worker.js monta a partir de site/dados/avaliacoes.json; lista vazia = nada) ---------- */
+.avaliacoes{margin-top:18px}
+.avaliacoes-resumo{font-size:15px;color:var(--ink-2)}
+.avaliacoes-resumo strong{font-size:22px;font-weight:600;color:var(--ink);margin-right:2px}
+.avaliacoes-lista{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px;padding:0}
+.avaliacao{padding:16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.avaliacao-nota{color:var(--barro);letter-spacing:.08em;font-size:15px}
+.avaliacao blockquote{margin:8px 0 10px}
+.avaliacao blockquote p{color:var(--ink);font-size:15px;max-width:62ch}
+.avaliacao-autor{font-size:13.5px;color:var(--muted)}
+.avaliacao-autor a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:900px){.contato{grid-template-columns:minmax(0,1fr)}}
 
-/* ---------- pescaria ---------- */
-.pescaria-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:start}
-.fishing-gallery{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
-.fg-stage,.fg-light-stage{position:relative;isolation:isolate;overflow:hidden;background:#0b1f17;touch-action:pan-y}
-.fg-stage{aspect-ratio:1}
-.fg-slide{position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s var(--ease),visibility .45s}
-.fg-slide.is-active{opacity:1;visibility:visible;pointer-events:auto}
-.fg-photo{display:block;width:100%;height:100%;object-fit:contain}
-.fg-counter,.fg-expand{position:absolute;top:14px;z-index:3;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;
-  background:rgb(6 23 16 / .74);border:1px solid rgb(255 255 255 / .22);color:#fff;font-size:13.5px;font-variant-numeric:tabular-nums}
-.fg-counter{left:14px}
-.fg-expand{right:14px}
-.fg-expand svg{width:17px;height:17px}
-.fg-arrows{position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);z-index:3;display:flex;justify-content:space-between;pointer-events:none}
-.fg-arrow{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:rgb(6 23 16 / .74);border:1px solid rgb(255 255 255 / .3);color:#fff;pointer-events:auto;transition:background-color .2s}
-.fg-arrow svg{width:22px;height:22px}
-.fg-arrow:hover{background:var(--green-700)}
-.fg-stage :focus-visible,.fg-lightbox :focus-visible{outline-color:var(--lima)}
-.fg-caption{padding:20px 24px 4px}
-.fg-caption h2{font-size:20px}
-.fg-caption p{margin-top:6px;font-size:14.5px;color:var(--ink-2)}
-.fg-thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:14px 24px}
-.fg-thumb{aspect-ratio:1;border-radius:var(--r-sm);overflow:hidden;border:2px solid transparent;background:var(--surface-2);opacity:.7;transition:opacity .2s,border-color .2s}
-.fg-thumb img{width:100%;height:100%;object-fit:cover}
-.fg-thumb:hover{opacity:1}
-.fg-thumb[aria-pressed="true"]{opacity:1;border-color:var(--accent)}
-.fg-nota{padding:0 24px 22px;font-size:13.5px;color:var(--muted)}
-.fg-lightbox{width:min(1100px,94vw);max-width:94vw;height:min(900px,94dvh);max-height:94dvh;padding:0;border:0;border-radius:var(--r-lg);background:#071b15;color:#f4f0e6;overflow:hidden}
-.fg-lightbox::backdrop{background:rgb(1 10 8 / .9)}
-.fg-light-inner{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-.fg-light-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px}
-.fg-light-header h2{font-size:19px}
-.fg-close{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgb(255 255 255 / .4);color:#fff;font-size:14px}
-.fg-close span{font-size:22px;line-height:1}
-.fg-light-footer{display:flex;align-items:center;gap:16px;padding:14px 22px;font-size:14px;color:#d1ddd4}
-.fg-light-footer [data-fg-count]{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pescaria-info{display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:clamp(24px,3vw,36px);border-radius:var(--r-lg);background:var(--accent-soft)}
-.pescaria-info h2{font-size:clamp(26px,2.6vw,32px);font-weight:500;letter-spacing:-.035em}
-.pescaria-info>p{color:var(--ink-2)}
-.pescaria-preco{display:flex;flex-direction:column;gap:2px;width:100%;padding:18px 0;border-block:1px solid var(--line-2)}
-.pescaria-preco span{font-size:14px;color:var(--muted)}
-.pescaria-preco strong{font-size:52px;font-weight:500;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
-.pescaria-dica{font-size:14.5px;color:var(--muted)!important}
-.peixes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.peixe-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
-.peixe-habitat{font-size:13px;font-weight:600;color:var(--accent)}
-.peixe-card h3{margin-top:6px;font-size:22px}
-.peixe-cientifico{font-size:14px;color:var(--muted)}
-.peixe-card p{margin:10px 0 14px;font-size:14.5px;color:var(--ink-2)}
-.peixe-card a{margin-top:auto;font-size:14px;font-weight:500}
-.fontes{margin-top:28px;padding-top:20px;border-top:1px solid var(--line);font-size:14px}
-.fontes summary{display:inline-flex;min-height:40px;align-items:center;cursor:pointer;color:var(--accent);font-weight:500}
-.fontes ul{display:grid;gap:10px;margin:14px 0;padding-left:20px}
-.fontes p{font-size:13.5px;color:var(--muted)}
-[id^="fonte-"]:focus{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
-@media(max-width:900px){.pescaria-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:1000px){.peixes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){
-  .peixes-grid{grid-template-columns:minmax(0,1fr)}
-  .fg-stage{aspect-ratio:4/5}
-  .fg-caption{padding:18px 18px 2px}
-  .fg-thumbs{padding:12px 18px}
-  .fg-nota{padding:0 18px 18px}
-  .fg-lightbox{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
-  .fg-light-header,.fg-light-footer{padding:14px 16px}
-}
+/* ---------- oferta (city tour: galeria + caixa de preço) ---------- */
+.oferta-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:start}
+.city-tour-galeria-col{min-width:0}
+.oferta-grid .galeria{aspect-ratio:16/9;border-radius:var(--r);overflow:hidden}
+.oferta-info{display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:clamp(24px,3vw,36px);border-radius:var(--r-lg);background:var(--accent-soft)}
+.oferta-info h2{font-size:clamp(26px,2.6vw,32px);font-weight:500;letter-spacing:-.01em}
+.oferta-info>p{color:var(--ink-2)}
+.oferta-preco{display:flex;flex-direction:column;gap:2px;width:100%;padding:18px 0;border-block:1px solid var(--line-2)}
+.oferta-preco span{font-size:14px;color:var(--muted)}
+.oferta-preco strong{font-size:52px;font-weight:500;letter-spacing:0;line-height:1.1;font-variant-numeric:tabular-nums}
+.oferta-dica{font-size:14.5px;color:var(--muted)!important}
+@media(max-width:900px){.oferta-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- pousadas parceiras (#24) ---------- */
+.voucher-regra{display:grid;gap:14px;margin-bottom:clamp(24px,3vw,36px)}
+.voucher-regra h2{font-size:clamp(20px,2vw,24px);font-weight:500}
+.pousadas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.parceira{display:flex;flex-direction:column;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.parceira .thumb{aspect-ratio:16/10}
+.parceira-corpo{display:flex;flex-direction:column;gap:10px;flex:1;padding:22px 24px 24px}
+.parceira-tags{display:flex;gap:6px;flex-wrap:wrap}
+.parceira h3{font-size:21px}
+.parceira-local{font-size:14px;color:var(--muted)}
+.parceira-corpo>p:not(.parceira-local){font-size:15px;color:var(--ink-2)}
+.comodidades{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0}
+.comodidades li{padding:3px 10px;border-radius:999px;background:var(--surface-2);font-size:13px;color:var(--ink-2)}
+.parceira-rodape{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:auto;padding-top:16px;border-top:1px solid var(--line)}
+.parceira-rodape b{font-size:16px}
+.parceira-rodape span{display:block;font-size:13.5px;color:var(--muted)}
+.parceira-acoes{display:flex;gap:8px}
+.parceira-acoes .btn{min-height:44px}
+[data-pousadas-vazio]{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+[data-pousadas-vazio] p{color:var(--ink-2)}
+@media(max-width:800px){.pousadas{grid-template-columns:minmax(0,1fr)}}
+/* Com uma parceira só, o card fica centralizado no desktop (no mobile nada muda). */
+@media(min-width:801px){.pousadas:has(> .parceira:only-child){grid-template-columns:minmax(0,520px);justify-content:center}}
+/* Foto que ainda não chegou (restaurante com nome provisório): espaço reservado, sem foto de outro lugar. */
+.media-vazia{display:grid;place-items:center;color:var(--muted);font-size:14px;background:repeating-linear-gradient(135deg,var(--surface-2) 0 14px,transparent 14px 28px)}
 
 /* ---------- história ---------- */
 .historia-capa,.historia-galeria figure{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
@@ -752,7 +781,7 @@ html[data-motion="running"] .rec{animation:pisca 1.8s infinite}
 
 /* ---------- textos legais (privacidade, termos) e página 404 ---------- */
 .texto-legal{max-width:72ch;font-size:16.5px;line-height:1.75;color:var(--ink-2)}
-.texto-legal h2{margin:36px 0 10px;font-size:clamp(19px,1.8vw,22px);letter-spacing:-.02em;line-height:1.25;color:var(--ink)}
+.texto-legal h2{margin:36px 0 10px;font-size:clamp(19px,1.8vw,22px);letter-spacing:-.01em;line-height:1.25;color:var(--ink)}
 .texto-legal h2:first-child{margin-top:0}
 .texto-legal p+p{margin-top:12px}
 .texto-legal ul{display:grid;gap:10px;margin:10px 0 0;padding-left:22px}
@@ -771,11 +800,14 @@ html[data-motion="running"] .rec{animation:pisca 1.8s infinite}
 .acoes-404{display:flex;flex-wrap:wrap;gap:10px;max-width:780px}
 @media(max-width:520px){.acoes-404 .btn{flex:1 1 100%}}
 .rodape-legal{flex-basis:100%;order:3}
+/* Aviso do atendimento por IA no WhatsApp (auditoria 25/11, P1.7) */
+.rodape-aviso-ia{flex-basis:100%;order:3;font-size:.85rem;margin:0}
+.aviso-ia{font-size:.9rem;color:var(--apagado);margin-top:.5rem}
 
 /* ---------- rodapé ---------- */
 .rodape{margin-top:clamp(88px,10vw,136px);background:var(--surface);border-top:1px solid var(--line)}
 .rodape-in{max-width:var(--wrap);margin:0 auto;padding:48px var(--gutter) 40px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
-.rodape h2{font-size:17px;letter-spacing:-.02em;margin-bottom:14px}
+.rodape h2{font-size:17px;letter-spacing:-.01em;margin-bottom:14px}
 .rodape ul{display:grid;gap:8px;list-style:none;padding:0;font-size:14.5px;color:var(--ink-2)}
 .rodape a{color:var(--ink-2);text-decoration:none}
 .rodape a:hover{color:var(--accent);text-decoration:underline}
@@ -786,9 +818,8 @@ html[data-motion="running"] .rec{animation:pisca 1.8s infinite}
 @media(max-width:520px){.rodape-in{grid-template-columns:minmax(0,1fr);gap:28px}}
 
 /* ---------- avulsos ---------- */
-.torrada{position:fixed;left:50%;bottom:28px;z-index:200;transform:translateX(-50%);max-width:90vw;padding:12px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14.5px;font-weight:500;box-shadow:var(--sombra)}
+.torrada{position:fixed;left:50%;bottom:28px;z-index:200;transform:translateX(-50%);max-width:90vw;padding:12px 18px;border-radius:var(--r);background:var(--ink);color:var(--bg);font-size:14.5px;font-weight:500;box-shadow:var(--sombra)}
 @media(max-width:720px){.torrada{bottom:calc(84px + env(safe-area-inset-bottom))}}
-.js .so-sem-js{display:none}
 
 /* ---------- movimento ----------
    Tudo parte do estado visível: sem JavaScript, com movimento reduzido ou com
@@ -801,20 +832,27 @@ html.menu-aberto{overflow:hidden}
 [data-revelar]{transition:opacity .7s var(--ease),transform .8s var(--ease);transition-delay:var(--atraso,0ms)}
 html[data-motion="running"] .revelar{opacity:0;transform:translateY(18px)}
 
-@keyframes subir{from{transform:translateY(105%)}to{transform:none}}
-@keyframes surgir{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* 07/11/2026 (correção 2): título, descrição e ações do hero deixaram de
+   ter animação de entrada. Pedido explícito: esses três elementos têm que
+   estar plenamente visíveis — sem clipping, sem opacity:0 — desde o
+   PRIMEIRO quadro, não só "depois de assentar". O "subir" (slide por
+   .hero-linha, usava translateY percentual) e o "surgir" aplicado a
+   .hero-lede/.hero-acoes (fade por opacity) eram a única fonte de estado
+   inicial invisível/recortado para esses elementos; sem eles, a regra
+   base (sem animation, sem opacity/transform declarados) é o único
+   estado que existe — visível no 1º quadro em qualquer condição (JS
+   ligado, pausado, reduced-motion ou sem JS), sem precisar checar
+   data-motion. @keyframes subir removido por ficar sem nenhum outro
+   consumidor (único uso era aqui). O resto do site (.hero-foto, .secao,
+   menu, galeria) mantém as mesmas animações de sempre — nada mudou nelas.
+   17/11 (#24): @keyframes surgir saiu junto com a galeria da pescaria,
+   o último consumidor. */
 @keyframes assentar{from{transform:scale(1.06)}to{transform:none}}
 @keyframes chegar{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes descer{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-html[data-motion="running"] .hero-titulo .hero-linha>span{animation:subir .95s var(--ease) both}
-html[data-motion="running"] .hero-titulo .hero-linha+.hero-linha>span{animation-delay:.08s}
-html[data-motion="running"] .hero-lede{animation:surgir .8s var(--ease) .18s both}
-html[data-motion="running"] .hero-acoes{animation:surgir .8s var(--ease) .26s both}
-html[data-motion="running"] .hero-fatos{animation:surgir .8s var(--ease) .34s both}
 html[data-motion="running"] .hero-foto img{animation:assentar 1.6s var(--ease) both}
 html[data-motion="running"] .secao:not([hidden]){animation:chegar .45s var(--ease)}
 html[data-motion="running"] .topbar-in[data-menu-open] .nav{animation:descer .3s var(--ease)}
-html[data-motion="running"] .fg-slide.is-active .fg-photo{animation:surgir .5s var(--ease)}
 
 html[data-motion="paused"] *,html[data-motion="paused"] *::before,html[data-motion="paused"] *::after{animation:none!important;transition-duration:.01ms!important}
 @media(prefers-reduced-motion:reduce){
@@ -822,137 +860,465 @@ html[data-motion="paused"] *,html[data-motion="paused"] *::before,html[data-moti
   .revelar{opacity:1!important;transform:none!important}
 }
 
-/* ---------- vidro (glassmorphism) ----------
-   Camada por cima do sistema: um fundo com manchas suaves de mata, lima e mar
-   dá ao vidro algo para desfocar; topo, barra inferior, cartões e controles
-   sobre foto viram painéis translúcidos. Tudo dentro de @supports — navegador
-   sem backdrop-filter continua com as superfícies sólidas de antes — e quem
-   pede menos transparência no sistema também fica com o sólido. A opacidade do
-   vidro é alta de propósito: o texto continua passando no contraste AA. */
-:root{
-  --vidro:rgb(251 249 243 / .62);
-  --vidro-forte:rgb(251 249 243 / .8);
-  --vidro-borda:rgb(255 255 255 / .7);
-  --vidro-brilho:inset 0 1px 0 rgb(255 255 255 / .75);
-  --vidro-sombra:0 10px 32px -18px rgb(6 42 22 / .35);
-  --vidro-blur:blur(18px) saturate(160%);
-  --vidro-hover:rgb(255 255 255 / .55);
-  --vidro-claro:rgb(255 255 255 / .14);
-  --vidro-claro-borda:rgb(255 255 255 / .32);
-  --mancha-1:rgb(53 176 106 / .16); --mancha-2:rgb(213 239 173 / .55); --mancha-3:rgb(29 106 132 / .12);
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --vidro:rgb(14 29 20 / .58); --vidro-forte:rgb(14 29 20 / .78);
-    --vidro-borda:rgb(255 255 255 / .09); --vidro-brilho:inset 0 1px 0 rgb(255 255 255 / .07);
-    --vidro-sombra:0 12px 36px -18px rgb(0 0 0 / .7); --vidro-hover:rgb(255 255 255 / .08);
-    --mancha-1:rgb(53 176 106 / .16); --mancha-2:rgb(124 198 222 / .08); --mancha-3:rgb(13 107 56 / .22);
-  }
-}
-:root[data-theme="dark"]{
-  --vidro:rgb(14 29 20 / .58); --vidro-forte:rgb(14 29 20 / .78);
-  --vidro-borda:rgb(255 255 255 / .09); --vidro-brilho:inset 0 1px 0 rgb(255 255 255 / .07);
-  --vidro-sombra:0 12px 36px -18px rgb(0 0 0 / .7); --vidro-hover:rgb(255 255 255 / .08);
-  --mancha-1:rgb(53 176 106 / .16); --mancha-2:rgb(124 198 222 / .08); --mancha-3:rgb(13 107 56 / .22);
-}
-
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-@media (prefers-reduced-transparency:no-preference){
-
-  /* fundo: manchas fixas atrás de tudo */
-  body::before{content:"";position:fixed;inset:-10vmax;z-index:-1;pointer-events:none;
-    background:
-      radial-gradient(38vmax 30vmax at 12% 8%,var(--mancha-2),transparent 70%),
-      radial-gradient(34vmax 28vmax at 92% 22%,var(--mancha-1),transparent 70%),
-      radial-gradient(40vmax 32vmax at 70% 92%,var(--mancha-3),transparent 70%),
-      radial-gradient(30vmax 26vmax at 6% 78%,var(--mancha-1),transparent 70%)}
-
-  /* painéis fixos */
-  .topbar,#climaBar,.rodape{background:var(--vidro);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur)}
-  .topbar.is-scrolled{border-bottom-color:var(--vidro-borda);box-shadow:var(--vidro-sombra)}
-  #climaBar{border-bottom-color:var(--vidro-borda)}
-  .rodape{border-top-color:var(--vidro-borda)}
-  /* O menu do celular fica dentro do .topbar, que já desfoca: vidro dentro de
-     vidro só enxerga o próprio topo, então o menu continua sólido (var(--bg)). */
-  @media(max-width:720px){
-    .tabbar{background:var(--vidro-forte);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);border-top-color:var(--vidro-borda);box-shadow:0 -8px 28px -20px rgb(6 42 22 / .4)}
-  }
-  .menu-fundo{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-
-  /* cartões e caixas */
-  .caixa,.tour,.parceira,.consulta,.restaurante,.roteiro-resumo,.roteiro-dia,.passo,.resumo,.cam,.mapa,
-  .fishing-gallery,.peixe-card,.historia-capa,.historia-galeria figure{
-    background:var(--vidro);border-color:var(--vidro-borda);box-shadow:var(--vidro-brilho),var(--vidro-sombra);
-    -webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur)}
-  .tour-destaque{border-color:var(--accent)}
-  .abas{background:var(--vidro);box-shadow:var(--vidro-brilho);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur)}
-  .aba[aria-selected="true"]{background:var(--vidro-forte);box-shadow:var(--vidro-brilho),0 1px 3px rgb(0 0 0 / .08),0 0 0 1px var(--vidro-borda)}
-
-  /* opções da reserva: vidro mais claro dentro do painel */
-  .plano-opcao,.data-btn,.hslot,.field input,.field select,.field textarea,.outra-data input{background:var(--vidro-forte)}
-  .plano-opcao[aria-pressed="true"]{background:var(--accent-soft)}
-  .data-btn[aria-pressed="true"],.hslot[aria-pressed="true"]{background:var(--accent)}
-
-  /* selos e controles sobre foto */
-  .tag{background:rgb(251 249 243 / .72);border:1px solid rgb(255 255 255 / .6);-webkit-backdrop-filter:blur(10px) saturate(160%);backdrop-filter:blur(10px) saturate(160%)}
-  .parada figcaption,.consulta-fotos figcaption,.mg-cont,.fg-counter,.fg-expand,.fg-arrow{
-    background:rgb(6 30 20 / .5);border:1px solid var(--vidro-claro-borda);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-  .mg-nav{background:rgb(251 249 243 / .7);border:1px solid rgb(255 255 255 / .7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-
-  /* abertura: os números viram uma placa de vidro sobre a foto */
-  .hero-fatos{padding:18px 22px;border:1px solid var(--vidro-claro-borda);border-radius:var(--r);background:var(--vidro-claro);
-    box-shadow:inset 0 1px 0 rgb(255 255 255 / .18);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
-  .btn-contorno-claro{background:var(--vidro-claro);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-  @media(max-width:720px){.hero-fatos{padding:16px 18px}}
-
-  .torrada{background:rgb(18 37 26 / .82);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur)}
-}
-}
-
 /* ---------- hover dos botões ----------
-   Fora do @supports: funciona com ou sem vidro. Só em aparelho com mouse, para
-   o toque no celular não deixar o botão preso no estado de hover. O brilho que
-   atravessa o botão é só transform e some com movimento reduzido. */
-.btn-primario,.btn-claro,.nav .nav-cta{position:relative;overflow:hidden;isolation:isolate}
-.btn-primario::after,.btn-claro::after,.nav .nav-cta::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(105deg,transparent 35%,rgb(255 255 255 / .38) 50%,transparent 65%);transform:translateX(-120%)}
+   Superfícies sólidas em tudo (sem vidro, sem mancha de fundo, sem brilho
+   atravessando o botão): no hover, só escurece o fundo ou marca a borda. Só
+   em aparelho com mouse, para o toque no celular não deixar o botão preso
+   no estado de hover. */
 @media(hover:hover){
-  .btn{transition:background-color .25s,border-color .25s,color .25s,box-shadow .35s var(--ease),transform .35s var(--ease)}
-  html[data-motion="running"] .btn-primario:hover,html[data-motion="running"] .btn-claro:hover,html[data-motion="running"] .nav .nav-cta:hover{transform:translateY(-1px)}
-  .btn-primario:hover,.nav .nav-cta:hover{box-shadow:0 10px 24px -12px var(--accent),inset 0 1px 0 rgb(255 255 255 / .25)}
-  .btn-claro:hover{box-shadow:0 10px 26px -12px rgb(213 239 173 / .9)}
-  html[data-motion="running"] .btn-primario:hover::after,html[data-motion="running"] .btn-claro:hover::after,html[data-motion="running"] .nav .nav-cta:hover::after{
-    transform:translateX(120%);transition:transform .8s var(--ease)}
-
-  .btn-secundario:hover{background:var(--vidro-hover);border-color:var(--accent);color:var(--accent);
-    box-shadow:var(--vidro-brilho),0 8px 22px -14px rgb(6 42 22 / .45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-  .btn-contorno-claro:hover{background:rgb(255 255 255 / .22);border-color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255 / .35),0 10px 24px -14px rgb(0 0 0 / .5)}
-
-  .nav a:not(.nav-cta):hover,.icon-btn:hover{background:var(--vidro-hover);box-shadow:var(--vidro-brilho),0 0 0 1px var(--vidro-borda)}
-  .mg-nav:hover,.fg-arrow:hover{box-shadow:0 6px 18px -6px rgb(0 0 0 / .45)}
-  html[data-motion="running"] .mg-nav:hover{transform:translateY(-50%) scale(1.06)}
-  html[data-motion="running"] .fg-arrow:hover{transform:scale(1.06)}
-
-  .plano-opcao:hover,.data-btn:hover,.hslot:hover:not(:disabled){box-shadow:var(--vidro-brilho),0 8px 20px -14px rgb(6 42 22 / .5)}
-  html[data-motion="running"] .data-btn:hover,html[data-motion="running"] .hslot:hover:not(:disabled){transform:translateY(-2px)}
+  .btn{transition:background-color .25s,border-color .25s,color .25s}
+  .btn-secundario:hover{background:var(--surface-2);border-color:var(--ink-2);color:var(--ink)}
+  .nav a:not(.nav-cta):hover,.icon-btn:hover{background:var(--surface-2)}
+  .mg-nav:hover{background:var(--accent)}
+  .plano-opcao:hover,.data-btn:hover,.hslot:hover:not(:disabled){border-color:var(--accent)}
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .btn-claro:hover{box-shadow:0 10px 26px -14px rgb(213 239 173 / .5)}
+
+
+/* City tour Paraty (produção 05/11/2026, antes "Voo de parapente") */
+.city-tour-capa{min-width:0;margin:0;border-radius:var(--r-lg);overflow:hidden;background:var(--surface-2)}
+.city-tour-capa img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.city-tour-galeria{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.city-tour-galeria figure{position:relative;margin:0;overflow:hidden;border-radius:var(--r);background:var(--surface-2)}
+.city-tour-galeria .h{grid-column:span 2;aspect-ratio:16/9}
+.city-tour-galeria img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.city-tour-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:var(--espaco-bloco)}
+.city-tour-cta p{font-size:17px;color:var(--ink-2)}
+.city-tour-cta .btn{width:auto}
+@media(max-width:900px){.city-tour-galeria{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* ===========================================================================
+   FASE C (09/11/2026): direção cinematográfica pedida pelo Lucas (referência
+   "Discover Japan"). Abertura em tela cheia com foto, menu fino por cima,
+   títulos em Oswald caixa alta, cartões altos numa fileira escura e um bloco
+   com Paraty à noite. Regras no fim do arquivo de propósito: vencem as de cima.
+   =========================================================================== */
+body{overflow-x:clip}
+h1,h2,h3,h4,:where(div[data-titulo]){font-family:var(--serifa);font-weight:600;text-transform:uppercase;letter-spacing:.01em;line-height:1.05}
+.cabeca h2{font-size:clamp(32px,4.4vw,56px);font-weight:600;letter-spacing:.01em;line-height:1}
+.pagina-cabeca [data-titulo]{font-size:clamp(40px,6vw,72px);font-weight:600;letter-spacing:.01em;line-height:.98}
+.card-passeio h3{font:600 26px/1.05 var(--serifa);letter-spacing:.02em}
+@media(min-width:1024px){.card-destaque h3{font-size:26px}}
+
+/* menu fino */
+@media(min-width:1041px){
+  .nav a{font-size:13px;letter-spacing:.1em;text-transform:uppercase;padding:9px 12px}
+  .nav a[aria-current="page"]{background:none;box-shadow:inset 0 -2px 0 var(--barro);border-radius:0}
+  .nav .nav-cta{letter-spacing:.1em}
 }
-:root[data-theme="dark"] .btn-claro:hover{box-shadow:0 10px 26px -14px rgb(213 239 173 / .5)}
+html[data-rota-atual="inicio"] .topbar:not(.is-scrolled){background:transparent;border-bottom-color:rgb(242 238 229 / .18)}
+html[data-rota-atual="inicio"] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){color:#F2EEE5}
 
+/* abertura em tela cheia */
+#inicio>.hero{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:0;
+  width:100vw;margin-left:calc(50% - 50vw);margin-top:calc(-1 * var(--topo) - clamp(12px,2vw,24px));
+  min-height:calc(100svh - 40px);padding-top:calc(var(--topo) + clamp(40px,8vh,96px));overflow:hidden;color:#F2EEE5}
+#inicio>.hero .hero-foto{position:absolute;inset:0;z-index:-2;height:auto;margin:0;border-radius:0;background:#1C2822;order:0}
+#inicio>.hero .hero-foto img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center 55%}
+/* véu: escurece o topo (menu), a esquerda (título) e a base (colunas) — contraste AA sobre o céu claro */
+#inicio>.hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,rgb(8 12 10 / .62) 0%,rgb(8 12 10 / .15) 30%,rgb(8 12 10 / .25) 58%,rgb(15 22 19 / .94) 100%),
+             linear-gradient(90deg,rgb(8 12 10 / .72) 0%,rgb(8 12 10 / .66) 40%,rgb(8 12 10 / .42) 55%,rgb(8 12 10 / .08) 75%,transparent 100%)}
+#inicio>.hero .hero-texto{order:0;width:100%;max-width:var(--wrap);margin:auto auto 0;padding:0 var(--gutter);display:block}
+#inicio>.hero .hero-titulo{font:600 clamp(60px,10vw,140px)/.9 var(--serifa);text-transform:uppercase;letter-spacing:.005em;color:#F7F4EC;text-shadow:0 2px 24px rgb(0 0 0 / .35)}
+.hero-pre{display:block;margin-bottom:14px;font:600 14px/1.3 var(--font);letter-spacing:.18em;color:#E8E3D6;text-shadow:0 1px 8px rgb(0 0 0 / .5)}
+.hero-grande{display:block}
+#inicio>.hero .hero-lede{margin-top:22px;max-width:52ch;font-size:14px;line-height:1.7;letter-spacing:.08em;text-transform:uppercase;color:#E8E3D6;text-shadow:0 1px 8px rgb(0 0 0 / .5)}
+#inicio>.hero .hero-acoes{margin-top:28px}
+.hero-colunas{list-style:none;width:100%;max-width:var(--wrap);margin:clamp(40px,7vh,80px) auto 0;padding:0 var(--gutter) clamp(24px,4vh,40px);
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.hero-colunas li{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border:1px solid rgb(242 238 229 / .32);background:rgb(15 22 19 / .35)}
+.hero-colunas li:first-child{box-shadow:inset 0 -2px 0 var(--barro)}
+.hero-coluna-titulo{font:600 16px/1.2 var(--serifa);letter-spacing:.06em;text-transform:uppercase;color:#F7F4EC}
+.hero-colunas p:not(.hero-coluna-titulo){font-size:15px;line-height:1.5;color:#DDD8CB}
+.hero-colunas .link-seta{margin-top:auto;padding-top:4px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#F2EEE5}
+.hero-colunas .link-seta:focus-visible,#inicio>.hero .btn:focus-visible{outline:2px solid #F2EEE5;outline-offset:3px}
+@media(max-width:860px){
+  .hero-colunas{grid-template-columns:1fr;gap:8px}
+  .hero-colunas li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:12px 14px}
+  .hero-colunas p:not(.hero-coluna-titulo){grid-column:1}
+  .hero-colunas .link-seta{grid-column:2;grid-row:1 / span 2;margin:0;padding:0;min-height:44px}
+}
+@media(max-width:640px){
+  /* celular: a foto (recorte vertical: pedra da esquerda + água) ocupa o topo inteira, sem
+     ficar atrás de todo o texto; o título entra na parte de baixo dela, já sobre o véu. */
+  #inicio>.hero{min-height:calc(100svh - 40px);padding-top:calc(var(--topo) + 28svh)}
+  #inicio>.hero .hero-foto{bottom:auto;height:66svh;-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 100%);mask-image:linear-gradient(180deg,#000 72%,transparent 100%)}
+  #inicio>.hero .hero-foto img{object-position:left center}
+  #inicio>.hero::before{background:linear-gradient(180deg,rgb(8 12 10 / .72) 0,rgb(8 12 10 / .3) 120px,rgb(8 12 10 / .2) 22%,rgb(8 12 10 / .66) 34%,rgb(8 12 10 / .78) 48%,var(--bg) 60%)}
+  #inicio>.hero .hero-titulo{font-size:clamp(56px,17vw,84px)}
+  .hero-pre{font-size:13px}
+  #inicio>.hero .hero-lede{font-size:13px}
+  #inicio>.hero .hero-acoes .btn{flex:1 1 100%}
+}
 
-/* Voo de parapente (produção 20261021) */
-.parapente-capa{min-width:0;margin:0;border-radius:var(--r-lg);overflow:hidden;background:var(--surface-2)}
-.parapente-capa img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
-.incluso.incluso-uma{grid-template-columns:minmax(0,1fr)}
-.parapente-galeria{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.parapente-galeria figure{position:relative;margin:0;overflow:hidden;border-radius:var(--r);background:var(--surface-2)}
-.parapente-galeria .h{grid-column:span 2;aspect-ratio:16/9}
-.parapente-galeria .v{grid-row:span 2}
-.parapente-galeria img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.parapente-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:var(--espaco-bloco)}
-.parapente-cta p{font-size:17px;color:var(--ink-2)}
-.parapente-cta .btn{width:auto}
-@media(max-width:900px){.parapente-galeria{grid-template-columns:repeat(2,minmax(0,1fr))}.parapente-galeria .v{grid-row:auto;aspect-ratio:9/16}}
+/* cartões: cabeça centralizada, fileira escura de cartões altos */
+.cabeca-centro{margin-inline:auto;text-align:center}
+.cabeca .cabeca-sobre{margin:0 auto 10px;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.card-passeio{background:var(--surface);border:1px solid var(--line);border-radius:4px}
+.card-destaque{border-top:3px solid var(--barro)}
+.grade-passeios .galeria{aspect-ratio:4/5;height:auto}
+@media(max-width:640px){.grade-passeios .galeria{aspect-ratio:1/1}}
+@media(min-width:1024px){
+  .grade-passeios{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(340px,1fr);gap:20px;
+    overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+  .grade-passeios::-webkit-scrollbar{display:none}
+  .grade-passeios>*{scroll-snap-align:start}
+  .grade-passeios .card-destaque{grid-column:auto}
+  .grade-passeios .galeria{aspect-ratio:4/5;height:auto}
+}
+.fileira-indicador{display:none;position:relative;height:2px;max-width:280px;margin:24px auto 0;background:var(--line);overflow:hidden}
+.fileira-indicador.ativo{display:block}
+.fileira-indicador span{position:absolute;top:0;bottom:0;left:0;width:33%;background:var(--barro)}
+@media(max-width:1023px){.fileira-indicador.ativo{display:none}}
+.selos-passeio{justify-content:center}
+#mais-procurados .selos-passeio{margin-top:24px}
 
+/* Paraty à noite: foto de fundo, CTA real e duas miniaturas (créditos visíveis) */
+.noite-paraty{position:relative;isolation:isolate;width:100vw;margin-left:calc(50% - 50vw);padding:clamp(96px,14vw,180px) 0 20px;overflow:hidden;color:#F2EEE5}
+.noite-fundo{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:center 60%}
+.noite-paraty::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,var(--bg) 0%,rgb(15 22 19 / .55) 28%,rgb(15 22 19 / .62) 70%,var(--bg) 100%)}
+.noite-conteudo{max-width:var(--wrap);margin:0 auto;padding:0 var(--gutter);display:grid;gap:28px;align-items:end}
+@media(min-width:900px){.noite-conteudo{grid-template-columns:1.15fr 1fr}}
+.noite-texto h2{font:600 clamp(48px,7.4vw,104px)/.92 var(--serifa);text-transform:uppercase;color:#F7F4EC;text-shadow:0 2px 24px rgb(0 0 0 / .4)}
+.noite-texto p{margin-top:16px;max-width:48ch;font-size:17px;color:#E8E3D6;text-shadow:0 1px 8px rgb(0 0 0 / .6)}
+.noite-preco b{font-size:22px;color:#F7F4EC}
+.noite-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.noite-miniaturas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.noite-miniaturas a{display:block;border:1px solid rgb(242 238 229 / .3);border-radius:4px;overflow:hidden}
+.noite-miniaturas a:focus-visible{outline:2px solid #F2EEE5;outline-offset:3px}
+.noite-miniaturas img{width:100%;aspect-ratio:3/2;height:auto;object-fit:cover}
+.noite-credito{max-width:var(--wrap);margin:28px auto 0;padding:0 var(--gutter);font-size:13px;color:#DDD8CB}
+.noite-credito a{color:inherit}
+@media(prefers-reduced-motion:reduce){html[data-motion] .hero-foto img{animation:none}}
+.aba .aba-pre{margin-right:.25em}
+
+/* ==========================================================================
+   VIDRO (09/11/2026): efeito "glass" no estilo do iOS/macOS — barras e botões
+   translúcidos com desfoque do que está atrás, borda fina clara, brilho na
+   borda de cima e sombra suave. O site só tem o tema escuro, então o vidro é
+   escuro-esverdeado (o conteúdo atrás aparece desfocado e saturado).
+   Tudo passa pelos tokens abaixo: quem tem "reduzir transparência" no sistema
+   (ou um navegador sem backdrop-filter) recebe as mesmas peças, mas sólidas.
+   ========================================================================== */
+:root{
+  --vidro-blur:blur(22px) saturate(180%);
+  --vidro-blur-leve:blur(12px) saturate(150%);
+  --vidro-fundo:rgb(255 255 255 / .10);          /* botões "de vidro" */
+  --vidro-fundo-hover:rgb(255 255 255 / .18);
+  --vidro-fundo-forte:rgb(18 27 22 / .55);       /* barras e painéis */
+  --vidro-fundo-escuro:rgb(10 16 13 / .42);      /* setas sobre foto */
+  --vidro-verde:rgb(242 181 68 / .94);           /* botão principal, vidro tingido de verde */
+  --vidro-verde-hover:rgb(247 199 108 / .96);
+  --vidro-borda:rgb(255 255 255 / .24);
+  --vidro-brilho:inset 0 1px 0 rgb(255 255 255 / .36),inset 0 -1px 0 rgb(255 255 255 / .06);
+  --vidro-sombra:0 10px 28px -14px rgb(0 0 0 / .6);
+}
+@media(prefers-reduced-transparency:reduce){
+  :root{--vidro-blur:none;--vidro-blur-leve:none;--vidro-fundo:#1F2B25;--vidro-fundo-hover:#27362E;--vidro-fundo-forte:#131C18;--vidro-fundo-escuro:#101814;--vidro-verde:#5FB894;--vidro-verde-hover:#7CC9A8}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--vidro-fundo:#1F2B25;--vidro-fundo-hover:#27362E;--vidro-fundo-forte:#131C18;--vidro-fundo-escuro:#101814;--vidro-verde:#5FB894;--vidro-verde-hover:#7CC9A8}
+}
+
+/* botões: cápsula; o principal é vidro verde, os demais vidro claro */
+.btn{border-radius:999px}
+.btn-secundario,.btn-contorno-claro,.btn-wa{
+  background:var(--vidro-fundo);border-color:var(--vidro-borda);color:var(--ink);
+  -webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);
+  box-shadow:var(--vidro-brilho),var(--vidro-sombra)}
+.btn-secundario:hover,.btn-contorno-claro:hover,.btn-wa:hover{background:var(--vidro-fundo-hover);border-color:rgb(255 255 255 / .4)}
+.btn-primario,.btn-claro,.nav .nav-cta{
+  background:linear-gradient(180deg,rgb(255 255 255 / .32) 0%,rgb(255 255 255 / 0) 55%),var(--vidro-verde);
+  border-color:rgb(255 255 255 / .38);color:#1B1A17;
+  -webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);
+  box-shadow:var(--vidro-brilho),0 10px 26px -12px rgb(242 181 68 / .5)}
+.btn-primario:hover,.btn-claro:hover,.nav .nav-cta:hover,.nav .nav-cta[aria-current="page"]{
+  background:linear-gradient(180deg,rgb(255 255 255 / .36) 0%,rgb(255 255 255 / 0) 55%),var(--vidro-verde-hover)}
+.btn:disabled{box-shadow:none}
+
+/* topbar: o vidro fica num pseudo-elemento para não "aninhar" desfoque com o menu aberto */
+.topbar{background:transparent;border-bottom-color:transparent}
+.topbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:var(--vidro-fundo-forte);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);
+  border-bottom:1px solid rgb(255 255 255 / .12);box-shadow:inset 0 1px 0 rgb(255 255 255 / .08),0 12px 30px -22px rgb(0 0 0 / .8)}
+html[data-rota-atual="inicio"] .topbar:not(.is-scrolled)::before{background:rgb(255 255 255 / .05);-webkit-backdrop-filter:var(--vidro-blur-leve);backdrop-filter:var(--vidro-blur-leve);border-bottom-color:rgb(255 255 255 / .16)}
+.nav a:hover{background:rgb(255 255 255 / .10)}
+@media(min-width:1041px){.nav a{border-radius:999px}}
+.menu-toggle{border-radius:999px;background:var(--vidro-fundo);border-color:var(--vidro-borda);
+  -webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);box-shadow:var(--vidro-brilho)}
+@media(max-width:1040px){
+  .js .nav{background:rgb(18 27 22 / .7);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);
+    border:1px solid var(--vidro-borda);border-top:0;border-radius:0 0 24px 24px;box-shadow:var(--vidro-brilho),0 24px 40px -24px rgb(0 0 0 / .7)}
+  .js .nav a:hover{background:none}
+  .js .nav .nav-cta{border-radius:999px}
+}
+
+/* barra do clima */
+#climaBar{background:rgb(15 22 19 / .78);-webkit-backdrop-filter:var(--vidro-blur-leve);backdrop-filter:var(--vidro-blur-leve);border-bottom-color:rgb(255 255 255 / .08)}
+
+/* abertura: as três colunas viram cartões de vidro */
+.hero-colunas li{border-radius:18px;border-color:var(--vidro-borda);background:var(--vidro-fundo);
+  -webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);box-shadow:var(--vidro-brilho),var(--vidro-sombra)}
+.hero-colunas li:first-child{box-shadow:var(--vidro-brilho),var(--vidro-sombra),inset 0 -2px 0 var(--barro)}
+
+/* abertura: texto novo ("O Melhor da Trindade começa aqui" + subtítulo) */
+#inicio>.hero .hero-grande:last-child{padding-bottom:.08em}   /* a cedilha do "COMEÇA" não encosta no subtítulo */
+#inicio>.hero .hero-lede{max-width:none;margin-top:26px;font-size:clamp(15px,1.5vw,20px);letter-spacing:.16em}
+@media(max-width:640px){#inicio>.hero .hero-titulo{font-size:clamp(44px,13.4vw,70px)}#inicio>.hero .hero-lede{margin-top:22px;font-size:14px;letter-spacing:.14em}}
+
+/* setas das galerias, sobre foto */
+.galeria-seta,.mg-nav{border-radius:50%;background:var(--vidro-fundo-escuro);border:1px solid rgb(255 255 255 / .34);color:#fff;
+  -webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);box-shadow:var(--vidro-brilho),0 6px 16px -8px rgb(0 0 0 / .7)}
+.mg-nav:hover,.galeria-seta:hover{background:rgb(10 16 13 / .6)}
+@media(hover:hover){.mg-nav:hover{background:rgb(10 16 13 / .6)}}
+
+/* aviso (toast) e botão flutuante de WhatsApp */
+.torrada{background:rgb(18 27 22 / .78);color:var(--ink);border:1px solid var(--vidro-borda);border-radius:999px;
+  -webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);box-shadow:var(--vidro-brilho),var(--vidro-sombra)}
+.wa-flutuante{box-shadow:var(--vidro-brilho),var(--sombra);border:1px solid rgb(255 255 255 / .35)}
+
+/* celular: a barra de baixo vira uma cápsula flutuante de vidro, no estilo do iOS */
+@media(max-width:720px){
+  :root{--tabbar-h:78px}   /* 66 da barra + 8 de respiro embaixo + 4 de folga */
+  .tabbar{left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));padding:6px;border-radius:30px;
+    background:var(--vidro-fundo-forte);border:1px solid var(--vidro-borda);
+    -webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);box-shadow:var(--vidro-brilho),0 18px 40px -16px rgb(0 0 0 / .75)}
+  .tabbar a{border-radius:24px}
+  .tabbar a[aria-current="page"]{background:rgb(255 255 255 / .14);box-shadow:var(--vidro-brilho)}
+  #reservar .barra-fixa-reserva{background:var(--vidro-fundo-forte);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);border-top-color:var(--vidro-borda)}
+}
+
+/* ==========================================================================
+   LIQUID GLASS — 2ª passada (10/11/2026): o vidro deixa de ser só das barras
+   e dos botões e passa a ser a "matéria" do site inteiro.
+   1) um fundo com luz ambiente (verde-mata, azul-mar, areia) para o vidro ter
+      o que refletir; 2) superfícies translúcidas com cantos generosos, borda
+      clara fina e brilho na aresta de cima; 3) campos e opções do formulário
+      no mesmo material; 4) resposta "líquida" ao toque (reflexo que corre no
+      botão, leve mola ao apertar).
+   Desfoque (backdrop-filter) só no que flutua sobre foto ou sobre a página
+   rolando: barras, botões da abertura, setas, janela dos termos. Os cartões
+   são translúcidos sem desfoque — mesmo aspecto, sem pesar no celular.
+   ========================================================================== */
+:root:root,:root[data-theme]{
+  --r-lg:24px; --r:16px; --r-sm:12px;
+  --surface:rgb(255 255 255 / .055);
+  --surface-2:rgb(255 255 255 / .035);
+  --line:rgb(255 255 255 / .11);
+  --line-2:rgb(255 255 255 / .22);
+  --vidro-aresta:inset 0 1px 0 rgb(255 255 255 / .12),inset 0 0 0 1px rgb(255 255 255 / .02);
+  --vidro-profundo:0 28px 50px -34px rgb(0 0 0 / .75);
+}
+@media(prefers-reduced-transparency:reduce){
+  :root:root,:root[data-theme]{--surface:#17211C;--surface-2:#131C18;--line:#2A3A32;--line-2:#3F5A4C}
+}
+
+/* luz ambiente atrás de tudo (fixa: o conteúdo desliza por cima dela) */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(62vw 54vh at 8% 6%,rgb(70 170 132 / .17),transparent 70%),
+    radial-gradient(54vw 52vh at 96% 34%,rgb(48 124 160 / .15),transparent 70%),
+    radial-gradient(70vw 60vh at 46% 108%,rgb(196 148 96 / .11),transparent 70%)}
+@media(prefers-reduced-transparency:reduce){body::before{display:none}}
+
+/* superfícies: cartões, painéis, passos do formulário */
+.card-passeio,.caixa,.consulta,.roteiro-resumo,.roteiro-dia,.passo,.resumo,.restaurante,.parceira,.mapa,.cam,.historia-capa,.historia-galeria figure{
+  border-radius:var(--r-lg);box-shadow:var(--vidro-aresta),var(--vidro-profundo)}
+.card-passeio,.consulta,.roteiro-resumo,.restaurante,.parceira{background:linear-gradient(180deg,rgb(255 255 255 / .075),rgb(255 255 255 / .035))}
+.card-destaque{border-top:1px solid var(--line);box-shadow:var(--vidro-aresta),var(--vidro-profundo),inset 0 3px 0 var(--barro)}
+.oferta-info{background:linear-gradient(180deg,rgb(95 184 148 / .16),rgb(95 184 148 / .07));border:1px solid rgb(95 184 148 / .28);box-shadow:var(--vidro-aresta)}
+.nota{background:rgb(255 255 255 / .05);border:1px solid var(--line)}
+.pill{border-radius:999px;background:rgb(255 255 255 / .09);border:1px solid rgb(255 255 255 / .1)}
+.ponto{background:#18231E}                                   /* opaco: esconde a linha do roteiro que passa por trás */
+.noite-miniaturas a{border-radius:14px;border-color:var(--vidro-borda);box-shadow:var(--vidro-brilho),var(--vidro-sombra)}
+.rodape{background:rgb(255 255 255 / .03);box-shadow:inset 0 1px 0 rgb(255 255 255 / .08)}
+
+/* formulário de reserva: opções e campos em vidro; o escolhido é vidro verde */
+.plano-opcao,.data-btn,.hslot{background:rgb(255 255 255 / .05);border-color:var(--line-2);box-shadow:inset 0 1px 0 rgb(255 255 255 / .1)}
+.plano-opcao:hover,.data-btn:hover,.hslot:hover:not(:disabled){background:rgb(255 255 255 / .09)}
+.plano-opcao[aria-pressed="true"]{background:linear-gradient(180deg,rgb(95 184 148 / .26),rgb(95 184 148 / .12));box-shadow:inset 0 0 0 1px var(--accent),inset 0 1px 0 rgb(255 255 255 / .2),0 14px 30px -18px rgb(95 184 148 / .6)}
+.data-btn[aria-pressed="true"],.hslot[aria-pressed="true"]{
+  background:linear-gradient(180deg,rgb(255 255 255 / .3) 0%,rgb(255 255 255 / 0) 55%),var(--vidro-verde);border-color:rgb(255 255 255 / .38);
+  box-shadow:var(--vidro-brilho),0 12px 26px -14px rgb(95 184 148 / .7)}
+.field input,.field select,.field textarea,.outra-data input{background:rgb(0 0 0 / .24);border-color:var(--line-2);box-shadow:inset 0 1px 2px rgb(0 0 0 / .35)}
+.field select option{background:#17211C;color:var(--ink)}
+#modalTermos{background:rgb(20 30 25 / .84);border-color:var(--vidro-borda);border-radius:var(--r-lg);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:var(--vidro-brilho),0 40px 80px -30px rgb(0 0 0 / .8)}
+#modalTermos::backdrop{background:rgb(4 10 8 / .55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* perguntas frequentes: cada pergunta é uma pastilha de vidro */
+.faq details{margin-bottom:10px;padding-inline:18px;border:1px solid var(--line);border-radius:var(--r);background:rgb(255 255 255 / .045);box-shadow:inset 0 1px 0 rgb(255 255 255 / .09)}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq details[open]{background:rgb(255 255 255 / .07)}
+
+/* menu: o "Reservar" continua cápsula quando é a página atual */
+.nav .nav-cta[aria-current="page"]{border-radius:999px;box-shadow:var(--vidro-brilho),0 10px 26px -12px rgb(242 181 68 / .5)}
+
+/* desfoque só onde o botão flutua sobre foto; nos cartões o vidro é só translúcido (mais leve) */
+.btn-secundario,.btn-contorno-claro,.btn-wa,.btn-primario,.btn-claro{-webkit-backdrop-filter:none;backdrop-filter:none}
+#inicio>.hero .btn,.noite-paraty .btn,.nav .nav-cta{-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur)}
+
+/* resposta líquida: reflexo que atravessa o botão principal e mola ao apertar */
+.btn{position:relative;overflow:hidden}
+.btn-primario::after,.btn-claro::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 32%,rgb(255 255 255 / .38) 48%,transparent 64%);transform:translateX(-130%)}
+@media(hover:hover){
+  html[data-motion="running"] .btn-primario:hover::after,html[data-motion="running"] .btn-claro:hover::after{transform:translateX(130%);transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+  html[data-motion="running"] .card-passeio{transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s}
+  html[data-motion="running"] .card-passeio:hover{transform:translateY(-4px);box-shadow:var(--vidro-aresta),0 36px 60px -34px rgb(0 0 0 / .85)}
+  html[data-motion="running"] .card-destaque:hover{box-shadow:var(--vidro-aresta),0 36px 60px -34px rgb(0 0 0 / .85),inset 0 3px 0 var(--barro)}
+}
+/* "Escolha o passeio": ao passar o mouse o cartão cresce de verdade (sobe, aumenta e a foto aproxima).
+   A fileira rola na horizontal (overflow corta o que passa da borda), então ganha uma folga interna
+   compensada por margem negativa: o layout fica igual e o cartão ampliado não é cortado. */
+@media(hover:hover) and (pointer:fine){
+  .grade-passeios{padding:34px 18px;margin:-34px -18px;scroll-padding-inline:18px}
+  .grade-passeios>.card-passeio{position:relative;z-index:0}
+  .grade-passeios .galeria-slide{overflow:hidden}
+  .grade-passeios .galeria-slide img{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+  html[data-motion="running"] .grade-passeios>.card-passeio{transition:transform .55s cubic-bezier(.2,.9,.25,1.15),box-shadow .55s,border-color .3s}
+  html[data-motion="running"] .grade-passeios>.card-passeio:hover,
+  html[data-motion="running"] .grade-passeios>.card-passeio:focus-within{z-index:2;transform:translateY(-10px) scale(1.05);
+    border-color:rgb(255 255 255 / .35);box-shadow:var(--vidro-aresta),0 48px 80px -30px rgb(0 0 0 / .9)}
+  html[data-motion="running"] .grade-passeios>.card-destaque:hover,
+  html[data-motion="running"] .grade-passeios>.card-destaque:focus-within{box-shadow:var(--vidro-aresta),0 48px 80px -30px rgb(0 0 0 / .9),inset 0 3px 0 var(--barro)}
+  html[data-motion="running"] .grade-passeios>.card-passeio:hover .galeria-slide img{transform:scale(1.08)}
+}
+html[data-motion="running"] .btn{transition:transform .28s cubic-bezier(.3,1.5,.5,1),background-color .25s,border-color .25s,box-shadow .3s}
+.btn:active{transform:scale(.96)}
+.tabbar a{transition:background-color .25s,color .2s,transform .28s cubic-bezier(.3,1.5,.5,1)}
+.tabbar a:active{transform:scale(.94)}
+
+/* Setas da fileira "Escolha o passeio" (14/11/2026): com 7 cartões, a fileira passa da tela no desktop. */
+.fileira-controles{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:24px}
+.fileira-controles .fileira-indicador{margin:0;flex:0 1 280px}
+.fileira-seta{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;
+  background:var(--vidro-fundo-escuro);border:1px solid rgb(255 255 255 / .34);color:#fff;cursor:pointer;
+  -webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);transition:background-color .2s,opacity .2s}
+.fileira-seta:hover:not(:disabled){background:rgb(10 16 13 / .6)}
+.fileira-seta:disabled{opacity:.35;cursor:default}
+.fileira-seta[hidden]{display:none}
+.fileira-ant .ico{transform:scaleX(-1)}
+
+/* Peixes da costa (/pescaria), de volta em 17/11/2026 com fotos de domínio público */
+.peixes-costa{margin-top:32px}
+.peixes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.peixe-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);background:linear-gradient(180deg,rgb(255 255 255 / .075),rgb(255 255 255 / .035))}
+.peixe-foto{display:block;width:100%;height:auto;margin:0 0 12px;border-radius:10px;background:#e9e6dc}
+.peixe-habitat{font-size:13px;font-weight:600;color:var(--accent)}
+.peixe-card h3{margin-top:6px;font-size:22px}
+.peixe-cientifico{font-size:14px;color:var(--muted)}
+.peixe-card p{margin:10px 0 14px;font-size:14.5px;color:var(--ink-2)}
+.peixe-card a{margin-top:auto;font-size:14px;font-weight:500}
+@media(max-width:1000px){.peixes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.peixes-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Trindade Adventure (17/11/2026): destaques com ícones e foto em cada parada do roteiro */
+.destaques-passeio{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.destaques-passeio li{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px 12px;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,rgb(255 255 255 / .08),rgb(255 255 255 / .03))}
+.destaques-passeio .ico{width:28px;height:28px;color:var(--accent)}
+.destaques-passeio span{display:flex;flex-direction:column;gap:2px;font-size:13.5px;line-height:1.35;color:var(--ink-2)}
+.destaques-passeio b{font-size:15px;font-weight:600;color:var(--ink)}
+.rota-foto{display:block;width:100%;max-width:420px;height:auto;margin:10px 0 4px;border-radius:12px}
+@media(max-width:560px){.destaques-passeio{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 17/11/2026: cartão de passeio inteiro abre o passeio; WhatsApp flutuante só depois dos cartões na home */
+.card-passeio[data-href]{cursor:pointer}
+.wa-flutuante{transition:opacity .3s ease,transform .3s ease,visibility .3s}
+/* Escondido por padrão (mesmo antes do app.js rodar); o app.js libera fora da home e, na home, quando os cartões aparecem. */
+html:not(.wa-liberado) .wa-flutuante{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px)}
+
+/* abertura com vídeo (19/11/2026) — mesmas regras do CSS crítico */
+.hero-pular{position:absolute;right:16px;bottom:24px;z-index:3;min-height:44px;padding:10px 18px;border:1px solid rgb(255 255 255 / .45);border-radius:999px;background:rgb(0 0 0 / .45);color:#fff;font:600 14px/1 var(--sans, system-ui), sans-serif;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hero-pular:hover{background:rgb(0 0 0 / .65)}
+.hero-pular:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (max-width:720px){.hero-pular{bottom:calc(96px + env(safe-area-inset-bottom))}}
+.hero .hero-video{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .7s ease}
+html.abertura-tocando .hero .hero-video{opacity:1}
+html.abertura-tocando .hero .hero-foto{opacity:0}
+.hero .hero-texto,.hero .hero-colunas{transition:opacity .9s ease,transform .9s ease}
+html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-colunas{opacity:0;transform:translateY(16px);pointer-events:none}
+/* trava de segurança: se o boot.js não rodar, título e foto voltam sozinhos em 34 s */
+html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-colunas,html.abertura-tocando .hero .hero-foto{animation:abertura-volta .6s ease 34s forwards}@keyframes abertura-volta{to{opacity:1;transform:none;pointer-events:auto}}
+/* 20/11/2026: abertura sem botões nem caixas — sombra mais leve (praia aparece) e título acima da barra de baixo */
+#inicio>.hero::before{background:linear-gradient(180deg,rgb(8 12 10 / .55) 0,rgb(8 12 10 / .12) 120px,rgb(8 12 10 / 0) 28%,rgb(8 12 10 / .12) 56%,rgb(8 12 10 / .72) 80%,var(--bg) 100%)}#inicio>.hero .hero-texto{padding-bottom:max(clamp(32px,7vh,72px),calc(var(--tabbar-h,0px) + env(safe-area-inset-bottom) + 28px))}
+/* foto final da abertura no mesmo espaço e centro do vídeo (troca sem pulo) */
+#inicio>.hero>.hero-foto{inset:0!important;height:auto!important;max-height:none!important}#inicio>.hero>.hero-foto img{height:100%!important;object-position:50% 50%!important}
+
+/* 24/11/2026: passeios sob consulta com valor por pessoa conforme o tamanho do grupo */
+.tour-preco-consulta span{font-size:14px;color:var(--muted)}
+.precos-grupo{margin:4px 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.precos-grupo-titulo{margin:0 0 10px;font-weight:600;font-size:15px}
+.precos-grupo dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:0}
+.precos-grupo dl>div{padding:8px 10px;border-radius:10px;background:var(--surface-2);text-align:center}
+.precos-grupo dt{font-size:13px;color:var(--muted)}
+.precos-grupo dd{margin:2px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
+.precos-grupo-nota{margin:10px 0 0;font-size:14px;color:var(--muted)}
+.card-adicional{font-size:13px;font-weight:600;color:var(--accent);margin:auto 0 0}.card-adicional+.card-garantia{margin-top:4px}
+
+/* 24/11/2026: detalhes do catálogo (roteiro, horários, avisos e pagamento) nos passeios sob consulta, City tour e pescaria */
+.consulta-detalhes{margin:4px 0 18px;font-size:15px}
+.consulta-detalhes h4{margin:14px 0 6px;font-size:15px;font-weight:700}
+.consulta-detalhes h4:first-child{margin-top:0}
+.consulta-roteiro{margin:0;padding-left:1.3em;color:var(--ink-2)}
+.consulta-roteiro li+li,.consulta-info li+li{margin-top:4px}
+.consulta-info{margin:0;padding-left:1.1em;color:var(--ink-2)}
+.consulta-detalhes .lista-check{margin:0}
+.consulta-pagamento{margin:12px 0 0;color:var(--ink-2)}
+
+/* Adicional Banana Boat nas páginas do Essencial e do Adventure (25/11/2026). A mídia fica escondida até o vídeo chegar. */
+.adicional-banana{display:grid;gap:18px;align-items:center;margin:28px 0;padding:20px;border:1px solid var(--line-2);border-radius:var(--r)}
+.adicional-banana:has(.adicional-midia:not([hidden])){grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){.adicional-banana:has(.adicional-midia:not([hidden])){grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.adicional-midia{border-radius:var(--r-sm);overflow:hidden;aspect-ratio:9/16;max-height:520px;background:rgb(0 0 0 / .2)}
+.adicional-midia video{width:100%;height:100%;object-fit:cover;display:block}
+.adicional-rotulo{font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.adicional-texto h3{margin:2px 0 8px}
+.adicional-texto p{color:var(--ink-2)}
+.adicional-texto .btn{margin-top:14px}
+
+/* Abas da página Parceiros (25/11/2026) */
+.abas-vitrine{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 22px}
+.abas-vitrine button{min-height:44px;padding:10px 18px;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--ink);font:600 15px/1 inherit;cursor:pointer}
+.abas-vitrine button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#06231a}
+.abas-vitrine button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vitrine-vazia{color:var(--ink-2);max-width:40em;margin:8px 0 24px}
+
+/* ---------- Capa grande de cada passeio (26/11/2026) ----------
+   Foto (ou, quando chegar, vídeo curto) ocupando o topo do passeio, com zoom lento infinito e o nome por cima,
+   no estilo do bloco do City tour. Sem movimento quando a pessoa pede menos animação. */
+.passeio-capa{position:relative;display:flex;align-items:flex-end;min-height:clamp(360px,62vh,600px);margin:0 0 clamp(24px,4vw,40px);border-radius:var(--r-lg);overflow:hidden;background:#062a16;color:#fff;isolation:isolate}
+.passeio-capa .capa-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transform-origin:50% 60%;animation:capa-zoom 22s ease-in-out infinite alternate}
+.passeio-capa::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgb(0 0 0 / .05) 30%,rgb(4 22 12 / .82) 100%)}
+@keyframes capa-zoom{from{transform:scale(1)}to{transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){.passeio-capa .capa-foto{animation:none}}
+:root[data-motion="paused"] .passeio-capa .capa-foto{animation:none}
+.capa-texto{padding:clamp(20px,4vw,44px);max-width:760px}
+.capa-titulo{font-family:var(--serifa);font-weight:600;text-transform:uppercase;line-height:.95;font-size:clamp(2.6rem,8vw,5.2rem);margin:0;color:#fff;text-shadow:0 2px 18px rgb(0 0 0 / .45)}
+.capa-titulo span{display:block;font-size:.42em;letter-spacing:.12em;color:var(--gold)}
+.capa-linha{margin:10px 0 0;font-size:1.05rem;color:#fff}
+.capa-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.capa-acoes .btn-contorno-claro{color:#fff;border-color:rgb(255 255 255 / .75);background:transparent}
+.capa-acoes .btn-contorno-claro:hover{background:rgb(255 255 255 / .12);color:#fff}
+
+/* Onde usar meu voucher (26/11/2026): cartão do parceiro abre um cartão maior com mais informações. */
+.parceira-clicavel{cursor:pointer}
+.parceira-clicavel:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.parceiro-detalhe{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);border:0;border-radius:var(--r-lg);padding:0;background:var(--surface);color:var(--ink)}
+.parceiro-detalhe::backdrop{background:rgb(0 0 0 / .6)}
+.parceiro-detalhe-corpo{padding:20px}
+.parceiro-detalhe-corpo h2{margin:6px 0 2px}
+.parceiro-detalhe-fotos{display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;margin:-20px -20px 16px}
+.parceiro-detalhe-fotos img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:start}
+.parceiro-detalhe form{padding:0 20px 20px}
+
+/* 27/11/2026: convite de parceiros (home e /onde-usar-meu-voucher) — botões quebram de linha no celular */
+.voucher-convite{margin-top:16px}
+.voucher-convite .card-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.voucher-convite .card-acoes .btn{flex:1 1 13rem;white-space:normal}
+
+/* 02/12/2026: comodidades do restaurante na vitrine */
+.parceira-comodidades{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;padding:0}
+.parceira-comodidades li{font-size:.82rem;font-weight:600;padding:3px 9px;border-radius:999px;background:#e2ede5;color:#0a3d22}
