@@ -46,7 +46,7 @@ header.topo .quem{font-family:var(--mono);font-size:11px;color:var(--muted);marg
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px}
 .kpi .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .kpi .v{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.03em;margin-top:6px;font-variant-numeric:tabular-nums}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:16px;min-width:0}
 .card h3{font-size:14px;margin-bottom:12px}
 .dia-bloco{margin-bottom:14px}
 .dia-bloco .rot{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
@@ -65,7 +65,7 @@ table{border-collapse:collapse;width:100%;font-size:12.5px}
 th{text-align:left;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap}
 td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 tr:last-child td{border-bottom:none}
-.scroll-x{overflow-x:auto}
+.scroll-x{overflow-x:auto;max-width:100%;min-width:0}
 .pill{display:inline-block;padding:2px 7px;border-radius:2px;font-family:var(--mono);font-size:10px;letter-spacing:.03em;text-transform:uppercase;font-weight:500}
 .pill.pendente{background:var(--warn-bg);color:var(--warn)}
 .pill.confirmada{background:var(--ok-bg);color:var(--ok)}
@@ -138,7 +138,7 @@ header.topo .titulos p{font-size:12.5px;color:var(--muted);margin:2px 0 0}
 .menu-lateral{display:none;width:40px;height:40px;border-radius:8px;border:1px solid var(--line-2);font-size:18px}
 .fundo-lateral{display:none}
 @media (max-width:900px){
-  .app{grid-template-columns:1fr}
+  .app{grid-template-columns:minmax(0,1fr)}
   .lateral{position:fixed;left:0;top:0;bottom:0;width:272px;z-index:60;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 20px 50px rgba(0,0,0,.35)}
   .app.menu-aberto .lateral{transform:none}
   .app.menu-aberto .fundo-lateral{display:block;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.45)}
@@ -294,6 +294,15 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
   </section>
 
   <section class="painel" id="painel-parceiros" hidden>
+    <div class="card">
+      <h3>Indicações do dia</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Quem escaneou o QR, quem fechou indicado, quanto deve de comissão e quais reservas manuais do dia ficaram sem indicação.</p>
+      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:10px">
+        <label style="font-size:13px">Dia<br><input type="date" id="indData"></label>
+        <button class="btn sm" id="indAplicar">Ver dia</button>
+      </div>
+      <div id="indicacoesDia"><p class="vazio">Carregando…</p></div>
+    </div>
     <div class="card">
       <h3>Parceiros cadastrados</h3>
       <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Aprove para ativar o QR de indicação (quem lê vai para o site e a reserva entra em <b>Origem</b> como <code>link:parceiro-código</code>). Recusado = o QR deixa de contar. Escaneamentos = quantas vezes o QR foi lido.</p>
@@ -476,6 +485,12 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
     <label>Nome <input id="mNome" placeholder="Nome do cliente"></label>
     <label>Telefone <input id="mTel" placeholder="(24) 9...."></label>
     <label>Observações <input id="mObs" placeholder="Guia, pagamento... ex.: Emerson · R$ 1.800 pago no cartão"></label>
+    <label>Quem indicou?
+      <select id="mIndicadoPor"><option value="">Ninguém / não sei</option></select>
+    </label>
+    <label style="align-self:end"><span style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="mComissaoPaga" style="width:auto"> Comissão de indicação já paga</span>
+      <span style="font-size:11px;color:var(--muted)">R$ 10 por pessoa, só parceiro ativo (vendedor, barqueiro, guia ou pousada)</span>
+    </label>
   </div>
   <div class="acoes" style="margin-top:16px;justify-content:flex-end">
     <button class="btn sm" id="mCancelar">Cancelar</button>
@@ -691,17 +706,37 @@ $("#fStatus").addEventListener("change", carregarReservas);
 
 /* ------- reserva manual ------- */
 const dlg = $("#dlgReserva");
-$("#novaReserva").addEventListener("click", () => { $("#mData").value = new Date().toISOString().slice(0, 10); dlg.showModal(); });
+async function preencherIndicadores() {
+  const sel = $("#mIndicadoPor");
+  try {
+    if (!ultimosParceiros.length) { const d = await api("/parceiros"); ultimosParceiros = d.parceiros || []; }
+  } catch (e) { /* sem lista: fica só "ninguém" */ }
+  const lista = ultimosParceiros.filter(p => p.status === "ativo" || p.status === "pendente")
+    .slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+  sel.innerHTML = '<option value="">Ninguém / não sei</option>' + lista.map(p =>
+    '<option value="' + esc(p.codigo) + '">' + esc(p.nome) + " · " + esc(p.tipo) +
+    (p.status === "pendente" ? " (pendente — sem comissão)" : "") + "</option>").join("");
+}
+$("#novaReserva").addEventListener("click", async () => {
+  $("#mData").value = new Date().toISOString().slice(0, 10);
+  $("#mComissaoPaga").checked = false;
+  await preencherIndicadores();
+  dlg.showModal();
+});
 $("#mCancelar").addEventListener("click", () => dlg.close());
 $("#mSalvar").addEventListener("click", async () => {
   const body = {
     plano: $("#mPlano").value, data: $("#mData").value, hora: Number($("#mHora").value),
-    pax: Number($("#mPax").value), nome: $("#mNome").value, telefone: $("#mTel").value, obs: $("#mObs").value
+    pax: Number($("#mPax").value), nome: $("#mNome").value, telefone: $("#mTel").value, obs: $("#mObs").value,
+    indicado_por: $("#mIndicadoPor").value || undefined,
+    comissao_paga: $("#mComissaoPaga").checked === true
   };
   try {
-    await api("/reservas", { method: "POST", body: JSON.stringify(body) });
+    const r = await api("/reservas", { method: "POST", body: JSON.stringify(body) });
     dlg.close();
-    aviso("Reserva manual lançada.");
+    aviso("Reserva manual lançada." + (r.comissao_valor > 0
+      ? " Comissão de indicação: " + money(r.comissao_valor) + (r.comissao_paga ? " (já paga)." : " a pagar.")
+      : r.indicado_por ? " Indicação registrada sem comissão (parceiro pendente ou sem comissão)." : ""));
     carregarReservas();
   } catch (e) { aviso("Falhou: " + e.message, true); }
 });
@@ -717,6 +752,51 @@ async function carregarAceites() {
       "</td><td>" + esc(nomePlano(a.plano)) + "</td><td>" + esc(a.termo_versao) + "</td><td style=\"font-family:var(--mono);font-size:11px\">" +
       esc(a.termo_hash) + "</td><td>" + (a.consentiu_whatsapp ? "autorizou" : "não autorizou") + "</td></tr>").join("") + "</tbody>";
 }
+
+
+/* ------- INDICAÇÕES DO DIA ------- */
+const horaSP = iso => { try { return new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } };
+async function carregarIndicacoesDia() {
+  const alvo = $("#indicacoesDia");
+  if (!alvo) return;
+  const campo = $("#indData");
+  if (campo && !campo.value) campo.value = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  let d;
+  try { d = await api("/indicacoes-dia?data=" + encodeURIComponent(campo ? campo.value : "")); }
+  catch (e) { alvo.innerHTML = '<p class="vazio">Não consegui carregar: ' + esc(e.message) + "</p>"; return; }
+  const tabela = (cab, linhas, vazio) => linhas.length
+    ? '<div class="scroll-x"><table><thead><tr>' + cab.map(c => "<th>" + c + "</th>").join("") + "</tr></thead><tbody>" + linhas.join("") + "</tbody></table></div>"
+    : '<p class="vazio">' + vazio + "</p>";
+  const scans = d.scansDisponivel
+    ? tabela(["Parceiro", "Tipo", "Scans", "Último scan"], (d.scansPorParceiro || []).map(x =>
+        "<tr><td>" + esc(x.nome) + "</td><td>" + esc(x.tipo || "—") + "</td><td>" + Number(x.scans) + "</td><td>" + horaSP(x.ultimo) + "</td></tr>"),
+        "Nenhum scan de QR neste dia.")
+    : '<p class="vazio">Registro de scans ainda não ativado no banco (migração pendente). O contador total de cada parceiro continua valendo.</p>';
+  const indicadas = tabela(["Hora", "Reserva", "Cliente", "Passeio", "Pax", "Total", "Indicou", "Comissão"],
+    (d.reservasIndicadas || []).map(r =>
+      "<tr><td>" + horaSP(r.criado_em) + "</td><td>" + esc(r.codigo) + "</td><td>" + esc(r.nome) + "</td><td>" +
+      esc(nomePlano(r.plano)) + " " + dataBR(r.data) + "</td><td>" + Number(r.pax) + "</td><td>" + money(r.total) +
+      "</td><td>" + esc(r.parceiro_nome || r.indicado_por) + "</td><td>" +
+      (Number(r.comissao_valor) > 0 ? money(r.comissao_valor) + (r.comissao_paga_em ? " paga" : " a pagar") : "—") + "</td></tr>"),
+    "Nenhuma reserva indicada criada neste dia.");
+  const sem = tabela(["Hora", "Reserva", "Cliente", "Passeio", "Pax", "Total"],
+    (d.manuaisSemIndicacao || []).map(r =>
+      '<tr style="background:rgba(255,180,0,.12)"><td>' + horaSP(r.criado_em) + "</td><td>" + esc(r.codigo) + "</td><td>" +
+      esc(r.nome) + "</td><td>" + esc(nomePlano(r.plano)) + " " + dataBR(r.data) + "</td><td>" + Number(r.pax) +
+      "</td><td>" + money(r.total) + "</td></tr>"),
+    "Nenhuma reserva manual sem indicação neste dia. ✓");
+  const pagar = tabela(["Parceiro", "Tipo", "Reservas", "Comissão a pagar"],
+    (d.comissaoAPagar || []).map(x =>
+      "<tr><td>" + esc(x.nome) + "</td><td>" + esc(x.tipo) + "</td><td>" + Number(x.reservas) +
+      "</td><td><b>" + money(x.valor) + "</b></td></tr>"),
+    "Nenhuma comissão a pagar. ✓");
+  alvo.innerHTML =
+    "<h4 style=\"margin:8px 0 6px\">Scans do QR (" + Number(d.scansTotal || 0) + ")</h4>" + scans +
+    "<h4 style=\"margin:14px 0 6px\">Reservas indicadas criadas no dia</h4>" + indicadas +
+    "<h4 style=\"margin:14px 0 6px\">Reservas manuais do dia sem indicação — conferir</h4>" + sem +
+    "<h4 style=\"margin:14px 0 6px\">Comissão a pagar por parceiro (todas as pendentes)</h4>" + pagar;
+}
+$("#indAplicar").addEventListener("click", carregarIndicacoesDia);
 
 /* ------- PARCEIROS ------- */
 function qrSvg(texto, celula) {
@@ -837,6 +917,8 @@ const ABAS_PARCEIROS = [ABA_PENDENTES, "Pousadas", "Restaurantes", "Banana boat,
 const ABA_PESSOAS = "Vendedores, barqueiros e guias";
 const ABA_DO_TIPO = { "Pousada": "Pousadas", "Restaurante": "Restaurantes", "Banana boat, sofá e stand-up": "Banana boat, sofá e stand-up", "Estacionamento": "Estacionamentos", "Vendedor": ABA_PESSOAS_TXT, "Barqueiro": ABA_PESSOAS_TXT, "Guia": ABA_PESSOAS_TXT };
 const ehPessoaParceiro = t => t === "Vendedor" || t === "Barqueiro" || t === "Guia";
+// Comissão de indicação: pessoas + pousada ativa (22/12/2026). Voucher é outra coisa (pousada não aceita).
+const ehComissionadoParceiro = t => ehPessoaParceiro(t) || t === "Pousada";
 const abaDoParceiro = t => ABA_DO_TIPO[t] || "Outros";
 let abaParceiro = null; // null = escolhe sozinho: pendentes, se houver; senão Pousadas
 let ultimosParceiros = [];
@@ -869,6 +951,7 @@ $("#verPendentes").addEventListener("click", () => {
 });
 async function carregarParceiros() {
   atualizarConvite();
+  carregarIndicacoesDia();
   carregarVouchers();
   carregarVagas();
   let d;
@@ -908,7 +991,7 @@ function desenharListaParceiros() {
           '<button class="btn primary sm" data-salvar-barco="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Salvar barco</button></div>' +
           '<div style="font-size:13px;margin-top:6px">Reservas confirmadas com ele: <b>' + Number(p.barco_pessoas || 0) + "</b> pessoas · repasse <b>" + realBR(Number(p.barco_pessoas || 0) * Number(p.barco_repasse || 0)) + "</b>" +
           " · de hoje em diante: " + Number(p.barco_proximas || 0) + " pessoas (" + realBR(Number(p.barco_proximas || 0) * Number(p.barco_repasse || 0)) + ")</div></div>" : "") +
-        (ehPessoaParceiro(p.tipo) ? "<div>Comissões (R$ 10/pessoa): <b>" + realBR(p.comissao_a_pagar) + " a pagar</b> · " + realBR(p.comissao_paga) + " pagas · " + Number(p.reservas_indicadas || 0) + " reservas confirmadas pelo QR</div>" : "") +
+        (ehComissionadoParceiro(p.tipo) ? "<div>Comissões de indicação (R$ 10/pessoa): <b>" + realBR(p.comissao_a_pagar) + " a pagar</b> · " + realBR(p.comissao_paga) + " pagas · " + Number(p.reservas_indicadas || 0) + " reservas confirmadas pelo QR</div>" : "") +
         '<div style="font-size:12px;color:var(--muted)">código ' + esc(p.codigo) + " · " + Number(p.escaneamentos) + " escaneamentos · " + Number(p.vouchers || 0) + " vouchers (" + realBR(p.vouchers_valor) + ") · cadastro " + esc(String(p.criado_em).slice(0, 10)) + "</div>" +
         '<div style="display:flex;gap:8px;margin-top:8px"><img loading="lazy" alt="Foto 1 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/1" style="width:140px;height:105px;object-fit:cover;border-radius:8px">' +
         (ehPessoaParceiro(p.tipo) ? "" : '<img loading="lazy" alt="Foto 2 de ' + esc(p.nome) + '" src="' + API + "/parceiros/" + Number(p.id) + '/foto/2" style="width:140px;height:105px;object-fit:cover;border-radius:8px">') + "</div></div>" +
@@ -916,7 +999,7 @@ function desenharListaParceiros() {
         (p.status === "recusado" ? '<button class="btn primary sm" data-status="ativo" data-id="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Aprovar</button>' : "") +
         (p.status === "ativo" ? '<button class="btn sm" data-status="recusado" data-id="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Recusar</button>' : "") +
         (p.status !== "pendente" ? '<button class="btn sm" data-status="pendente" data-id="' + Number(p.id) + '">Voltar a pendente</button>' : "") +
-        (ehPessoaParceiro(p.tipo) && Number(p.comissao_a_pagar) > 0 ? '<button class="btn primary sm" data-pagar-comissao="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '" data-valor="' + Number(p.comissao_a_pagar) + '">Marcar comissão como paga</button>' : "") +
+        (ehComissionadoParceiro(p.tipo) && Number(p.comissao_a_pagar) > 0 ? '<button class="btn primary sm" data-pagar-comissao="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '" data-valor="' + Number(p.comissao_a_pagar) + '">Marcar comissão como paga</button>' : "") +
         '<button class="btn sm" data-novo-link="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Novo link do painel</button>' +
         (p.vaga ? "" : '<button class="btn sm danger" data-excluir-parceiro="' + Number(p.id) + '" data-nome="' + esc(p.nome) + '">Excluir (teste)</button>') +
       "</div></div>").join("");

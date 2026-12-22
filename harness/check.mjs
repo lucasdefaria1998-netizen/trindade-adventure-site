@@ -16,7 +16,7 @@ function checar(nome, ok, detalhe) {
   else console.log(`OK    ${nome}`);
 }
 const ler = p => readFileSync(join(SITE, p), "utf8");
-const appJs = ler("app.js"), workerJs = ler("_worker.js"), indexHtml = ler("index.html"), sitemap = ler("sitemap.xml");
+const appJs = ler("app.js"), workerJs = ler("_worker.js"), indexHtml = ler("index.html"), sitemap = ler("sitemap.xml"), adminHtml = ler("admin.html");
 
 // ---------- 1. Sintaxe dos JS ----------
 for (const f of ["app.js", "app.min.js", "_worker.js", "boot.js", "motion.js", "parceiro.js", "painel-parceiro.js", "voucher.js", "admin-entrar.js"]) {
@@ -141,6 +141,17 @@ function varrer(dir) {
 }
 varrer(SITE); varrer(join(RAIZ, "harness"));
 checar("varredura de segredos concluída", true);
+
+// ---------- 8. Monitoramento de indicação (22/12/2026) ----------
+checar("comissão inclui pousada ativa (ehComissionado)", /ehComissionado = tipo => ehPessoa\(tipo\) \|\| tipo === "Pousada"/.test(workerJs));
+checar("registrarIndicacao usa ehComissionado", /ehComissionado\(p\.tipo\) && p\.status === "ativo"/.test(workerJs));
+checar("mensagem WhatsApp leva linha de indicação", appJs.includes("linhaWhatsApp") && appJs.includes("Indicação: ${nome} (${codigo})"));
+checar("reserva manual aceita indicado_por validado", workerJs.includes("b.indicado_por") && workerJs.includes("Parceiro indicador não encontrado"));
+checar("reserva manual permite comissão já paga", workerJs.includes("b.comissao_paga === true") && workerJs.includes("INSERT OR IGNORE INTO comissoes_pagas"));
+checar("painel tem campo Quem indicou?", adminHtml.includes('id="mIndicadoPor"') && adminHtml.includes("Quem indicou?"));
+checar("painel tem visão diária de indicações", adminHtml.includes('id="indicacoesDia"') && workerJs.includes("/api/admin/indicacoes-dia"));
+checar("scan do QR grava linha com data/hora", workerJs.includes("INSERT INTO parceiro_scans"));
+checar("migração 0010 dos scans existe", existsSync(join(RAIZ, "migracoes", "0010_parceiro_scans.sql")));
 
 console.log(`\n${total - falhas}/${total} verificações passaram${falhas ? ` — ${falhas} FALHA(S)` : ""}.`);
 process.exit(falhas ? 1 : 0);

@@ -1171,6 +1171,7 @@ async function rotearAPI(request, env, url, ctx) {
     if (p === "/api/admin/csp" && metodo === "GET") return adminRelatoriosCsp(env);
     if (p === "/api/admin/aceites" && metodo === "GET") return adminListarAceites(env, url);
     if (p === "/api/admin/parceiros" && metodo === "GET") return adminListarParceiros(env);
+    if (p === "/api/admin/indicacoes-dia" && metodo === "GET") return adminIndicacoesDia(env, url);
     if (p === "/api/admin/parceiros/vagas" && metodo === "GET") return adminListarVagas(env);
     if (p === "/api/admin/parceiros/vagas" && metodo === "POST") return adminGerarVagas(request, env, url);
     if (p === "/api/admin/vouchers" && metodo === "GET") return adminListarVouchers(env);
@@ -3192,6 +3193,10 @@ const PARCEIRO_VENDEDOR = "Vendedor";
 // Guia (26/11/2026): pessoa física como o Barqueiro, com código de credenciamento obrigatório (gravado no início da descrição).
 const PARCEIRO_PESSOAS = ["Vendedor", "Barqueiro", "Guia"];
 const ehPessoa = tipo => PARCEIRO_PESSOAS.includes(tipo);
+// Comissão de indicação (22/12/2026): além das pessoas, pousada parceira ativa também ganha
+// R$ 10/pessoa indicada que fechar passeio (oferta lançada em 21/12). Voucher continua outra coisa:
+// pousada NÃO aceita voucher; aqui é comissão de indicação, paga à pousada.
+const ehComissionado = tipo => ehPessoa(tipo) || tipo === "Pousada";
 // Comissão do vendedor (24/11/2026): R$ 10 por pessoa da reserva que chegou pelo QR/link dele (/p/<código>).
 // Vale para vendedor APROVADO; o valor fica gravado na reserva (comissao_valor) no momento do pedido e passa a
 // contar quando a reserva fica confirmada (com o pagamento online, logo que o Asaas avisa que o Pix entrou).
@@ -3210,6 +3215,12 @@ const SQL_CRIAR_PARCEIROS =
   "descricao TEXT NOT NULL DEFAULT '', foto1 TEXT NOT NULL, foto2 TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pendente', " +
   "escaneamentos INTEGER NOT NULL DEFAULT 0, criado_em TEXT NOT NULL, atualizado_em TEXT NOT NULL)";
 let tabelaParceirosPronta = false;
+// Scans do QR com data/hora (22/12/2026): além do contador agregado, cada leitura vira uma linha
+// para o painel mostrar "escaneou hoje e (não) fechou". Migração: migracoes/0010_parceiro_scans.sql.
+const SQL_CRIAR_PARCEIRO_SCANS =
+  "CREATE TABLE IF NOT EXISTS parceiro_scans (id INTEGER PRIMARY KEY AUTOINCREMENT, codigo TEXT NOT NULL, criado_em TEXT NOT NULL)";
+const SQL_CRIAR_IDX_PARCEIRO_SCANS =
+  "CREATE INDEX IF NOT EXISTS idx_parceiro_scans_criado ON parceiro_scans (criado_em, codigo)";
 const SQL_CRIAR_VOUCHERS =
   "CREATE TABLE IF NOT EXISTS vouchers_parceiro (id INTEGER PRIMARY KEY AUTOINCREMENT, numero TEXT NOT NULL UNIQUE, " +
   "parceiro_id INTEGER NOT NULL, reserva_id TEXT NOT NULL UNIQUE, reserva_codigo TEXT NOT NULL, data_passeio TEXT NOT NULL, " +
@@ -3242,6 +3253,8 @@ async function garantirEsquemaParceiros(env) {
   }
   await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_parceiros_vaga ON parceiros_indicadores (vaga) WHERE vaga IS NOT NULL").run();
   await env.DB.prepare(SQL_CRIAR_COMISSOES_PAGAS).run();
+  await env.DB.prepare(SQL_CRIAR_PARCEIRO_SCANS).run();
+  await env.DB.prepare(SQL_CRIAR_IDX_PARCEIRO_SCANS).run();
   tabelaParceirosPronta = true;
 }
 
@@ -3411,10 +3424,17 @@ async function irParaParceiro(env, url, codigo, ctx) {
         "SELECT codigo, status, vaga FROM parceiros_indicadores WHERE codigo = ?1"
       ).bind(codigo).first();
       if (r && r.status !== "recusado") {
-        const contar = env.DB.prepare(
-          "UPDATE parceiros_indicadores SET escaneamentos = escaneamentos + 1 WHERE codigo = ?1 AND status <> 'recusado'"
-        ).bind(codigo).run()
-          .catch(e => console.error("[parceiro-qr]", mascarar(e && e.message ? e.message : String(e))));
+        const contar = (async () => {
+          await env.DB.prepare(
+            "UPDATE parceiros_indicadores SET escaneamentos = escaneamentos + 1 WHERE codigo = ?1 AND status <> 'recusado'"
+          ).bind(codigo).run();
+          // Linha do scan com data/hora (22/12/2026). Se a migração 0010 ainda não rodou em
+          // produção, esta inserção falha sozinha e o contador/redirect seguem intactos.
+          try {
+            await env.DB.prepare("INSERT INTO parceiro_scans (codigo, criado_em) VALUES (?1, ?2)")
+              .bind(codigo, new Date().toISOString()).run();
+          } catch (e) { console.error("[parceiro-scan]", mascarar(e && e.message ? e.message : String(e))); }
+        })().catch(e => console.error("[parceiro-qr]", mascarar(e && e.message ? e.message : String(e))));
         if (ctx && ctx.waitUntil) ctx.waitUntil(contar); else await contar;
       }
       if (r && r.status === "vaga")
@@ -3435,7 +3455,7 @@ async function registrarIndicacao(env, reservaId, codigo, pessoas) {
     await garantirEsquemaParceiros(env);
     const p = await env.DB.prepare("SELECT tipo, status, vaga FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
     if (!p || p.status === "recusado" || p.status === "vaga" || (p.vaga && p.status !== "ativo")) return;
-    const valor = ehPessoa(p.tipo) && p.status === "ativo" ? COMISSAO_VENDEDOR_POR_PESSOA * Number(pessoas || 0) : 0;
+    const valor = ehComissionado(p.tipo) && p.status === "ativo" ? COMISSAO_VENDEDOR_POR_PESSOA * Number(pessoas || 0) : 0;
     await env.DB.prepare("UPDATE reservas SET indicado_por = ?1, comissao_valor = ?2 WHERE id = ?3").bind(codigo, valor, reservaId).run();
   } catch (e) {
     console.error("[indicacao]", mascarar(e && e.message ? e.message : String(e)));
@@ -3470,7 +3490,7 @@ async function adminPagarComissoes(env, id) {
   await garantirEsquemaParceiros(env);
   await garantirEsquemaReservas(env);
   const p = await env.DB.prepare("SELECT id, codigo, tipo FROM parceiros_indicadores WHERE id = ?1").bind(Number(id)).first();
-  if (!p || !ehPessoa(p.tipo)) return erro("Vendedor não encontrado.", 404);
+  if (!p || !ehComissionado(p.tipo)) return erro("Parceiro comissionado não encontrado.", 404);
   const r = await env.DB.prepare(
     "INSERT INTO comissoes_pagas (reserva_id, parceiro_id, valor, pago_em) " +
     "SELECT r.id, ?2, r.comissao_valor, ?3 FROM reservas r WHERE r.indicado_por = ?1 AND r.comissao_valor > 0 " +
@@ -3496,6 +3516,59 @@ async function adminListarParceiros(env) {
     "FROM parceiros_indicadores p WHERE p.status <> 'vaga' ORDER BY CASE p.status WHEN 'pendente' THEN 0 WHEN 'ativo' THEN 1 ELSE 2 END, p.id DESC LIMIT 500"
   ).bind(hojeSP()).all();
   return ok({ ok: true, parceiros: results || [] });
+}
+
+
+/* Visão diária de indicações (22/12/2026): para bater em 2 minutos quem escaneou,
+   quem fechou indicado, quanto deve de comissão e quais reservas manuais do dia
+   ficaram sem indicação (conferir no mesmo dia). Dia = fuso America/Sao_Paulo;
+   criado_em é ISO em UTC, então a janela do dia começa às 03:00 UTC. */
+async function adminIndicacoesDia(env, url) {
+  await garantirEsquemaParceiros(env);
+  await garantirEsquemaReservas(env);
+  const pedida = String(url.searchParams.get("data") || "");
+  const dia = ehISO(pedida) ? pedida : hojeSP();
+  const ini = dia + "T03:00:00.000Z";
+  const fim = new Date(Date.parse(ini) + 86400000).toISOString();
+  let scans = [], scansDisponivel = true;
+  try {
+    const r = await env.DB.prepare(
+      "SELECT s.codigo, s.criado_em, p.nome, p.tipo, p.status FROM parceiro_scans s " +
+      "LEFT JOIN parceiros_indicadores p ON p.codigo = s.codigo " +
+      "WHERE s.criado_em >= ?1 AND s.criado_em < ?2 ORDER BY s.criado_em DESC LIMIT 500"
+    ).bind(ini, fim).all();
+    scans = r.results || [];
+  } catch (e) { scansDisponivel = false; } // migração 0010 ainda não aplicada: painel avisa, não quebra
+  const indicadas = await env.DB.prepare(
+    "SELECT r.codigo, r.criado_em, r.data, r.hora, r.plano, r.pax, r.nome, r.total, r.status, r.canal, " +
+    "r.indicado_por, r.comissao_valor, p.nome AS parceiro_nome, p.tipo AS parceiro_tipo, cp.pago_em AS comissao_paga_em " +
+    "FROM reservas r LEFT JOIN parceiros_indicadores p ON p.codigo = r.indicado_por " +
+    "LEFT JOIN comissoes_pagas cp ON cp.reserva_id = r.id " +
+    "WHERE r.indicado_por IS NOT NULL AND r.indicado_por <> '' AND r.criado_em >= ?1 AND r.criado_em < ?2 " +
+    "ORDER BY r.criado_em DESC LIMIT 500"
+  ).bind(ini, fim).all();
+  const manuaisSem = await env.DB.prepare(
+    "SELECT codigo, criado_em, data, hora, plano, pax, nome, total, status FROM reservas " +
+    "WHERE canal = 'manual' AND (indicado_por IS NULL OR indicado_por = '') " +
+    "AND criado_em >= ?1 AND criado_em < ?2 ORDER BY criado_em DESC LIMIT 500"
+  ).bind(ini, fim).all();
+  const aPagar = await env.DB.prepare(
+    "SELECT p.id, p.codigo, p.nome, p.tipo, p.status, COALESCE(SUM(r.comissao_valor),0) AS valor, COUNT(r.id) AS reservas " +
+    "FROM reservas r JOIN parceiros_indicadores p ON p.codigo = r.indicado_por " +
+    "WHERE r.comissao_valor > 0 AND r.status IN " + STATUS_COM_COMISSAO + " " +
+    "AND NOT EXISTS (SELECT 1 FROM comissoes_pagas c WHERE c.reserva_id = r.id) " +
+    "GROUP BY p.id ORDER BY valor DESC LIMIT 200"
+  ).all();
+  const porParceiro = {};
+  for (const s of scans) {
+    const k = s.codigo;
+    porParceiro[k] = porParceiro[k] || { codigo: k, nome: s.nome || k, tipo: s.tipo || "", status: s.status || "", scans: 0, ultimo: s.criado_em };
+    porParceiro[k].scans++;
+  }
+  return ok({ ok: true, data: dia, scansDisponivel, scansTotal: scans.length,
+    scansPorParceiro: Object.values(porParceiro).sort((a, b) => b.scans - a.scans),
+    reservasIndicadas: indicadas.results || [], manuaisSemIndicacao: manuaisSem.results || [],
+    comissaoAPagar: aPagar.results || [] });
 }
 
 async function adminAtualizarParceiro(request, env, id) {
@@ -4031,7 +4104,7 @@ async function painelDoParceiro(request, env) {
     "SELECT numero, reserva_codigo, data_passeio, plano, pessoas, valor, criado_em FROM vouchers_parceiro WHERE parceiro_id = ?1 ORDER BY id DESC LIMIT 500"
   ).bind(p.id).all();
   const vouchers = results || [];
-  const comissoes = ehPessoa(p.tipo) ? await comissoesDoVendedor(env, p.codigo) : null;
+  const comissoes = ehComissionado(p.tipo) ? await comissoesDoVendedor(env, p.codigo) : null;
   return ok({ ok: true, comissoes, parceiro: { codigo: p.codigo, nome: p.nome, tipo: p.tipo, status: p.status, escaneamentos: p.escaneamentos, criadoEm: p.criado_em,
       pix: p.pix_chave || "", termoVersao: p.termo_versao || "", termoAceitoEm: p.termo_aceito_em || "",
       comodidades: listaComodidades(p.comodidades) },
@@ -4283,6 +4356,26 @@ async function adminCriarReserva(request, env) {
   try { b = await request.json(); } catch { return erro("Corpo inválido."); }
   const plano = PLANOS[b.plano];
   if (!plano || !ehISO(b.data) || !(Number(b.pax) >= 1)) return erro("Dados incompletos.");
+  await garantirEsquemaReservas(env);
+  const pax = Math.floor(Number(b.pax));
+
+  // Quem indicou (22/12/2026): fechamento pelo WhatsApp/balcão registra a indicação na mão.
+  // Código precisa existir e não estar recusado/vaga — nunca aceita código inventado em silêncio.
+  // Pendente grava a indicação com comissão 0 (só ativo comissiona), igual ao fluxo do QR.
+  let indicadoPor = null, comissaoValor = 0, parceiroIndicador = null;
+  const codIndicacao = typeof b.indicado_por === "string" ? b.indicado_por.trim().toLowerCase() : "";
+  if (codIndicacao) {
+    if (!CODIGO_PARCEIRO.test(codIndicacao)) return erro("Código de indicação inválido.", 422);
+    await garantirEsquemaParceiros(env);
+    parceiroIndicador = await env.DB.prepare(
+      "SELECT id, codigo, nome, tipo, status FROM parceiros_indicadores WHERE codigo = ?1"
+    ).bind(codIndicacao).first();
+    if (!parceiroIndicador || parceiroIndicador.status === "recusado" || parceiroIndicador.status === "vaga")
+      return erro("Parceiro indicador não encontrado (ou recusado). Confira quem indicou.", 422);
+    indicadoPor = parceiroIndicador.codigo;
+    comissaoValor = ehComissionado(parceiroIndicador.tipo) && parceiroIndicador.status === "ativo"
+      ? COMISSAO_VENDEDOR_POR_PESSOA * pax : 0;
+  }
 
   const hora = Number(b.hora);
   const inc = await env.DB
@@ -4290,25 +4383,35 @@ async function adminCriarReserva(request, env) {
     .first();
   const codigo = "TA-" + (Number(inc.valor) - 1);
   const agora = new Date().toISOString();
-  const pax = Math.floor(Number(b.pax));
+  const reservaId = crypto.randomUUID();
 
   await env.DB
     .prepare(
       "INSERT INTO reservas " +
       "(id, codigo, criado_em, plano, data, hora, pax, nome, telefone, email, obs, " +
-      "total, voucher, origem, status, canal, atualizado_em) " +
-      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'balcao', ?, 'manual', ?)"
+      "total, voucher, origem, status, canal, atualizado_em, indicado_por, comissao_valor) " +
+      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'balcao', ?, 'manual', ?, ?, ?)"
     )
     .bind(
-      crypto.randomUUID(), codigo, agora, b.plano, b.data, hora, pax,
+      reservaId, codigo, agora, b.plano, b.data, hora, pax,
       String(b.nome || "Reserva manual").trim(), String(b.telefone || "").replace(/\D/g, ""),
       b.email || null, String(b.obs || "").slice(0, 500) || null,
       plano.preco * pax, plano.voucher * pax,
-      b.status || "confirmada", agora
+      b.status || "confirmada", agora, indicadoPor, comissaoValor
     )
     .run();
 
-  return ok({ ok: true, codigo });
+  // Comissão já paga na criação (ex.: venda de ontem já acertada com a parceira).
+  let comissaoPaga = false;
+  if (b.comissao_paga === true && parceiroIndicador && comissaoValor > 0) {
+    await garantirEsquemaParceiros(env);
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO comissoes_pagas (reserva_id, parceiro_id, valor, pago_em) VALUES (?1, ?2, ?3, ?4)"
+    ).bind(reservaId, parceiroIndicador.id, comissaoValor, agora).run();
+    comissaoPaga = true;
+  }
+
+  return ok({ ok: true, codigo, indicado_por: indicadoPor, comissao_valor: comissaoValor, comissao_paga: comissaoPaga });
 }
 
 async function adminAtualizarReserva(request, env, id) {

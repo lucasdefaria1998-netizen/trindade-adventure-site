@@ -405,8 +405,35 @@ const Indicacao = {
       const fonte = (q.get("fonte") || "").toLowerCase();
       // ?parceiro=<código> (link antigo/QR com parceiroVia=qr) vale igual a /p/<código>: o servidor confere na reserva.
       const m = /^parceiro-([a-z2-7]{8})$/.exec(fonte) || /^()([a-z2-7]{8})$/.exec((q.get("parceiro") || "").trim().toLowerCase());
-      if (m) localStorage.setItem(this.CHAVE, JSON.stringify({ codigo: m[2] || m[1], ts: Date.now() }));
+      if (m) {
+        const codigo = m[2] || m[1];
+        const anterior = JSON.parse(localStorage.getItem(this.CHAVE) || "null");
+        const nome = anterior && anterior.codigo === codigo ? (anterior.nome || "") : "";
+        localStorage.setItem(this.CHAVE, JSON.stringify({ codigo, ts: Date.now(), nome }));
+      }
+      // Nome de quem indicou (22/12/2026): para a mensagem do WhatsApp levar "Indicação: nome (código)"
+      // e o fechamento fora do site não perder a comissão. Só busca se ainda não sabemos o nome.
+      const salvo = JSON.parse(localStorage.getItem(this.CHAVE) || "null");
+      if (salvo && /^[a-z2-7]{8}$/.test(salvo.codigo || "") && !salvo.nome) {
+        chamarAPI("/api/parceiro?codigo=" + encodeURIComponent(salvo.codigo)).then(r => {
+          if (r.status !== 200 || !r.corpo || !r.corpo.nome) return;
+          try {
+            const atual = JSON.parse(localStorage.getItem(this.CHAVE) || "null");
+            if (atual && atual.codigo === salvo.codigo)
+              localStorage.setItem(this.CHAVE, JSON.stringify({ codigo: atual.codigo, ts: atual.ts, nome: String(r.corpo.nome).slice(0, 80) }));
+          } catch (e) {}
+        }).catch(() => {});
+      }
     } catch (e) {}
+  },
+  // Linha para a mensagem do WhatsApp; vazia sem código válido guardado.
+  linhaWhatsApp() {
+    const codigo = this.codigo();
+    if (!codigo) return "";
+    let nome = "";
+    try { nome = String((JSON.parse(localStorage.getItem(this.CHAVE) || "null") || {}).nome || "").trim(); } catch (e) {}
+    if (!nome) { const ativo = Parceiro.ativo(); if (ativo && ativo.codigo === codigo) nome = String(ativo.nome || "").trim(); }
+    return nome ? `Indicação: ${nome} (${codigo})` : `Indicação: (${codigo})`;
   },
   codigo() {
     try {
@@ -1817,6 +1844,8 @@ function mensagemWhatsApp(dados) {
     `WhatsApp: ${dados.tel}`
   );
   if (dados.email) linhas.push(`E-mail: ${dados.email}`);
+  const linhaIndicacao = Indicacao.linhaWhatsApp();
+  if (linhaIndicacao) linhas.push(linhaIndicacao);
   if (dados.obs) linhas.push(`Observações: ${dados.obs}`);
   linhas.push("", "Aguardo a confirmação da vaga. Obrigado!");
   return linhas.join("\n");
