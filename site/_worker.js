@@ -1117,6 +1117,8 @@ async function rotearAPI(request, env, url, ctx) {
   if (p === "/api/parceiro/painel" && metodo === "GET") return painelDoParceiro(request, env);
   if (p === "/api/pagamento" && metodo === "GET") return statusDoPagamento(request, env, url);
   if (p === "/api/asaas/webhook") return webhookAsaas(request, env);
+  if (p === "/api/infinitepay/webhook") return webhookInfinitePay(request, env);
+  if (p === "/api/pagamento/novo-link" && metodo === "POST") return novoLinkInfinitePay(request, env);
   if (p === "/api/tarefas/pagamento") return rotaTarefasPagamento(request, env);
 
   if (ROTAS_PUBLICAS[p]) {
@@ -1975,7 +1977,9 @@ async function criarReserva(b, env, request) {
 
   // Passeio de PLANOS com pagamento online ligado: decide 30%/100% (mesmo dia = 100%) antes de gravar.
   let pg = null;
-  if (pagamentoNovoAtivo(env) && planoPagaOnline(d.plano)) {
+  if (planoPagaOnline(d.plano) &&
+      (((!b.formaPagamento || b.formaPagamento === "infinitepay") && infinitepayAtivo(env)) ||
+       (!PAGAMENTO_PAUSADO && pagamentoOnlineAtivo(env) && ["pix","cartao"].includes(b.formaPagamento)))) {
     // Total só de quem paga (crianças até 12 anos ficam de fora). O saldo desse total é no dia do passeio.
     pg = calcularCobranca({ totalReais: totalDoPedido(PLANOS[d.plano], d.adultos, d.banana), data: d.data, hoje: agora.data, escolha: b.pagamento });
     if (pg.erro) {
@@ -1983,10 +1987,13 @@ async function criarReserva(b, env, request) {
       return ok({ ok: false, erros: { pagamento: pg.erro } }, 422);
     }
     // O link do Pix precisa caber antes da saída. Não há mais prazo online para o saldo.
-    pg.minutos = minutosDoLink(Date.now(), saidaMs(d.data, d.hora, cfg), PAGAMENTO.prazoPagarMin);
+    pg.provedor = ["pix","cartao"].includes(b.formaPagamento) ? "asaas" : "infinitepay";
+    pg.minutos = pg.provedor === "infinitepay"
+      ? (() => { const m = Math.min(PAGAMENTO.prazoPagarMin, Math.floor((saidaMs(d.data, d.hora, cfg) - Date.now()) / 60000)); return m >= 5 ? m : null; })()
+      : minutosDoLink(Date.now(), saidaMs(d.data, d.hora, cfg), PAGAMENTO.prazoPagarMin);
     // 24/11: forma escolhida no site. "pix" = QR code na própria página (cobrança direta, exige CPF);
     // "cartao" = página segura do Asaas só com cartão; sem forma (site antigo) = checkout com as duas.
-    pg.forma = b.formaPagamento === "pix" || b.formaPagamento === "cartao" ? b.formaPagamento : null;
+    pg.forma = ["pix", "cartao", "infinitepay"].includes(b.formaPagamento) ? b.formaPagamento : (pg.provedor === "infinitepay" ? "infinitepay" : null);
     if (b.formaPagamento != null && b.formaPagamento !== "" && !pg.forma)
       return ok({ ok: false, erros: { formaPagamento: "Escolha Pix ou cartão de crédito." } }, 422);
     if (pg.forma === "pix") {
@@ -2024,7 +2031,7 @@ async function criarReserva(b, env, request) {
     .bind(d.telefone, new Date(criadoMs - 86400000).toISOString())
     .first();
   if (recentes && Number(recentes.n) >= 5)
-    return erro("Muitos pedidos deste telefone hoje. Fale com a operação pelo WhatsApp.", 429);
+    return erro("Muitos pedidos deste telefone hoje. Aguarde um pouco e tente de novo.", 429);
 
   const id = crypto.randomUUID();
   const total = totalDoPedido(plano, d.adultos, d.banana);
@@ -2086,9 +2093,11 @@ async function criarReserva(b, env, request) {
   // Pagamento online: a resposta traz o link do Asaas, e NÃO o código (ele só sai depois de pago).
   if (pg) {
     return iniciarPagamento(env, request, {
-      id, plano: d.plano, data: d.data, hora: d.hora, pax: d.pax, adultos: d.adultos, criancas: d.criancas,
-      nome: d.nome, email: d.email
-    }, pg, Math.max(0, cfg.capacidade - Number(uso.usado || 0)));
+      id, codigo, plano: d.plano, data: d.data, hora: d.hora, pax: d.pax, adultos: d.adultos, criancas: d.criancas,
+      idades: d.idades, banana: d.banana, nome: d.nome, telefone: d.telefone, email: d.email, obs: d.obs,
+      total, voucher, origem: d.origem, origemDetalhe: d.origemDetalhe, comoConheceu: d.comoConheceu,
+      igCliente: d.igCliente, seguiu: d.seguiu
+    }, pg, Math.max(0, cfg.capacidade - Number(uso.usado || 0)), cfg);
   }
 
   return respostaDaReserva({
@@ -2150,7 +2159,7 @@ async function explicarRecusa(env, d, cfg, agoraISO, limiteDuplicata) {
   if (igual) {
     return ok({
       ok: false, motivo: "duplicado",
-      erro: "Já recebemos um pedido igual há poucos minutos. Se for outro grupo, fale com a operação pelo WhatsApp."
+      erro: "Já recebemos um pedido igual há poucos minutos. Se for outro grupo, aguarde alguns minutos e tente de novo."
     }, 409);
   }
   const bloq = await env.DB
@@ -2228,7 +2237,22 @@ function pagamentoOnlineAtivo(env) {
    Quando o Asaas liberar a conta: voltar para false e publicar. */
 const PAGAMENTO_PAUSADO = true;
 function pagamentoNovoAtivo(env) {
-  return !PAGAMENTO_PAUSADO && pagamentoOnlineAtivo(env);
+  return infinitepayAtivo(env) || (!PAGAMENTO_PAUSADO && pagamentoOnlineAtivo(env));
+}
+/* InfinitePay Checkout Integrado (22/12/2026): handle basta pra criar link e confirmar;
+   chave (env.INFINITEPAY_API_KEY, secret no Cloudflare) é opcional e só entra no header
+   X-Api-Key se existir. Kill switch: INFINITEPAY_DESLIGADO=1. */
+const INFINITEPAY_HANDLE_PADRAO = "trindade-adventure";
+function infinitepayAtivo(env) { return !(env && env.INFINITEPAY_DESLIGADO === "1"); }
+function infinitepayHandle(env) { return String((env && env.INFINITEPAY_HANDLE) || INFINITEPAY_HANDLE_PADRAO).trim(); }
+function infinitepayBase(env) { return String((env && env.INFINITEPAY_API_URL) || "https://api.checkout.infinitepay.io").replace(/\/+$/, ""); }
+async function chamarInfinitePay(env, caminho, corpo) {
+  const headers = { "content-type": "application/json", "user-agent": "trindade-adventure-site" };
+  if (env && env.INFINITEPAY_API_KEY) headers["X-Api-Key"] = env.INFINITEPAY_API_KEY;
+  const r = await fetch(infinitepayBase(env) + caminho, { method: "POST", headers, body: JSON.stringify(corpo), signal: AbortSignal.timeout(10000) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error("infinitepay " + caminho + " HTTP " + r.status);
+  return j || {};
 }
 
 // Todo plano de PLANOS (preço fixo e horário fixo) paga online quando o pagamento está ligado.
@@ -2321,6 +2345,14 @@ async function garantirEsquemaPagamento(env) {
   }
   await env.DB.prepare(SQL_CRIAR_COBRANCAS).run();
   const colsCob = new Set((await env.DB.prepare("PRAGMA table_info(cobrancas)").all()).results.map(c => c.name));
+  for (const [nome, ddl] of [["provedor", "ALTER TABLE cobrancas ADD COLUMN provedor TEXT NOT NULL DEFAULT 'asaas'"],
+    ["order_nsu", "ALTER TABLE cobrancas ADD COLUMN order_nsu TEXT"],
+    ["invoice_slug", "ALTER TABLE cobrancas ADD COLUMN invoice_slug TEXT"],
+    ["transaction_nsu", "ALTER TABLE cobrancas ADD COLUMN transaction_nsu TEXT"]]) {
+    if (colsCob.has(nome)) continue;
+    try { await env.DB.prepare(ddl).run(); }
+    catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+  }
   if (!colsCob.has("estorno")) {
     try { await env.DB.prepare("ALTER TABLE cobrancas ADD COLUMN estorno TEXT").run(); }
     catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
@@ -2487,7 +2519,51 @@ async function novaCobranca(env, request, r, tipo, valorCentavos, minutos) {
 
 /* Depois de gravar a pendente (vaga segura), abre o 1º pagamento. Sem link do Asaas a reserva não
    pode ser paga: ela é cancelada (libera a vaga na hora) e o site cai no fluxo de WhatsApp. */
-async function iniciarPagamento(env, request, r, pg, restam) {
+async function iniciarPagamentoInfinitePay(env, request, r, pg, restam, cfg) {
+  await env.DB.prepare("UPDATE reservas SET pagamento_modalidade = ?1, pagamento_status = 'aguardando' WHERE id = ?2")
+    .bind(pg.modalidade, r.id).run();
+  const plano = PLANOS[r.plano];
+  const ref = tokenAleatorio();
+  const origemSite = request ? new URL(request.url).origin : DOMINIO_OFICIAL;
+  const descricao = plano.nome + " — " + r.data.split("-").reverse().join("/") + " · concentração " + horaLabel(Number(r.hora)) +
+    " · " + r.pax + (Number(r.pax) === 1 ? " pessoa" : " pessoas");
+  let link;
+  try {
+    const j = await chamarInfinitePay(env, "/links", {
+      handle: infinitepayHandle(env),
+      items: [{ description: descricao, price: pg.agoraCentavos, quantity: 1 }],
+      order_nsu: r.codigo,
+      redirect_url: origemSite + "/reservar?pagamento=" + ref,
+      webhook_url: origemSite + "/api/infinitepay/webhook",
+      customer: { name: r.nome, ...(r.email ? { email: r.email } : {}), ...(r.telefone ? { phone_number: r.telefone } : {}) }
+    });
+    if (!j || typeof j.url !== "string" || !/^https:\/\//.test(j.url)) throw new Error("infinitepay sem url");
+    link = j.url;
+  } catch (e) {
+    // Falha no link: reserva e indicação ficam; vaga volta ao prazo normal de pendente e o cliente segue no WhatsApp.
+    console.error("[infinitepay]", mascarar(e && e.message ? e.message : String(e)));
+    const agoraMs = Date.now();
+    await env.DB.prepare(
+      "INSERT INTO cobrancas (id, reserva_id, tipo, valor_centavos, asaas_id, ref_publica, link, status, criado_em, expira_em, provedor, order_nsu) " +
+      "VALUES (?1,?2,?3,?4,NULL,?5,NULL,'aguardando',?6,?7,'infinitepay',?8)")
+      .bind(crypto.randomUUID(), r.id, pg.modalidade, pg.agoraCentavos, ref, new Date(agoraMs).toISOString(),
+        new Date(agoraMs + pg.minutos * 60000).toISOString(), r.codigo).run();
+    return ok({ ok: false, motivo: "pagamento_indisponivel",
+      erro: "Não foi possível abrir o pagamento agora. Sua reserva ficou guardada por alguns minutos — tente pagar de novo.",
+      pagamento: { provedor: "infinitepay", ref, valor: pg.agoraCentavos / 100 } }, 503);
+  }
+  const agoraMs = Date.now();
+  const expira = pg.expiraLimite && Date.parse(pg.expiraLimite) < agoraMs + pg.minutos * 60000
+    ? pg.expiraLimite : new Date(agoraMs + pg.minutos * 60000).toISOString();
+  await env.DB.prepare(
+    "INSERT INTO cobrancas (id, reserva_id, tipo, valor_centavos, asaas_id, ref_publica, link, status, criado_em, expira_em, provedor, order_nsu) " +
+    "VALUES (?1,?2,?3,?4,NULL,?5,?6,'aguardando',?7,?8,'infinitepay',?9)")
+    .bind(crypto.randomUUID(), r.id, pg.modalidade, pg.agoraCentavos, ref, link, new Date(agoraMs).toISOString(), expira, r.codigo).run();
+  return respostaPagamento({ valorCentavos: pg.agoraCentavos, link, ref, expiraEm: expira }, pg, restam);
+}
+
+async function iniciarPagamento(env, request, r, pg, restam, cfg) {
+  if (pg.provedor === "infinitepay") return iniciarPagamentoInfinitePay(env, request, r, pg, restam, cfg);
   await env.DB.prepare("UPDATE reservas SET pagamento_modalidade = ?1, pagamento_status = 'aguardando' WHERE id = ?2")
     .bind(pg.modalidade, r.id).run();
   let cob;
@@ -2510,7 +2586,7 @@ function respostaPagamento(cob, pg, restam, extra) {
       modalidade: pg.modalidade, mesmoDia: pg.mesmoDia,
       valor: cob.valorCentavos / 100, total: pg.totalCentavos / 100, saldo: pg.saldoCentavos / 100,
       link: cob.link, ref: cob.ref, expiraEm: cob.expiraEm,
-      forma: cob.pix ? "pix" : "link", pix: cob.pix || undefined
+      forma: cob.pix ? "pix" : "link", provedor: pg.provedor || "asaas", pix: cob.pix || undefined
     },
     ...extra
   });
@@ -2537,7 +2613,7 @@ async function repetirPagamento(env, r, restam) {
    só sai aqui depois do pagamento confirmado (e da reserva confirmada). A ref é um sorteio de 128
    bits, entregue só a quem fez o pedido. */
 async function statusDoPagamento(request, env, url) {
-  if (!pagamentoOnlineAtivo(env)) return erro("Rota não encontrada.", 404);
+  if (!pagamentoOnlineAtivo(env) && !infinitepayAtivo(env)) return erro("Rota não encontrada.", 404);
   const ref = url.searchParams.get("ref") || "";
   if (!REF_PAGAMENTO.test(ref)) return erro("Referência inválida.");
   const ip = request.headers.get("cf-connecting-ip") || "sem-ip";
@@ -2547,14 +2623,29 @@ async function statusDoPagamento(request, env, url) {
   const c = await env.DB
     .prepare(
       "SELECT c.tipo, c.status, c.valor_centavos, c.expira_em, c.reserva_id, r.codigo, r.status AS reserva_status, " +
-      "r.pagamento_status, r.plano, r.data, r.hora, r.pax, r.total FROM cobrancas c JOIN reservas r ON r.id = c.reserva_id " +
+      "r.pagamento_status, r.plano, r.data, r.hora, r.pax, r.total, r.expira_em AS reserva_expira_em FROM cobrancas c JOIN reservas r ON r.id = c.reserva_id " +
       "WHERE c.ref_publica = ?1"
     )
     .bind(ref).first();
   if (!c) return erro("Pagamento não encontrado.", 404);
+  // Volta do checkout InfinitePay traz slug/transaction_nsu: confirma no servidor (webhook pode atrasar).
+  const slugVolta = url.searchParams.get("slug") || "", txnVolta = url.searchParams.get("transaction_nsu") || "";
+  if (c.status === "aguardando" && slugVolta && txnVolta) {
+    const cobFull = await env.DB.prepare("SELECT * FROM cobrancas WHERE ref_publica = ?1").bind(ref).first();
+    if (cobFull && cobFull.provedor === "infinitepay")
+      await confirmarInfinitePay(env, cobFull, slugVolta, txnVolta).catch(e => console.error("[infinitepay]", mascarar(String(e && e.message || e))));
+    const c2 = await env.DB.prepare(
+      "SELECT c.tipo, c.status, c.valor_centavos, c.expira_em, c.reserva_id, r.codigo, r.status AS reserva_status, " +
+      "r.pagamento_status, r.plano, r.data, r.hora, r.pax, r.total, r.expira_em AS reserva_expira_em FROM cobrancas c JOIN reservas r ON r.id = c.reserva_id WHERE c.ref_publica = ?1"
+    ).bind(ref).first();
+    if (c2) Object.assign(c, c2);
+  }
   const agoraISO = new Date().toISOString();
+  // Janela coerente (22/12/2026): a tela só diz "expirado/vaga liberada" quando o prazo da
+  // RESERVA acabou. Link vencido com vaga ainda segurada = aguardando, com retry no site.
+  const vagaExpirada = c.reserva_status === "pendente" && c.reserva_expira_em && c.reserva_expira_em <= agoraISO;
   const status = c.status === "paga" ? "pago"
-    : c.status === "aguardando" && c.expira_em && c.expira_em <= agoraISO ? "expirado"
+    : c.status === "aguardando" && (vagaExpirada || (c.expira_em && c.expira_em <= agoraISO && c.reserva_status !== "pendente")) ? "expirado"
     : c.status === "aguardando" ? "aguardando" : c.status;
   if (status === "expirado") {
     const cobId = await env.DB.prepare("SELECT id, asaas_id FROM cobrancas WHERE ref_publica = ?1 AND status = 'aguardando'").bind(ref).first();
@@ -2567,10 +2658,12 @@ async function statusDoPagamento(request, env, url) {
   }
   const resp = {
     ok: true, status, tipo: c.tipo, valor: Number(c.valor_centavos) / 100,
-    passeio: PLANOS[c.plano] ? PLANOS[c.plano].nome : c.plano, data: c.data, hora: horaLabel(Number(c.hora)), pax: Number(c.pax)
+    passeio: PLANOS[c.plano] ? PLANOS[c.plano].nome : c.plano, data: c.data, hora: horaLabel(Number(c.hora)), pax: Number(c.pax),
+    encontro: PLANOS[c.plano] && PLANOS[c.plano].barqueiro ? "Praia do Rancho" : "Praia do Meio, placa das trilhas",
+    voucher: PLANOS[c.plano] ? Number(PLANOS[c.plano].voucher || 0) : 0
   };
   if (status === "aguardando") {
-    resp.expiraEm = c.expira_em;
+    resp.expiraEm = c.reserva_expira_em || c.expira_em;
     // Página recarregada no meio do Pix: devolve o QR de novo (só quando pedido, não a cada consulta).
     if (url.searchParams.get("qr") === "1") {
       const cobPix = await env.DB.prepare("SELECT asaas_id FROM cobrancas WHERE ref_publica = ?1").bind(ref).first();
@@ -2637,6 +2730,78 @@ async function cobrancaDoEventoAsaas(env, ev) {
    que se cadastra no webhook do Asaas (header asaas-access-token). Responde 200 rápido para tudo que
    for reconhecido ou ignorado, senão o Asaas pausa a fila. Idempotente: evento repetido não faz nada;
    e o pagamento em si também é idempotente (cobrança já paga não confirma de novo). */
+/* Confirma pagamento InfinitePay no servidor via /payment_check (webhook não tem assinatura).
+   Só confirma com paid=true e amount igual ao valor da cobrança. Idempotente. */
+async function confirmarInfinitePay(env, cob, slug, transactionNsu) {
+  if (cob.status === "paga") return true;
+  const j = await chamarInfinitePay(env, "/payment_check", {
+    handle: infinitepayHandle(env), order_nsu: cob.order_nsu, transaction_nsu: transactionNsu, slug
+  });
+  if (!j || j.success !== true || j.paid !== true) return false;
+  if (Number(j.amount) !== Number(cob.valor_centavos)) {
+    console.warn("[infinitepay] amount diverge da cobrança", cob.order_nsu);
+    return false;
+  }
+  await env.DB.prepare("UPDATE cobrancas SET invoice_slug = ?1, transaction_nsu = ?2 WHERE id = ?3")
+    .bind(String(slug).slice(0, 200), String(transactionNsu).slice(0, 200), cob.id).run();
+  await registrarPagamento(env, cob);
+  return true;
+}
+
+/* POST /api/infinitepay/webhook — aviso simples da InfinitePay (sem assinatura): nunca confirma
+   pelo corpo; sempre valida no /payment_check. 200 rápido; malformado = 400 (docs). */
+/* POST /api/pagamento/novo-link {ref} — novo link pra mesma reserva dentro do prazo.
+   Fora do prazo (vaga liberada) recusa: cliente faz pedido novo. */
+async function novoLinkInfinitePay(request, env) {
+  if (!infinitepayAtivo(env)) return erro("Rota não encontrada.", 404);
+  const lido = await lerCorpoLimitado(request, 4096);
+  if (lido.status) return erro("Pedido grande demais.", lido.status);
+  let b; try { b = JSON.parse(lido.texto); } catch { return erro("Corpo inválido.", 400); }
+  const ref = b && typeof b.ref === "string" ? b.ref : "";
+  if (!REF_PAGAMENTO.test(ref)) return erro("Referência inválida.", 400);
+  await garantirEsquemaPagamento(env);
+  const cob = await env.DB.prepare("SELECT * FROM cobrancas WHERE ref_publica = ?1 AND provedor = 'infinitepay'").bind(ref).first();
+  if (!cob) return erro("Pagamento não encontrado.", 404);
+  if (cob.status === "paga") return ok({ ok: true, status: "pago" });
+  const r = await env.DB.prepare("SELECT * FROM reservas WHERE id = ?1").bind(cob.reserva_id).first();
+  if (!r || r.status !== "pendente" || (r.expira_em && r.expira_em <= new Date().toISOString()))
+    return ok({ ok: false, motivo: "expirado", erro: "O prazo para pagar terminou e a vaga foi liberada. Faça o pedido de novo." }, 409);
+  const restamMin = r.expira_em ? Math.floor((Date.parse(r.expira_em) - Date.now()) / 60000) : 30;
+  if (restamMin < 2)
+    return ok({ ok: false, motivo: "expirado", erro: "O prazo para pagar terminou e a vaga foi liberada. Faça o pedido de novo." }, 409);
+  const pg = { modalidade: cob.tipo, provedor: "infinitepay", agoraCentavos: Number(cob.valor_centavos),
+    totalCentavos: Number(cob.valor_centavos), saldoCentavos: 0,
+    minutos: restamMin, expiraLimite: r.expira_em || null };
+  const cfg = await lerConfig(env);
+  return iniciarPagamentoInfinitePay(env, request, {
+    id: r.id, codigo: r.codigo, plano: r.plano, data: r.data, hora: Number(r.hora), pax: Number(r.pax),
+    adultos: r.adultos, criancas: r.criancas, nome: r.nome, telefone: r.telefone, email: r.email
+  }, pg, 0, cfg);
+}
+
+async function webhookInfinitePay(request, env) {
+  if (!infinitepayAtivo(env)) return erro("Rota não encontrada.", 404);
+  if (request.method !== "POST") return erro("Método não permitido.", 405, { Allow: "POST" });
+  const lido = await lerCorpoLimitado(request, 65536);
+  if (lido.status) return erro("Pedido grande demais.", lido.status);
+  let ev;
+  try { ev = JSON.parse(lido.texto); } catch { return erro("Corpo inválido.", 400); }
+  if (!ev || typeof ev !== "object") return erro("Corpo inválido.", 400);
+  const orderNsu = typeof ev.order_nsu === "string" ? ev.order_nsu : "";
+  const slug = typeof ev.invoice_slug === "string" ? ev.invoice_slug : (typeof ev.slug === "string" ? ev.slug : "");
+  const txn = typeof ev.transaction_nsu === "string" ? ev.transaction_nsu : "";
+  if (!orderNsu || !slug || !txn) return erro("Corpo inválido.", 400);
+  await garantirEsquemaPagamento(env);
+  const cob = await env.DB.prepare(
+    "SELECT * FROM cobrancas WHERE provedor = 'infinitepay' AND order_nsu = ?1 ORDER BY criado_em DESC LIMIT 1"
+  ).bind(orderNsu).first();
+  if (!cob) { console.warn("[infinitepay] webhook sem cobrança conhecida", orderNsu.slice(0, 40)); return ok({ ok: true }); }
+  if (cob.status === "paga") return ok({ ok: true, repetido: true });
+  try { await confirmarInfinitePay(env, cob, slug, txn); }
+  catch (e) { console.error("[infinitepay]", mascarar(String(e && e.message || e))); return erro("Falha ao confirmar.", 400); }
+  return ok({ ok: true });
+}
+
 async function webhookAsaas(request, env) {
   if (!pagamentoOnlineAtivo(env)) return erro("Rota não encontrada.", 404);
   if (request.method !== "POST") return erro("Método não permitido.", 405, { Allow: "POST" });
@@ -2741,7 +2906,7 @@ async function registrarPagamento(env, cob) {
   const novo = cob.tipo === "integral" ? "quitado" : "sinal_pago";
   const cfg = await lerConfig(env);
   const conf = await env.DB.prepare(SQL_CONFIRMAR_PAGA).bind(r.id, novo, agoraISO, cfg.capacidade).run();
-  const forma = ehPagamentoDireto(cob.asaas_id) ? "Pix no site" : "página do Asaas (Pix ou cartão)";
+  const forma = cob.provedor === "infinitepay" ? "InfinitePay (Pix ou cartão)" : ehPagamentoDireto(cob.asaas_id) ? "Pix no site" : "página do Asaas (Pix ou cartão)";
   if (!conf.meta.changes) {
     await env.DB.prepare("UPDATE reservas SET pagamento_status = 'pago_sem_vaga', atualizado_em = ?1 WHERE id = ?2").bind(agoraISO, r.id).run();
     console.error("[asaas] pagamento recebido sem vaga — a equipe precisa resolver", r.id);
@@ -2755,7 +2920,7 @@ async function registrarPagamento(env, cob) {
   }
   const d = await linhasDaReserva(env, r.id);
   await avisarEquipe(env, "Reserva paga: " + (d.r ? d.r.codigo + " · " + (PLANOS[d.r.plano] ? PLANOS[d.r.plano].nome : d.r.plano) : "nova reserva"), [
-    "Pagamento confirmado pelo Asaas. A reserva está CONFIRMADA.", "",
+    "Pagamento confirmado online. A reserva está CONFIRMADA.", "",
     ...d.linhas, "Valor pago: " + BRL_AVISO(cob.valor_centavos) + " (" + forma + ")"
   ]);
 }
@@ -3197,6 +3362,10 @@ const ehPessoa = tipo => PARCEIRO_PESSOAS.includes(tipo);
 // R$ 10/pessoa indicada que fechar passeio (oferta lançada em 21/12). Voucher continua outra coisa:
 // pousada NÃO aceita voucher; aqui é comissão de indicação, paga à pousada.
 const ehComissionado = tipo => ehPessoa(tipo) || tipo === "Pousada";
+// Voucher R$ 60 (22/12/2026, achado dos 30 agentes): só parceiro de balcão do voucher resgata.
+// Pousada ganha comissão de indicação, mas NÃO aceita voucher; pessoa física também não.
+const PARCEIRO_VOUCHER_TIPOS = ["Restaurante", "Estacionamento", "Banana boat, sofá e stand-up", "Comércio"];
+const ehParceiroVoucher = tipo => PARCEIRO_VOUCHER_TIPOS.includes(tipo);
 // Comissão do vendedor (24/11/2026): R$ 10 por pessoa da reserva que chegou pelo QR/link dele (/p/<código>).
 // Vale para vendedor APROVADO; o valor fica gravado na reserva (comissao_valor) no momento do pedido e passa a
 // contar quando a reserva fica confirmada (com o pagamento online, logo que o Asaas avisa que o Pix entrou).
@@ -3810,7 +3979,7 @@ async function parceiroPublico(env, url, request) {
   await garantirEsquemaParceiros(env);
   const { db, sessao } = dbDeExibicao(env, request);
   const p = await db.prepare("SELECT nome, tipo, instagram, descricao, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
-  if (!p || p.status === "recusado" || p.status === "vaga" || ehPessoa(p.tipo)) return erro("Parceiro não encontrado.", 404);
+  if (!p || p.status === "recusado" || p.status === "vaga" || !ehParceiroVoucher(p.tipo)) return erro("Parceiro não encontrado.", 404);
   return comBookmark(ok({ ok: true, nome: p.nome, tipo: p.tipo, instagram: p.instagram, descricao: p.descricao, ativo: p.status === "ativo" }), sessao);
 }
 
@@ -3872,13 +4041,14 @@ async function usarVoucher(b, env) {
   const codigoParceiro = typeof b.parceiro === "string" ? b.parceiro : "";
   const codReserva = codigoReservaNormalizado(b.reserva);
   if (!CODIGO_PARCEIRO.test(codigoParceiro)) return erro("Parceiro não encontrado.", 404);
-  if (!codReserva) return erro("Digite o código da reserva como está no WhatsApp (ex.: TA-ABCD-EFGH).", 422);
+  if (!codReserva) return erro("Digite o código da reserva como está na confirmação (ex.: TA-ABCD-EFGH).", 422);
   await garantirEsquemaParceiros(env);
   const p = await env.DB.prepare("SELECT id, nome, tipo, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigoParceiro).first();
-  if (!p || p.status === "recusado" || p.status === "vaga" || ehPessoa(p.tipo)) return erro("Parceiro não encontrado.", 404);
-  if (p.status !== "ativo") return erro("Este parceiro ainda está em aprovação pela Trindade Adventure. Fale com a equipe no WhatsApp.", 409);
+  if (!p || p.status === "recusado" || p.status === "vaga") return erro("Parceiro não encontrado.", 404);
+  if (!ehParceiroVoucher(p.tipo)) return erro("Este parceiro não aceita o voucher. O voucher vale nos restaurantes e demais parceiros do voucher.", 422);
+  if (p.status !== "ativo") return erro("Este parceiro ainda está em aprovação pela Trindade Adventure.", 409);
   const r = await env.DB.prepare("SELECT id, codigo, plano, data, status, pax, adultos, voucher FROM reservas WHERE codigo = ?1").bind(codReserva).first();
-  if (!r) return erro("Não encontramos essa reserva. Confira o código no WhatsApp da Trindade Adventure.", 404);
+  if (!r) return erro("Não encontramos essa reserva. Confira o código da confirmação.", 404);
   const ja = await env.DB.prepare(
     "SELECT v.numero, v.pessoas, v.valor, v.criado_em, p.nome AS parceiro, v.parceiro_id FROM vouchers_parceiro v JOIN parceiros_indicadores p ON p.id = v.parceiro_id WHERE v.reserva_id = ?1"
   ).bind(r.id).first();
@@ -3887,7 +4057,7 @@ async function usarVoucher(b, env) {
     return ok({ ok: true, repetido: true, numero: ja.numero, pessoas: ja.pessoas, valor: ja.valor, parceiro: p.nome, criadoEm: ja.criado_em });
   }
   if (!(Number(r.voucher) > 0)) return erro("Esta reserva não tem voucher (o voucher vem com o Trindade Adventure e o Trindade Boat).", 422);
-  if (r.status !== "confirmada") return erro("A reserva ainda não está confirmada. Fale com a equipe no WhatsApp.", 409);
+  if (r.status !== "confirmada") return erro("A reserva ainda não está confirmada (pagamento não concluído).", 409);
   const hoje = agoraEmTrindade().data;
   if (r.data !== hoje) return erro("O voucher vale no dia do passeio (" + r.data.split("-").reverse().join("/") + ").", 409);
   const pessoas = Number(r.adultos != null ? r.adultos : r.pax), valor = Number(r.voucher), agora = new Date().toISOString();

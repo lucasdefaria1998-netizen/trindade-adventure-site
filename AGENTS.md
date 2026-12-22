@@ -37,8 +37,11 @@ vive em `site/` (Cloudflare Pages + Worker em `site/_worker.js`, D1).
   meta). A harness confere: `node harness/check.mjs`.
 - **`site/app.min.js` é gerado de `site/app.js`** (minificação). Mudou o `app.js`,
   regenere o `app.min.js` e troque o `?v=` no `index.html` (cache de 1 ano).
-- **Pagamento é pelo WhatsApp** no atendimento (Pix na conversa). Nunca mande cliente
-  pagar pelo site no roteiro de atendimento; no site, siga o fluxo que o código já tem.
+- **Reserva e pagamento fecham 100% no site** (checkout InfinitePay Pix/cartão,
+  confirmação só após validação no servidor, vaga segurada 30 min pendente), no ar
+  desde 22/12/2026 às 15:12 (deployment `31d40a2e`). WhatsApp é para dúvidas/suporte
+  e passeios sob consulta sem preço/data fixos; nunca feche nem cobre pela conversa
+  os passeios com preço/data, nem passe chave Pix como caminho padrão.
 - **Nunca prometa** desconto, horário ou vaga garantida — garantia só com pagamento
   confirmado. Não invente preço, contato ou serviço que o usuário não passou.
 - **Segredos fora do repositório:** nenhuma chave/token/senha em código, commit ou chat.

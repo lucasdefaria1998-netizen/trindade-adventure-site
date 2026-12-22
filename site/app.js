@@ -1125,7 +1125,7 @@ function linkAsaasSeguro(href) {
   try {
     const u = new URL(href);
     const host = u.hostname;
-    if (u.protocol === "https:" && (host === "sandbox.asaas.com" || host === "www.asaas.com" || host === "asaas.com") && !u.username && !u.password)
+    if (u.protocol === "https:" && (host === "sandbox.asaas.com" || host === "www.asaas.com" || host === "asaas.com" || host.endsWith(".infinitepay.io")) && !u.username && !u.password)
       return u.href;
   } catch (e) { /* URL inválida */ }
   return null;
@@ -1330,7 +1330,7 @@ let dispoCache = null;
 function desenharPlanos() {
   const alvo = $("#escolhaPlano");
   if (!alvo) return;
-  alvo.innerHTML = PLANOS.map(p => {
+  alvo.innerHTML = PLANOS.filter(p => !p.soWhatsApp).map(p => { // sob consulta (City Tour) não fecha no /reservar
     const sel = p.id === reserva.plano;
     const infoHorario = p.horarioCombinado
       ? "Horário combinado pelo WhatsApp"
@@ -1670,8 +1670,8 @@ function desenharResumo() {
       : `Cancelamento gratuito até 12 h antes da saída · pagamento de 100% via Pix: ${BRL(total)}.`) + " O valor é devolvido nesse prazo; depois, não." +
       (p.voucher ? " Depois que o voucher é usado, o passeio não pode ser cancelado: só remarcado." : "");
     if (resumoNota) resumoNota.textContent = pagamentoOnlineNoHtml()
-      ? "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada assim que o pagamento entra; depois você manda a reserva paga no WhatsApp."
-      : "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada pela equipe no WhatsApp.";
+      ? "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada assim que o pagamento entra; o código da reserva aparece aqui no site."
+      : "Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada assim que o pagamento é aprovado no site.";
   }
   rotularBotaoEnvio(p);
   // Barra fixa do celular (ver #barraFixaReserva no HTML): mesmo total do resumo.
@@ -1955,7 +1955,7 @@ function mostrarPagamento(pg) {
     <div class="caixa confirma">
       <div>
         <h2>Pague para garantir a vaga</h2>
-        <p>Abrimos a página segura de pagamento do Asaas, com Pix ou cartão de crédito. A reserva só fica confirmada depois que o pagamento entra. Até 12 h antes da saída, o valor é devolvido.</p>
+        <p>Abrimos a página segura de pagamento${pg.provedor === "infinitepay" ? " da InfinitePay" : " do Asaas"}, com Pix ou cartão de crédito. A reserva só fica confirmada depois que o pagamento entra. Até 12 h antes da saída, o valor é devolvido.</p>
       </div>
       <div class="linhas">
         <div class="linha"><span>Passeio</span><b>${esc(p.nome)}</b></div>
@@ -2020,7 +2020,10 @@ const RetornoPagamento = {
   },
   async consultar(ref, comQr) {
     try {
-      const r = await fetch("/api/pagamento?ref=" + encodeURIComponent(ref) + (comQr ? "&qr=1" : ""), { headers: { accept: "application/json" }, cache: "no-store" });
+      const volta = new URLSearchParams(location.search);
+      const extraVolta = volta.get("slug") && volta.get("transaction_nsu")
+        ? "&slug=" + encodeURIComponent(volta.get("slug")) + "&transaction_nsu=" + encodeURIComponent(volta.get("transaction_nsu")) : "";
+      const r = await fetch("/api/pagamento?ref=" + encodeURIComponent(ref) + (comQr ? "&qr=1" : "") + extraVolta, { headers: { accept: "application/json" }, cache: "no-store" });
       const corpo = await r.json().catch(() => null);
       if (r.status === 404 && corpo) return { naoEncontrado: true };
       return r.ok ? corpo : null;
@@ -2074,7 +2077,7 @@ const RetornoPagamento = {
         </div>
         <div>
           <h2>Reserva paga e confirmada</h2>
-          <p>Recebemos o seu pagamento. Toque no botão abaixo para mandar a reserva paga para a equipe no WhatsApp.</p>
+          <p>Recebemos o seu pagamento e a sua vaga está garantida. Guarde o código da reserva.</p>
         </div>
         <div class="codigo"><p>Código da reserva</p><p class="num">${esc(st.codigo)}</p></div>
         ${/Adventure|Boat/.test(String(st.passeio || "")) ? '<p class="nota">Guarde este código: no dia do passeio, no parceiro, leia o QR code e digite este código para usar o voucher. <a class="link-texto" href="/onde-usar-meu-voucher">Onde usar meu voucher</a></p>' : ""}
@@ -2082,9 +2085,10 @@ const RetornoPagamento = {
           <div class="linha"><span>Passeio</span><b>${esc(st.passeio)}</b></div>
           ${st.data ? `<div class="linha"><span>Data</span><b class="num">${esc(dataBR(st.data))}${st.hora && st.hora !== "00:00" ? " · " + esc(st.hora) : ""}</b></div>` : ""}
           ${st.pax ? `<div class="linha"><span>Pessoas</span><b class="num">${inteiroSeguro(st.pax)}</b></div>` : ""}
-          <div class="linha linha-ouro"><span>Pago</span><b class="num">${esc(BRL(st.valor))}</b></div>
+          <div class="linha linha-ouro"><span>Total pago</span><b class="num">${esc(BRL(st.valor))}</b></div>
+          ${st.encontro ? `<div class="linha"><span>Ponto de encontro</span><b>${esc(st.encontro)}</b></div>` : ""}
+          ${Number(st.voucher) > 0 ? `<div class="linha"><span>Voucher parceiros</span><b class="num">incluso · ${esc(BRL(Number(st.voucher) * (inteiroSeguro(st.pax) || 1)))}</b></div>` : ""}
         </div>
-        <a class="btn btn-primario btn-largo" id="btnWAPago" href="${esc(wa)}" target="_blank" rel="noopener">Enviar reserva paga no WhatsApp</a>
         ${novoPedido}`;
       fim = true;
       try { localStorage.removeItem(this.chave(ref)); } catch (e) {}
@@ -2109,15 +2113,18 @@ const RetornoPagamento = {
           <h2>${pagoProcessando ? "Confirmando sua reserva…" : "Aguardando o pagamento"}</h2>
           <p>${pagoProcessando
             ? "O pagamento entrou. Estamos confirmando a vaga, leva só alguns segundos."
-            : "Assim que o Asaas confirmar o Pix ou o cartão, esta tela muda sozinha para <b>reserva paga</b>. Não feche esta página."}</p>
+            : "Assim que o pagamento for confirmado, esta tela muda sozinha para <b>reserva paga</b>. Não feche esta página."}</p>
         </div>
         ${st && st.valor ? `<div class="linhas"><div class="linha"><span>Passeio</span><b>${esc(st.passeio)}</b></div><div class="linha"><span>Valor</span><b class="num">${esc(BRL(st.valor))}</b></div></div>` : ""}
+        <button class="btn btn-primario btn-largo" type="button" data-novo-link>Gerar novo link de pagamento</button>
         ${falarWA}`;
     }
     const tituloAntes = alvo.querySelector("h2") ? alvo.querySelector("h2").textContent : "";
     alvo.innerHTML = `<div class="caixa confirma">${html}</div>`;
     // Só muda o foco quando a tela mudou de fato (a consulta repete a cada 3 s).
     if (alvo.querySelector("h2") && alvo.querySelector("h2").textContent !== tituloAntes) focarTitulo(alvo);
+    const btnLink = alvo.querySelector("[data-novo-link]");
+    if (btnLink) btnLink.onclick = () => tentarPagarDeNovo(ref, btnLink);
     const btn = alvo.querySelector("[data-novo-pedido]");
     if (btn) btn.onclick = () => {
       this.parar();
@@ -2236,6 +2243,25 @@ function mostrarPix(pg, info) {
   };
 }
 
+async function tentarPagarDeNovo(ref, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const r = await chamarAPI("/api/pagamento/novo-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref }) });
+    const link = r.corpo && r.corpo.pagamento ? linkAsaasSeguro(r.corpo.pagamento.link) : null;
+    if (r.status === 200 && link) { location.href = link; return; }
+    torrada((r.corpo && r.corpo.erro) || "Não foi possível gerar o link agora. Tente de novo em instantes.");
+  } catch (e) { torrada("Não foi possível gerar o link agora. Confira a internet e tente de novo."); }
+  if (btn) btn.disabled = false;
+}
+function mostrarErroPagamento(ref, msg) {
+  const alvo = $("#reservaFeita");
+  alvo.innerHTML = `<div class="caixa confirma"><div><h2>Pagamento não aberto</h2><p>${esc(msg)}</p></div>
+    ${ref ? '<button class="btn btn-primario btn-largo" type="button" id="btnTentarPagar">Tentar pagar de novo</button>' : ""}
+    <button class="btn btn-secundario btn-largo" type="button" id="btnNova">Fazer outro pedido</button></div>`;
+  alvo.hidden = false; $("#formReserva").hidden = true; rolarAte(alvo); focarTitulo(alvo);
+  const b = $("#btnTentarPagar"); if (b) b.onclick = () => tentarPagarDeNovo(ref, b);
+  $("#btnNova").onclick = () => { alvo.hidden = true; $("#formReserva").hidden = false; reserva.hora = null; atualizarBotaoEnvio(); desenharReserva(); };
+}
 function mostrarConfirmacao(dados) {
   const p = planoPor(reserva.plano);
   const g = grupoDaReserva();
@@ -2319,7 +2345,7 @@ function formaEscolhida() {
   const bloco = $("#blocoFormaPagamento");
   if (!bloco || bloco.hidden) return null;
   const marcado = bloco.querySelector('input[name="formaPagamento"]:checked');
-  return marcado && (marcado.value === "pix" || marcado.value === "cartao") ? marcado.value : "pix";
+  return marcado && ["pix", "cartao", "infinitepay"].includes(marcado.value) ? marcado.value : "infinitepay";
 }
 function cpfValido(bruto) {
   const c = String(bruto || "").replace(/\D/g, "");
@@ -2531,19 +2557,8 @@ function ligarReserva() {
     // Pagamento pelo site (Pix na página ou cartão no Asaas, na mesma aba): não abre aba nenhuma antes.
     const planoAtual = planoPor(reserva.plano);
     const forma = pagaNoSitePlano(planoAtual) ? formaEscolhida() : null;
-    const abaWA = forma ? null : window.open("", "_blank");
-    // Plano soWhatsApp (hoje: City tour Paraty): sem horário nem vaga para confirmar com o servidor —
-    // não faz sentido chamar o Turnstile nem /api/reservas. Vai direto para o WhatsApp, com o mesmo esquema de aba.
-    if (planoAtual.soWhatsApp) {
-      const dados = Object.assign({ codigo: codigoReserva() }, dadosForm);
-      dados.waHref = linkWA(mensagemWhatsApp(dados));
-      if (abaWA) abaWA.location = dados.waHref;
-      else window.open(dados.waHref, "_blank", "noopener");
-      ultimoEnvio = dados;
-      evento("envio_whatsapp", { reservaCodigo: dados.codigo });
-      mostrarConfirmacao(dados);
-      return;
-    }
+    const abaWA = null; // reserva fecha 100% no site (22/12/2026): sem encaminhamento por WhatsApp
+    if (!forma) { torrada("Pagamento pelo site indisponível agora. Tente de novo em instantes."); return; }
 
     const botao = form.querySelector('button[type="submit"]');
     if (botao) botao.disabled = true;
@@ -2558,7 +2573,7 @@ function ligarReserva() {
     let resultado;
     if (!tokenAnti) {
       resultado = { status: 0, corpo: null };
-      if (!forma) torrada("Não deu para registrar no site agora. Seguimos pelo WhatsApp.");
+      torrada("Não deu para registrar no site agora. Tente de novo em instantes.");
     } else resultado = await chamarAPI("/api/reservas", {
       method: "POST",
       headers: { "content-type": "application/json", "Idempotency-Key": chave },
@@ -2590,13 +2605,13 @@ function ligarReserva() {
       if (abaWA) abaWA.close();
       const motivo = resultado.corpo && resultado.corpo.motivo;
       if (motivo === "duplicado") {
-        torrada("Já recebemos um pedido igual há poucos minutos. Se for outro grupo, fale com a gente pelo WhatsApp.");
+        torrada("Já recebemos um pedido igual há poucos minutos. Se for outro grupo, aguarde alguns minutos e tente de novo.");
         return;
       }
       if (motivo === "chave_em_uso") { chaveEnvio = null; torrada("Não foi possível enviar agora. Tente de novo."); return; }
       if (motivo === "barqueiro_lotado") { chaveBarqueiros = ""; atualizarBarqueiros(); }
       if (motivo === "sem_tempo_pagamento" || motivo === "mesmo_dia_integral" || motivo === "pagamento_indisponivel" || motivo === "barqueiro_lotado") {
-        torrada((resultado.corpo && resultado.corpo.erro) || "Não deu para pagar online agora. Fale com a gente pelo WhatsApp.");
+        torrada((resultado.corpo && resultado.corpo.erro) || "Não deu para pagar online agora. Tente de novo em instantes.");
         return;
       }
       const restam = inteiroSeguro(resultado.corpo && resultado.corpo.restam);
@@ -2647,42 +2662,18 @@ function ligarReserva() {
     // Pagamento pelo site que não abriu (Asaas fora, verificação anti-robô, rede): NÃO mostra código nem
     // manda para o WhatsApp como se estivesse reservado — a reserva só existe depois de pago.
     if (forma) {
-      const msg = resultado.status === 0
-        ? "Não conseguimos verificar o envio agora. Confira a internet e toque em Concluir reserva de novo."
-        : (resultado.corpo && resultado.corpo.erro) || "Não deu para abrir o pagamento agora. Tente de novo em instantes ou fale com a equipe pelo WhatsApp.";
-      torrada(msg);
+      const refFalha = resultado.corpo && resultado.corpo.pagamento && RetornoPagamento.REF.test(String(resultado.corpo.pagamento.ref))
+        ? resultado.corpo.pagamento.ref : null;
+      mostrarErroPagamento(refFalha, resultado.status === 0
+        ? "Não conseguimos verificar o envio agora. Confira a internet e tente de novo."
+        : (resultado.corpo && resultado.corpo.erro) || "Não deu para abrir o pagamento agora. Tente de novo em instantes.");
       return;
     }
-    // 403 (origem), 413 (tamanho), 415 (tipo), 429 (muitos pedidos) e erros 5xx: o
-    // pedido não foi gravado. A aba do WhatsApp já está aberta e segue pelo fluxo
-    // de sempre (abaixo), então a pessoa não fica sem resposta.
-    if ([403, 413, 415, 429].includes(resultado.status) || (resultado.status >= 500 && resultado.status !== 503)) {
-      torrada("Não deu para registrar no site agora. Seguimos pelo WhatsApp.");
-    }
-
-    let dados;
-    if (resultado.status === 200 && resultado.corpo && resultado.corpo.ok) {
-      // Caminho normal: o servidor gravou a reserva, conferiu a vaga de
-      // verdade e devolveu a mensagem pronta — já com a origem, pro dono ver.
-      // Código e link vêm do servidor, mas só entram se tiverem o formato esperado (S08): o código do
-      // pedido (TA-…) e um link https://wa.me/<número da operação>. Senão vale o que se monta aqui.
-      const codigoServidor = CODIGO_PEDIDO.test(String(resultado.corpo.codigo)) ? String(resultado.corpo.codigo) : codigoReserva();
-      dados = Object.assign({ codigo: codigoServidor }, dadosForm);
-      dados.waHref = waHrefSeguro(resultado.corpo.whatsapp, linkWA(mensagemWhatsApp(dados)));
-      chaveEnvio = null;
-    } else {
-      // API fora do ar, ou o banco ainda não foi ligado ao projeto: volta ao
-      // fluxo de sempre, só pelo WhatsApp, sem gravar nada.
-      dados = Object.assign({ codigo: codigoReserva() }, dadosForm);
-      dados.waHref = linkWA(mensagemWhatsApp(dados));
-    }
-
-    if (abaWA) abaWA.location = dados.waHref;
-    else window.open(dados.waHref, "_blank", "noopener");
-
-    ultimoEnvio = dados;
-    evento("envio_whatsapp", { reservaCodigo: dados.codigo });
-    mostrarConfirmacao(dados);
+    // Qualquer falha: erro claro no site com tentar de novo. Reserva nunca fecha pelo WhatsApp.
+    const refFalha = resultado.corpo && resultado.corpo.pagamento && RetornoPagamento.REF.test(String(resultado.corpo.pagamento.ref))
+      ? resultado.corpo.pagamento.ref : null;
+    mostrarErroPagamento(refFalha,
+      (resultado.corpo && resultado.corpo.erro) || "Não foi possível concluir agora. Confira a internet e tente de novo — sua vaga fica guardada por alguns minutos.");
   });
 
   const aceite = $("#fAceiteTermos");

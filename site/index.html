@@ -902,8 +902,8 @@
         <p>Caminhada guiada pelo Centro Histórico de Paraty ao anoitecer, com guia de turismo credenciado.</p>
         <p class="noite-preco"><b>R$ 300</b> por pessoa · com transfer · das 19h às 21h</p>
         <div class="noite-acoes">
-          <a class="btn btn-claro" href="/reservar?plano=city-tour-paraty">Reservar</a>
-          <a class="btn btn-contorno-claro" href="https://wa.me/5524992073621" data-wa="Olá! Quero agendar o City tour Paraty (R$ 300, com transfer). Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Agendar no WhatsApp</a>
+          <a class="btn btn-claro" href="/city-tour-paraty">Ver informações</a>
+          <a class="btn btn-contorno-claro" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o City tour Paraty (R$ 300, com transfer)." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Pedir informações</a>
         </div>
       </div>
       <div class="noite-miniaturas">
@@ -919,8 +919,8 @@
     </header>
     <ol class="rota">
       <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-relogio"/></svg></span><div><h3>1. Escolha</h3><p>Escolha o passeio e o horário no site.</p></div></li>
-      <li data-pagamento="whatsapp"><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-wa"/></svg></span><div><h3>2. Envie o pedido</h3><p>O pedido vai direto para o WhatsApp da equipe.</p></div></li><template data-pagamento="online"><li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-wa"/></svg></span><div><h3>2. Pague pelo site</h3><p>O valor total do passeio, por Pix ou cartão de crédito (crianças até 12 anos não pagam).</p></div></li></template>
-      <li data-pagamento="whatsapp"><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>3. Confirmação</h3><p>A equipe confirma a vaga e pede o pagamento do valor total via Pix.</p></div></li><template data-pagamento="online"><li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>3. Confirmação</h3><p>O código da reserva sai logo depois do pagamento.</p></div></li></template>
+      <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-wa"/></svg></span><div><h3>2. Pague pelo site</h3><p>O valor total do passeio, por Pix ou cartão de crédito (crianças até 12 anos não pagam).</p></div></li>
+      <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-check"/></svg></span><div><h3>3. Confirmação</h3><p>O código da reserva sai logo depois do pagamento.</p></div></li>
       <li><span class="ponto"><svg class="ico-parada" aria-hidden="true"><use href="#i-pin"/></svg></span><div><h3>4. Encontro</h3><p>Praia do Meio — placa das trilhas. Concentração no horário cheio, saída 20 minutos depois.</p></div></li>
     </ol>
   </section>
@@ -1554,7 +1554,7 @@
           <li><svg class="ico" aria-hidden="true"><use href="#i-selo-reserva"/></svg><span>Reserva digital confirmada</span></li>
         </ul>
         <div class="tour-acoes">
-          <a class="btn btn-primario btn-largo" href="/reservar?plano=city-tour-paraty">Reservar</a>
+          <a class="btn btn-primario btn-largo" href="/city-tour-paraty">Ver informações</a>
           <a class="btn btn-secundario btn-largo" href="/city-tour-paraty">Ver detalhes</a>
         </div>
       </div>
@@ -1683,7 +1683,7 @@
 <section class="secao" id="reservar" data-secao="reservar">
   <header class="pagina-cabeca">
     <h1 data-titulo>Reservar horário</h1>
-    <p data-pagamento="whatsapp">Escolha o passeio, a data e o horário, preencha nome e WhatsApp e envie. A equipe confirma pelo WhatsApp, com o guia do dia — sem cadastro e sem pagamento online.</p><template data-pagamento="online"><p>Escolha o passeio, a data e o horário, preencha nome e WhatsApp e pague o valor total pelo site, por Pix ou cartão de crédito. O código da reserva sai logo depois do pagamento — sem cadastro.</p></template>
+    <p>Escolha o passeio, a data e o horário, preencha nome e WhatsApp e pague o valor total pelo site, por Pix ou cartão de crédito. O código da reserva sai logo depois do pagamento — sem cadastro.</p>
   </header>
 
   <!-- Rede de parceiros (F2): preenchido pelo app.js só quando o código do link/QR é válido e ativo. -->
@@ -1770,17 +1770,16 @@
             <select id="fBarqueiro" name="barqueiro"><option value="">Sem preferência (a equipe escolhe)</option></select>
           </label>
         </div>
-        <template data-pagamento="online"><div class="forma-pagamento" id="blocoFormaPagamento">
+        <div class="forma-pagamento" id="blocoFormaPagamento">
           <p class="forma-titulo">Como você quer pagar?</p>
           <div class="formas-pg" role="radiogroup" aria-label="Forma de pagamento">
-            <label class="forma-pg"><input type="radio" name="formaPagamento" value="pix" checked><span><b>Pix</b><small>QR code e copia e cola aqui no site</small></span></label>
-            <label class="forma-pg"><input type="radio" name="formaPagamento" value="cartao"><span><b>Cartão de crédito</b><small>na página segura do Asaas</small></span></label>
+            <label class="forma-pg"><input type="radio" name="formaPagamento" value="infinitepay" checked><span><b>Pagar agora (Pix ou cartão)</b><small>na página segura da InfinitePay</small></span></label>
           </div>
           <label class="field" id="campoCpf">CPF de quem paga <span class="hint">exigido pelo banco para o Pix</span>
             <input id="fCpf" name="cpf" placeholder="000.000.000-00" inputmode="numeric" autocomplete="off" maxlength="14">
             <span class="err" id="errCpf" hidden></span>
           </label>
-        </div></template>
+        </div>
         <label class="field">Observações <span class="hint">restrição alimentar, criança, mobilidade</span>
           <textarea id="fObs" name="obs" rows="2" placeholder="Opcional" maxlength="500"></textarea>
         </label>
@@ -1838,9 +1837,9 @@
       <div class="linha"><span>A pagar</span><b class="num" id="rsSinal">—</b></div>
       <ul class="selos-passeio" id="selosReserva" aria-label="O que esta reserva inclui"></ul>
       <div id="turnstileBox" class="turnstile-box"></div>
-      <button class="btn btn-primario btn-largo" type="submit" id="btnEnviarReserva" disabled><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Enviar reserva no WhatsApp</button>
+      <button class="btn btn-primario btn-largo" type="submit" id="btnEnviarReserva" disabled><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Concluir reserva e pagar</button>
       <p class="passo-dica resumo-garantia" id="rsGarantia"></p>
-      <p class="resumo-nota" id="resumoNota">Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada pela equipe no WhatsApp.</p>
+      <p class="resumo-nota" id="resumoNota">Até 15 pessoas por reserva. Crianças até 12 anos não pagam. A reserva é confirmada assim que o pagamento é aprovado no site.</p>
     </aside>
   </form>
 
@@ -1910,7 +1909,7 @@
         <li data-pagamento="online"><svg class="ico" aria-hidden="true"><use href="#i-selo-pagamento"/></svg><span>Pagamento protegido</span></li>
         <li><svg class="ico" aria-hidden="true"><use href="#i-selo-reserva"/></svg><span>Reserva digital confirmada</span></li>
       </ul>
-      <a class="btn btn-primario btn-largo" href="https://wa.me/5524992073621" data-wa="Olá! Quero agendar o City tour Paraty (R$ 300, com transfer). Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Agendar no WhatsApp</a>
+      <a class="btn btn-primario btn-largo" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o City tour Paraty (R$ 300, com transfer)." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Pedir informações</a>
     </div>
   </div>
 
@@ -1933,7 +1932,7 @@
 
   <div class="caixa city-tour-cta">
     <p><b>R$ 300 por pessoa, com transfer</b> · das 19h às 21h · data combinada pelo WhatsApp</p>
-    <a class="btn btn-primario btn-largo" href="https://wa.me/5524992073621" data-wa="Olá! Quero agendar o City tour Paraty (R$ 300, com transfer). Data: ___ · Pessoas: ___" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Agendar no WhatsApp</a>
+    <a class="btn btn-primario btn-largo" href="https://wa.me/5524992073621" data-wa="Olá! Quero informações sobre o City tour Paraty (R$ 300, com transfer)." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Pedir informações</a>
   </div>
 </section>
 
@@ -1964,7 +1963,7 @@
       <details><summary>Precisa de preparo físico?</summary><p>A trilha do Cachadaço tem 1,5 km com trechos íngremes, escadas e corrimãos. Quem caminha normalmente no dia a dia faz sem dificuldade, no próprio ritmo.</p></details>
       <details><summary>Crianças podem ir?</summary><p>Sim, a partir de 6 anos na trilha, sempre acompanhadas de um responsável. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio.</p></details>
       <details><summary>E se chover?</summary><p>Chuva fraca não cancela. Em chuva forte, mar grosso ou risco na trilha, a operação remarca sem custo.</p></details>
-      <details data-pagamento="whatsapp"><summary>Como pago?</summary><p>Para confirmar a reserva, a equipe pede pelo WhatsApp o valor total via Pix. Não há pagamento pelo site. Crianças até 12 anos não pagam; a partir de 13 anos o valor é integral. Até 12 horas antes da saída, o valor é devolvido; depois disso, não.</p></details><template data-pagamento="online"><details><summary>Como pago?</summary><p>Pelo site, por Pix ou cartão de crédito: o valor total do passeio (crianças até 12 anos não pagam). O código da reserva sai logo depois do pagamento. Até 12 horas antes da saída, o valor é devolvido; depois disso, não.</p></details></template>
+      <details><summary>Como pago?</summary><p>Pelo site, por Pix ou cartão de crédito: o valor total do passeio (crianças até 12 anos não pagam). O código da reserva sai logo depois do pagamento. Até 12 horas antes da saída, o valor é devolvido; depois disso, não.</p></details>
       <details><summary>Dá para estacionar?</summary><p>Sim. Há estacionamentos pagos na entrada da vila. Nos feriados, chegue cedo — a vila fecha para carros quando lota.</p></details>
     </div>
   </div>
@@ -2144,7 +2143,7 @@
     <ul>
       <li><b>No pedido de reserva:</b> nome, número de WhatsApp, e-mail (opcional), observações (opcional — por exemplo restrição alimentar ou mobilidade), passeio, data, horário, quantos pagantes (13 anos ou mais), quantas crianças até 12 anos e a idade de cada criança.</li>
       <li><b>Aceite dos Termos do Passeio:</b> a versão do texto aceita, um resumo criptográfico (hash SHA-256) desse texto, a data e a hora em UTC, o endereço IP completo da conexão e o identificador do navegador. Quem reserva declara que aceita também pelos acompanhantes. Esse registro não aparece no site e fica guardado por 5 anos.</li>
-      <li><b>No pagamento pelo site:</b> no Pix, o <b>CPF de quem paga</b>, exigido pelo banco para gerar a cobrança. O CPF vai direto para o Asaas, a empresa de pagamentos, e <b>não fica guardado</b> no site. No cartão de crédito, os dados do cartão são digitados na página segura do Asaas, e o site não os recebe. Do Asaas, o site recebe só a confirmação de que o pagamento entrou e o valor.</li>
+      <li><b>No pagamento pelo site:</b> no Pix, o <b>CPF de quem paga</b>, exigido pelo banco para gerar a cobrança. O CPF vai direto para o Asaas, a empresa de pagamentos, e <b>não fica guardado</b> no site. No cartão de crédito, os dados do cartão são digitados na página segura da InfinitePay, e o site não os recebe. Do Asaas, o site recebe só a confirmação de que o pagamento entrou e o valor.</li>
       <li><b>Perguntas opcionais:</b> como você conheceu a Trindade Adventure, seu @ no Instagram e se você segue o nosso perfil.</li>
       <li><b>Origem da visita:</b> de onde você chegou ao site — por exemplo, um link do Instagram ou uma busca no Google —, conforme o endereço de origem informado pelo navegador ou um marcador no próprio link.</li>
       <li><b>Estatísticas próprias:</b> o site registra três acontecimentos simples — visita, abertura da página de reserva e envio do pedido —, junto com a origem da visita e um código aleatório gerado no seu navegador. Esse código não contém seu nome nem seu telefone.</li>
@@ -2161,14 +2160,14 @@
     <p>Usamos os dados do pedido para atender ao serviço que você solicitou e as estatísticas no nosso interesse legítimo de organizar a operação, nos termos da Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
 
     <h2>Contato pelo WhatsApp</h2>
-    <p>Ao enviar o pedido, o site abre o WhatsApp com a mensagem pronta para a equipe. A partir daí, a conversa acontece no WhatsApp, que tem as próprias regras de privacidade. Só falamos com você pelo WhatsApp sobre a reserva que você pediu.</p>
+    <p>A reserva e o pagamento são feitos no próprio site. O WhatsApp é só um canal de contato para dúvidas e avisos sobre a sua reserva, e tem as próprias regras de privacidade.</p>
 
     <h2>Onde e por quanto tempo guardamos</h2>
     <p>Os pedidos de reserva ficam num banco de dados na Cloudflare, a mesma empresa que hospeda o site. Só a equipe da operação acessa, com login. Guardamos pelo tempo necessário para atender a reserva e cumprir obrigações legais, e você pode pedir a exclusão antes disso.</p>
     <p>O registro do aceite dos Termos do Passeio (versão, hash do texto, hora em UTC, IP e identificador do navegador) fica no mesmo banco, só para a operação, e é mantido por 5 anos. O IP e o identificador do navegador não são mostrados no site.</p>
 
     <h2>O que fica no seu navegador</h2>
-    <p>O site <b>não cria cookies</b>. Ele usa o armazenamento local do seu navegador para guardar: o código aleatório e a origem da primeira visita (usados nas estatísticas acima), a sua preferência de tema claro ou escuro e de animações, e a última leitura de tempo e mar, por 15 minutos. Durante um pagamento, guarda também o seu nome e WhatsApp, só para montar a mensagem de reserva paga; eles são apagados quando a reserva é confirmada ou em até 2 dias. Você pode apagar tudo isso limpando os dados do site no navegador. A verificação anti-robô da Cloudflare (abaixo) pode usar cookies próprios para funcionar.</p>
+    <p>O site <b>não cria cookies</b>. Ele usa o armazenamento local do seu navegador para guardar: o código aleatório e a origem da primeira visita (usados nas estatísticas acima), a sua preferência de tema claro ou escuro e de animações, e a última leitura de tempo e mar, por 15 minutos. Durante um pagamento, guarda também o seu nome e WhatsApp, só para mostrar a confirmação da reserva; eles são apagados quando a reserva é confirmada ou em até 2 dias. Você pode apagar tudo isso limpando os dados do site no navegador. A verificação anti-robô da Cloudflare (abaixo) pode usar cookies próprios para funcionar.</p>
     <p data-meta-pixel hidden>Quando estiver ativado, o site usa o <b>Pixel da Meta</b> (Facebook e Instagram) para medir visitas, início de reserva, pedidos e pagamentos vindos dos anúncios. A Meta pode criar cookies próprios para isso. O Pixel não carrega se o seu navegador pedir para não ser rastreado (Do Not Track ou Global Privacy Control).</p>
 
     <h2>Serviços de terceiros</h2>
@@ -2202,13 +2201,13 @@
   </header>
   <article class="texto-legal">
     <h2>1. O pedido de reserva</h2>
-    <p data-pagamento="whatsapp">O formulário do site monta um <b>pedido de reserva</b> e o envia para a equipe pelo WhatsApp. Ele não é um pagamento nem uma confirmação automática.</p><template data-pagamento="online"><p>O formulário do site registra a reserva e leva ao pagamento por Pix ou cartão de crédito, na página segura do Asaas. A reserva só fica garantida depois que o pagamento é confirmado.</p></template>
+    <p>O formulário do site registra a reserva e leva ao pagamento por Pix ou cartão de crédito, na página segura da InfinitePay. A reserva só fica garantida depois que o pagamento é confirmado.</p>
 
     <h2>2. Confirmação</h2>
-    <p data-pagamento="whatsapp">A vaga só fica garantida depois do pagamento do valor total via Pix e da confirmação da equipe pelo WhatsApp. Cada reserva tem até 15 pessoas. Se o horário escolhido lotar, a equipe avisa e sugere outra opção.</p><template data-pagamento="online"><p>A vaga fica garantida com o pagamento do valor total pelo site, por Pix ou cartão de crédito. O código da reserva sai logo depois do pagamento. Cada reserva tem até 15 pessoas. Se o pagamento for confirmado quando o horário já tiver lotado, a equipe entra em contato para você escolher entre reagendar ou receber o valor de volta.</p></template>
+    <p>A vaga fica garantida com o pagamento do valor total pelo site, por Pix ou cartão de crédito. O código da reserva sai logo depois do pagamento. Cada reserva tem até 15 pessoas. Se o pagamento for confirmado quando o horário já tiver lotado, a equipe entra em contato para você escolher entre reagendar ou receber o valor de volta.</p>
 
     <h2>3. Valores e pagamento</h2>
-    <p data-pagamento="whatsapp">Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no restaurante, no banana boat, na banca de caipirinha, na banca de milho, no quiosque ou no estacionamento (é só usar na hora de pagar, no dia do passeio). Depois que o voucher é usado, o passeio não pode mais ser cancelado: só remarcado. Para confirmar a reserva, é pago o valor total via Pix, combinado pelo WhatsApp. Não há pagamento pelo site.</p><template data-pagamento="online"><p>Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no restaurante, no banana boat, na banca de caipirinha, na banca de milho, no quiosque ou no estacionamento (é só usar na hora de pagar, no dia do passeio). Depois que o voucher é usado, o passeio não pode mais ser cancelado: só remarcado. O pagamento pelo site é por Pix ou cartão de crédito, do valor total de quem paga (voucher incluído).</p></template>
+    <p>Os valores por pessoa são os informados na página de cada passeio. Crianças até 12 anos não pagam; a partir de 13 anos pagam o valor cheio. No Trindade Adventure e no Trindade Boat, o valor já inclui um voucher de R$ 60 por pagante para usar no restaurante, no banana boat, na banca de caipirinha, na banca de milho, no quiosque ou no estacionamento (é só usar na hora de pagar, no dia do passeio). Depois que o voucher é usado, o passeio não pode mais ser cancelado: só remarcado. O pagamento pelo site é por Pix ou cartão de crédito, do valor total de quem paga (voucher incluído).</p>
 
     <h2>4. Horário e ponto de encontro</h2>
     <p>A concentração é no horário reservado. Nas trilhas, o ponto de encontro é a Praia do Meio, junto à placa das trilhas; a saída acontece 20 minutos depois — a reserva das 08:00 sai às 08:20. Nos passeios de barco (Trindade Boat, Praia das Galhetas e Praia do Sono), o encontro é na Praia do Rancho, às 8h30 ou às 11h (saída 20 min depois). Chegue 15 minutos antes.</p>
@@ -2382,7 +2381,7 @@
 
 <!-- Leaflet é servido pelo próprio site e só carrega quando o mapa se aproxima
      da tela. Se ainda assim faltar, o app.js mostra a lista de pontos. -->
-<script src="/app.min.js?v=20261222-indicacao" defer></script>
+<script src="/app.min.js?v=20261222-infinitepay2" defer></script>
 <!-- motion.js: o app.js carrega sob demanda (endereço no data-js-motion do <body>). -->
 </body>
 </html>

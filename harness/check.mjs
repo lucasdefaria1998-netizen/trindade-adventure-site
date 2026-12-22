@@ -152,6 +152,12 @@ checar("painel tem campo Quem indicou?", adminHtml.includes('id="mIndicadoPor"')
 checar("painel tem visão diária de indicações", adminHtml.includes('id="indicacoesDia"') && workerJs.includes("/api/admin/indicacoes-dia"));
 checar("scan do QR grava linha com data/hora", workerJs.includes("INSERT INTO parceiro_scans"));
 checar("migração 0010 dos scans existe", existsSync(join(RAIZ, "migracoes", "0010_parceiro_scans.sql")));
+checar("InfinitePay: opção Pagar agora no formulário", indexHtml.includes('value="infinitepay"') && indexHtml.includes("Pagar agora (Pix ou cartão)"));
+checar("InfinitePay: webhook valida via payment_check", workerJs.includes("/api/infinitepay/webhook") && workerJs.includes('"/payment_check"'));
+checar("InfinitePay: sem chave no código (só env opcional)", !/inchk_[A-Za-z0-9]/.test(workerJs + appJs) && workerJs.includes("env.INFINITEPAY_API_KEY"));
+checar("reserva sem encaminhamento WhatsApp", !indexHtml.includes('value="whatsapp"') && !appJs.includes("Enviar reserva paga no WhatsApp") && !appJs.includes("pagamentoIndisponivel"));
+checar("tentar pagar de novo no site", appJs.includes("/api/pagamento/novo-link") && workerJs.includes("novoLinkInfinitePay"));
+checar("migração 0011 da InfinitePay existe", existsSync(join(RAIZ, "migracoes", "0011_infinitepay_cobrancas.sql")));
 
 console.log(`\n${total - falhas}/${total} verificações passaram${falhas ? ` — ${falhas} FALHA(S)` : ""}.`);
 process.exit(falhas ? 1 : 0);

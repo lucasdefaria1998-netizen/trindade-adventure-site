@@ -28,7 +28,7 @@
         var p = j.parceiro;
         desenharGrafico(j); mostrarComodidades(p); $("pBusca").hidden = !Rec;
         $("pTitulo").textContent = p.nome;
-        var vend = p.tipo === "Vendedor" || p.tipo === "Barqueiro";
+        var vend = ["Vendedor", "Barqueiro", "Guia", "Pousada"].includes(p.tipo); // comissionado: comissão, sem voucher
         $("pSub").textContent = (vend ? p.tipo : p.tipo + " · parceiro") + " Trindade Adventure" + (p.status === "ativo" ? " · aprovado" : p.status === "recusado" ? " · desativado" : "");
         $("pPendente").hidden = p.status !== "pendente";
         var rep = $("pRepasse");
@@ -76,7 +76,7 @@
 
   /* ---------- 02/12/2026: gráfico dos últimos 30 dias, comodidades e voz ---------- */
   function desenharGrafico(j) {
-    var vend = j.comissoes && (j.parceiro.tipo === "Vendedor" || j.parceiro.tipo === "Barqueiro");
+    var vend = j.comissoes && ["Vendedor", "Barqueiro", "Guia", "Pousada"].includes(j.parceiro.tipo);
     var itens = vend ? j.comissoes.lista.filter(function (c) { return c.situacao === "a_receber" || c.situacao === "paga"; }).map(function (c) { return { dia: c.data, n: c.pessoas, v: c.valor }; })
       : j.vouchers.map(function (v) { return { dia: String(v.criado_em || v.data_passeio).slice(0, 10), n: Number(v.pessoas), v: Number(v.valor) }; });
     var por = {}; itens.forEach(function (x) { por[x.dia] = por[x.dia] || { n: 0, v: 0 }; por[x.dia].n += x.n; por[x.dia].v += x.v; });
