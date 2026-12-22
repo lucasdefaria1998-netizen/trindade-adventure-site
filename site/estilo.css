@@ -1306,7 +1306,8 @@ html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-coluna
 /* Onde usar meu voucher (26/11/2026): cartão do parceiro abre um cartão maior com mais informações. */
 .parceira-clicavel{cursor:pointer}
 .parceira-clicavel:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.parceiro-detalhe{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);border:0;border-radius:var(--r-lg);padding:0;background:var(--surface);color:var(--ink)}
+.parceiro-detalhe{width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 48px);border:1px solid rgb(255 255 255 / .18);border-radius:var(--r-lg);padding:0;background:#17211C;color:#F2EEE5;box-shadow:0 24px 60px rgb(0 0 0 / .55)}
+.parceiro-detalhe .caixa{background:#1F2B25;border-color:rgb(255 255 255 / .14);color:#F2EEE5}
 .parceiro-detalhe::backdrop{background:rgb(0 0 0 / .6)}
 .parceiro-detalhe-corpo{padding:20px}
 .parceiro-detalhe-corpo h2{margin:6px 0 2px}
@@ -1322,3 +1323,25 @@ html.abertura-tocando .hero .hero-texto,html.abertura-tocando .hero .hero-coluna
 /* 02/12/2026: comodidades do restaurante na vitrine */
 .parceira-comodidades{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;padding:0}
 .parceira-comodidades li{font-size:.82rem;font-weight:600;padding:3px 9px;border-radius:999px;background:#e2ede5;color:#0a3d22}
+
+/* Correção total 22/12/2026 (front/texto): toque, clima, flutuante, dialog. */
+.clima-erro{color:var(--ink-2);font-weight:500}
+.clima-acao{min-height:44px;padding:10px 4px;display:inline-flex;align-items:center}
+.link-seta{min-height:44px;padding-block:10px}
+.rodape ul{gap:2px}
+.rodape ul a{display:inline-flex;align-items:center;min-height:44px;padding-block:6px}
+.rodape-base a{display:inline-flex;align-items:center;min-height:44px}
+details summary{min-height:44px;display:flex;align-items:center}
+.check{min-height:44px}
+.nota-alerta{background:var(--gold-soft);color:var(--ink);border:1px solid var(--gold)}
+.parceiro-detalhe{background:var(--surface);opacity:1}
+.parceiro-detalhe::backdrop{background:rgb(0 0 0 / .72)}
+@media(max-width:760px){
+  /* O flutuante não pode cobrir o último CTA/texto: folga extra no fim da página. */
+  .rodape{padding-bottom:84px}
+  main{padding-bottom:8px}
+}
+@media(min-width:1280px){
+  /* Metade vazia em tela larga: a cabeça usa a largura toda, o texto segue legível. */
+  .pagina-cabeca{max-width:980px}
+}

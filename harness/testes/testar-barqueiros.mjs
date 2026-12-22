@@ -64,7 +64,7 @@ checar("BQ painel mostra limite, repasse e 3 pessoas confirmadas (R$ 75)", Numbe
 
 const pag = await (await fetch(BASE + "/reservar")).text();
 checar("BQ /reservar tem o campo do barqueiro com \"Sem preferência\"", /id="campoBarqueiro"/.test(pag) && /Sem preferência/.test(pag));
-checar("BQ /api/barqueiros com data inválida → 422", (await fetch(BASE + "/api/barqueiros?data=amanha&hora=8")).status === 422);
+checar("BQ /api/barqueiros com data inválida → 400", (await fetch(BASE + "/api/barqueiros?data=amanha&hora=8")).status === 400);
 
 srv.close();
 resumo();

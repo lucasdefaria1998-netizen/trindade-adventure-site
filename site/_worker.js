@@ -54,13 +54,17 @@ const HEADERS_BASE = {
 };
 const HSTS = "max-age=31536000; includeSubDomains";
 
-/* Política de segurança de conteúdo das páginas do site, por enquanto só em modo Report-Only (nada é
-   bloqueado; as violações vão para /api/csp-report). Valem os mesmos hosts que o site já usa:
+/* Política de segurança de conteúdo das páginas do site, ENFORCING desde 22/12/2026 (correção total,
+   item 15: XSS armazenado no admin + CSP só Report-Only). Antes era Report-Only; a política já era
+   estrita (sem unsafe-inline/eval em script, inline só por hash) e o site foi desenhado para ela
+   (CSSOM em vez de style=, teste E16 do testar-http). Violações continuam indo para /api/csp-report.
+   Valem os mesmos hosts que o site já usa:
    Leaflet e CSS/JS próprios saem do próprio domínio; mapa (tile.openstreetmap.org — o host sem subdomínio,
    "*.tile…" não cobre), clima (open-meteo), fonte (Google Fonts) e o desafio anti-robô da reserva (Turnstile).
    Nunca 'unsafe-inline', 'unsafe-eval' ou 'unsafe-hashes' em script-src. style-src-attr 'none': o site não usa
-   atributo style= (valores dinâmicos vão pelo CSSOM). O /admin fica de fora: a página dele tem script e estilo
-   inline e já está atrás do Cloudflare Access.
+   atributo style= (valores dinâmicos vão pelo CSSOM). O /admin tem política própria (CSP_ADMIN):
+   script/estilo inline dele entram por hash e style= é liberado só ali (o painel usa muito style=
+   nos templates); script injetado (XSS) continua bloqueado porque não há unsafe-inline em script.
    Auditoria 16/11 (P1.2): o index.html tem dois blocos inline — o CSS crítico (<style id="css-critico">) e o
    pedaço do boot que precisa rodar antes do primeiro desenho (<script id="boot-inline">). Entram por hash,
    nunca por 'unsafe-inline'. O CSS crítico é um por seção: o do index.html é o da "inicio" e, nas outras
@@ -72,7 +76,7 @@ const CSP_HASH_ESTILO = "'sha256-wox5oet8Evm4pEdoUj85eywjUauVVnGi7ciVOIHmaps=' '
 const CSP_HASH_SCRIPT = "'sha256-1x1fjawVGBExpGwPFXai/Ollp9tT6YRBhDG1u54JORU='";
 const CSP_SITE = [
   "default-src 'self'",
-  // Report-only. Pixel da Meta (connect.facebook.net) e Cloudflare Web Analytics (static.cloudflareinsights.com,
+  // Enforcing desde 22/12/2026 (item 15). Pixel da Meta (connect.facebook.net) e Cloudflare Web Analytics (static.cloudflareinsights.com,
   // violação já registrada em 25/11) entram na lista; o Pixel só carrega com metaPixelId preenchido.
   "script-src 'self' https://challenges.cloudflare.com https://connect.facebook.net https://static.cloudflareinsights.com " + CSP_HASH_SCRIPT,
   "style-src 'self' https://fonts.googleapis.com " + CSP_HASH_ESTILO,
@@ -82,6 +86,33 @@ const CSP_SITE = [
   "connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com https://www.facebook.com https://connect.facebook.net https://cloudflareinsights.com",
   "frame-src https://challenges.cloudflare.com",
   "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+  "report-uri /api/csp-report",
+  "report-to csp"
+].join("; ");
+// Hash do script inline do 404.html (tema salvo): sem ele a CSP enforcing bloquearia esse script.
+// Se editar o script do 404.html, recalcule: sha256 em base64 do conteúdo exato entre <script> e </script>.
+// O teste testar-vagas-seguranca-unit confere que o hash bate com o arquivo.
+const CSP_HASH_404 = "'sha256-3hZNff8Z0nmu1GU3QJsIIyNQ+o0AYbsGghqHIPceq9E='";
+const CSP_SITE_ENFORCING = CSP_SITE.replace(CSP_HASH_SCRIPT, CSP_HASH_SCRIPT + " " + CSP_HASH_404);
+/* CSP do painel (/admin e /admin/entrar). O admin.html tem UM <script> e UM <style> inline grandes:
+   entram por hash (recalcular se editar qualquer um dos dois — o teste unitário confere).
+   style-src-attr 'unsafe-inline' é a única concessão: os templates do painel usam style= em tudo;
+   isso libera estilo inline, NÃO script: onerror/<script> injetado via nome de parceiro é bloqueado.
+   frame-ancestors 'none': painel nunca é embutido em iframe. */
+const CSP_HASH_ADMIN_SCRIPT = "'sha256-qA1Mu2T67EdKxBAiH7/SpO/5IGCgzE5TYtbrqZzPFdU='";
+const CSP_HASH_ADMIN_ESTILO = "'sha256-rY2wwnMBbZDCaAyx2XqeK6piXsVnHHevqwIIa9IpP+g='";
+const CSP_ADMIN = [
+  "default-src 'self'",
+  "script-src 'self' " + CSP_HASH_ADMIN_SCRIPT,
+  "style-src 'self' https://fonts.googleapis.com " + CSP_HASH_ADMIN_ESTILO,
+  "style-src-attr 'unsafe-inline'",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
@@ -112,13 +143,21 @@ function comHeadersSeguranca(resp, { api = false, caminho = "" } = {}) {
     // público (max-age=300/600) e este wrapper anulava para no-store — cada abertura
     // da página do voucher batia no D1. Agora o max-age delas é respeitado (só em 200).
     const cachePublico = { "/api/parceiros/vitrine": "public, max-age=300", "/api/parceiros/publico/foto": "public, max-age=600" }[caminho];
-    r.headers.set("cache-control", r.status === 200 && cachePublico ? cachePublico
-      : (r.status === 200 && (caminho === "/api/disponibilidade" || caminho === "/api/clima"))
+    // 304 de foto/vitrine/disponibilidade/clima mantém o cache público: sem isso a revalidação
+    // (If-None-Match) anulava o benefício do ETag (agente 20, item 8). Erro (4xx/5xx) nunca cacheia.
+    const statusCacheavel = r.status === 200 || r.status === 304;
+    r.headers.set("cache-control", statusCacheavel && cachePublico ? cachePublico
+      : (statusCacheavel && (caminho === "/api/disponibilidade" || caminho === "/api/clima"))
       ? "public, max-age=30, stale-while-revalidate=120" : "no-store");
     r.headers.set("content-security-policy", "default-src 'none'; frame-ancestors 'none'");
-  } else if (/^text\/html\b/i.test(r.headers.get("content-type") || "") && !/^\/admin(\/|$|\.html$)/.test(caminho)) {
-    r.headers.set("content-security-policy-report-only", CSP_SITE);
+  } else if (/^text\/html\b/i.test(r.headers.get("content-type") || "")) {
+    // CSP enforcing em toda página HTML (22/12/2026): site público e páginas avulsas com a
+    // política do site; painel/login com a política do admin (hashes + style= liberado).
+    const ehAdmin = /^\/admin(\/|$|\.html$)/.test(caminho);
+    r.headers.set("content-security-policy", ehAdmin ? CSP_ADMIN : CSP_SITE_ENFORCING);
+    r.headers.delete("content-security-policy-report-only");
     r.headers.set("reporting-endpoints", 'csp="/api/csp-report"');
+    if (ehAdmin) r.headers.set("x-frame-options", "DENY");
   }
   // 02/12/2026: busca por voz nos painéis — o microfone fica liberado só para o próprio site e só nessas páginas.
   if (/^\/(admin(\/|$|\.html$)|painel-parceiro\/?$)/.test(caminho))
@@ -176,6 +215,9 @@ export default {
 async function tratar(request, env, ctx) {
   const url = new URL(request.url);
 
+  if (url.pathname === "/api" || url.pathname === "/api/") {
+    return erro("Rota não encontrada.", 404);
+  }
   if (!url.pathname.startsWith("/api/")) {
     try {
       return await servirSite(request, env, url, ctx);
@@ -240,10 +282,14 @@ const ROTAS_PUBLICAS = {
   "/api/painel/sair": { tipos: ["application/json"], maxBytes: 256, limite: { max: 30, janelaS: 600 } },
   "/api/parceiro/comodidades": { tipos: ["application/json"], maxBytes: 1024, limite: { max: 20, janelaS: 600 } },
   "/api/vouchers": { tipos: ["application/json"], maxBytes: 1024, limite: { max: 12, janelaS: 600 } },
-  "/api/eventos": { tipos: ["application/json"], maxBytes: 2 * 1024, limite: { max: 60, janelaS: 60 } },
+  // Novo link de pagamento (22/12/2026, correção dinheiro): mesmo portão dos POST públicos
+  // (Origin do site + JSON + tamanho + limite por IP). Sem Turnstile: quem pede já tem a ref
+  // de 128 bits e está no meio do pagamento; o limite por IP segura a amplificação.
+  "/api/pagamento/novo-link": { tipos: ["application/json"], maxBytes: 4096, limite: { max: 10, janelaS: 600 } },
+  "/api/eventos": { tipos: ["application/json"], maxBytes: 2 * 1024, limite: { max: 30, janelaS: 60 } },
   // Relatórios de violação da CSP. O navegador manda sem cookie e, conforme a versão, sem Origin; o corpo do
   // formato "reports+json" é uma lista. Por isso aceitaLista/origemOpcional — o resto do portão vale igual.
-  "/api/csp-report": { tipos: ["application/csp-report", "application/reports+json"], maxBytes: 8 * 1024, limite: { max: 30, janelaS: 60 }, aceitaLista: true, origemOpcional: true }
+  "/api/csp-report": { tipos: ["application/csp-report", "application/reports+json"], maxBytes: 8 * 1024, limite: { max: 10, janelaS: 60 }, aceitaLista: true, origemOpcional: true }
 };
 
 function origensPermitidas(env) {
@@ -287,8 +333,31 @@ async function lerCorpoLimitado(request, maxBytes) {
    serve: cada isolate teria o seu). A tabela se cria sozinha na primeira vez;
    o mesmo SQL está em migracoes/0001_rate_limit.sql. Se o banco falhar aqui, a
    reserva segue (melhor atender do que travar) e o erro vai para o log. */
+/* Freio em memória do isolate (22/12/2026, correção 504): para rotas onde gravar o contador no D1
+   custaria mais que o abuso (QR de parceiro, novo-link, webhook) e como pré-freio do limite D1
+   (quem já estourou neste isolate não grava outra linha no D1 só para ouvir 429 de novo).
+   Não substitui o limite D1 dos POST públicos (cada isolate tem o seu contador); é teto anti-flood
+   barato, sem nenhuma escrita. Janela fixa; mapa podado quando cresce. */
+const freiosMemoria = new Map();
+function excedeuLimiteMemoria(chave, max, janelaS, agoraMs = Date.now()) {
+  const janela = Math.floor(agoraMs / 1000 / janelaS);
+  const k = chave + "|" + janela;
+  const n = (freiosMemoria.get(k) || 0) + 1;
+  freiosMemoria.set(k, n);
+  if (freiosMemoria.size > 5000) {
+    for (const chaveAntiga of freiosMemoria.keys())
+      if (!chaveAntiga.endsWith("|" + janela)) freiosMemoria.delete(chaveAntiga);
+    if (freiosMemoria.size > 5000) freiosMemoria.clear();
+  }
+  return n > max ? Math.max(1, (janela + 1) * janelaS - Math.floor(agoraMs / 1000)) : 0;
+}
+const ipDaRequisicao = request => String((request && request.headers.get("cf-connecting-ip")) || "sem-ip").slice(0, 80);
+
 let tabelaRateLimitPronta = false;
 async function excedeuLimite(env, rota, ip, { max, janelaS }, ctx) {
+  // Pré-freio em memória: flood já barrado aqui não vira escrita no D1 (fila única, item 20).
+  const esperaMemoria = excedeuLimiteMemoria(rota + "|" + ip, max, janelaS);
+  if (esperaMemoria) return esperaMemoria;
   try {
     if (!tabelaRateLimitPronta && esquemaAutomatico(env)) {
       await env.DB.prepare(
@@ -438,16 +507,20 @@ const REDIRECIONAMENTOS = Object.assign(Object.create(null), {
 });
 
 const EXTENSAO = /\.[a-z0-9]{1,8}$/i;
+// Caminhos que só robô/scanner pede e que nunca existem aqui (site é Pages+Worker, sem PHP/WordPress).
+const CAMINHO_DE_BOT = /^\/(wp[-/]|xmlrpc|\.git(\/|$)|\.aws(\/|$)|\.svn(\/|$)|\.env|\.dev\.vars|vendor\/phpunit|phpmyadmin|\.well-known\/.*\.(php|asp|aspx|jsp|cgi)$|backup\.(zip|sql|tar|gz)$|db\.sqlite|.*\.(php|asp|aspx|jsp|cgi|sql|bak|old|swp)$)/i;
 const SEM_CACHE = "no-cache";
 
 async function servirSite(request, env, url, ctx) {
   const p = url.pathname;
   const metodo = request.method;
-  // Correção 504 (21/12/2026): scan de robô (WordPress/PHP) caía em servirPagina e
-  // montava o HTML inteiro de 249 KB sem cache, centenas de vezes de madrugada,
-  // derrubando as rotas legítimas junto. Caminho de bot conhecido: 404 em texto, direto.
-  if (/^\/wp[-/]/i.test(p) || /^\/xmlrpc/i.test(p) || /\.php$/i.test(p))
-    return new Response("404 — página não encontrada.\n", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  // Correção 504 (21/12/2026) + ampliação 22/12/2026 (item 20): scan de robô (WordPress/PHP,
+  // .git/.aws/.env, backup, phpunit…) caía em servirPagina e montava o HTML inteiro de 249 KB
+  // sem cache, centenas de vezes de madrugada, derrubando as rotas legítimas junto.
+  // Caminho de bot/sensível conhecido: 404 leve em texto, direto, cacheável por 5 min na borda
+  // (são caminhos que nunca vão existir neste site; o cache absorve o flood sem tocar o worker).
+  if (CAMINHO_DE_BOT.test(p))
+    return new Response("404 — página não encontrada.\n", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=300" } });
   // O painel tem página e login próprios (Cloudflare Access) — e, além dele, o JWT do Access é conferido aqui.
   // Tela de login do painel (24/11/2026). Pública, noindex, sem cache.
   if (p === "/admin/entrar" || p === "/admin/entrar/") {
@@ -469,7 +542,7 @@ async function servirSite(request, env, url, ctx) {
 
   // QR do parceiro (/p/<código>): conta a leitura e manda para a home com a fonte do parceiro.
   const qr = /^\/p\/([a-z2-7]{8})\/?$/.exec(p);
-  if (qr) return irParaParceiro(env, url, qr[1], ctx);
+  if (qr) return irParaParceiro(env, url, qr[1], ctx, request);
 
   // QR do voucher no balcão do parceiro (/v/<código>) e painel do parceiro: páginas avulsas, noindex, sem cache.
   const pv = /^\/v\/([a-z2-7]{8})\/?$/.exec(p);
@@ -522,7 +595,7 @@ const CACHE_VERSIONADO = "public, max-age=31536000, immutable";
 async function servirArquivo(request, env, p, url) {
   // O código do worker não é um arquivo público. No wrangler local, pedir /_worker.js ainda
   // tenta servir o asset e estoura (não é diretório). 404, sem cache.
-  if (p === "/_worker.js") return new Response("404", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  if (p === "/_worker.js" || p === "/_headers") return new Response("404", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "cdn-cache-control": "no-store" } });
   const r = await env.ASSETS.fetch(request);
   const tipo = r.headers.get("content-type") || "";
   const pediuHTML = /\.html?$/i.test(p);
@@ -610,7 +683,13 @@ function arquivoNaoEncontrado(base) {
     if (v) h.set(nome, v);
   }
   h.set("content-type", "text/plain; charset=utf-8");
-  h.set("cache-control", SEM_CACHE);
+  // 22/12/2026 (item 21): 404 de asset saía cacheável por 4h na borda (max-age=14400 medido),
+  // mascarando asset recém-publicado no mesmo caminho. no-store + CDN-Cache-Control: no-store
+  // é o máximo que o código pode pedir; se a borda ainda sobrescrever, é o Browser Cache TTL
+  // do painel Cloudflare que precisa estar em "respect existing headers".
+  h.set("cache-control", "no-store");
+  h.set("cdn-cache-control", "no-store");
+  h.set("cloudflare-cdn-cache-control", "no-store");
   return new Response("404 — arquivo não encontrado.\n", { status: 404, headers: h });
 }
 
@@ -649,6 +728,23 @@ async function servirPagina(request, env, url, ctx) {
   if (!site) return env.ASSETS.fetch(request);
 
   const pagina = site.paginas[url.pathname];
+  if (!pagina) {
+    // 404 genérico leve (22/12/2026, item 20): antes montava o index.html inteiro (~248 KB,
+    // regex + HTMLRewriter + avaliações) sem cache para qualquer caminho inventado — flood de
+    // random-path virava CPU/banda por hit. Agora sai o 404.html avulso (pequeno, com links),
+    // cacheável por 5 min: é página pública estática, sem dado dinâmico nem de cliente.
+    // Rota dinâmica/API nunca passa por aqui (sai antes em rotearAPI/servirSite).
+    if (base.body) base.body.cancel().catch(() => {});
+    const naoAchada = await env.ASSETS.fetch(new Request(url.origin + "/404.html", { method: "GET" }));
+    if (naoAchada.status === 200) {
+      const h404 = new Headers(naoAchada.headers);
+      h404.set("content-type", "text/html; charset=utf-8");
+      h404.set("cache-control", "public, max-age=300");
+      h404.delete("etag"); h404.delete("content-length");
+      return new Response(request.method === "HEAD" ? null : naoAchada.body, { status: 404, headers: h404 });
+    }
+    return new Response("404 — página não encontrada.\n", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=300" } });
+  }
   const meta = metadadosDaPagina(site, url.pathname, pagina);
 
   const h = new Headers(base.headers);
@@ -1102,33 +1198,39 @@ function reescreverTitulos(rw, rota) {
 
 /* ------------------------------ roteador ------------------------------ */
 
+const ROTAS_GET_API = new Set(["/api/disponibilidade", "/api/parceiros/publico", "/api/parceiro",
+  "/api/parceiros/vitrine", "/api/barqueiros", "/api/clima", "/api/parceiros/termo",
+  "/api/parceiros/publico/foto", "/api/parceiro/painel", "/api/pagamento"]);
+
 async function rotearAPI(request, env, url, ctx) {
   const p = url.pathname;
   const metodo = request.method;
+  // HEAD numa rota GET responde como GET sem corpo (monitor/uptime usa HEAD; antes era 404).
+  const ehGet = metodo === "GET" || metodo === "HEAD";
 
-  if (p === "/api/disponibilidade" && metodo === "GET") return disponibilidade(env, url, ctx);
-  if (p === "/api/parceiros/publico" && metodo === "GET") return parceiroPublico(env, url, request);
-  if (p === "/api/parceiro" && metodo === "GET") return parceiroPorCodigo(env, url);
-  if (p === "/api/parceiros/vitrine" && metodo === "GET") return vitrineParceiros(env, request);
-  if (p === "/api/barqueiros" && metodo === "GET") return barqueirosDaSaida(env, url);
-  if (p === "/api/clima" && metodo === "GET") return climaDeTrindade(request, ctx);
-  if (p === "/api/parceiros/termo" && metodo === "GET") return termoDoParceiro();
-  if (p === "/api/parceiros/publico/foto" && metodo === "GET") return fotoPublicaParceiro(env, url, request);
-  if (p === "/api/parceiro/painel" && metodo === "GET") return painelDoParceiro(request, env);
-  if (p === "/api/pagamento" && metodo === "GET") return statusDoPagamento(request, env, url);
+  if (p === "/api/disponibilidade" && ehGet) return disponibilidade(env, url, ctx);
+  if (p === "/api/parceiros/publico" && ehGet) return parceiroPublico(env, url, request);
+  if (p === "/api/parceiro" && ehGet) return parceiroPorCodigo(env, url);
+  if (p === "/api/parceiros/vitrine" && ehGet) return vitrineParceiros(env, request);
+  if (p === "/api/barqueiros" && ehGet) return barqueirosDaSaida(env, url);
+  if (p === "/api/clima" && ehGet) return climaDeTrindade(request, ctx);
+  if (p === "/api/parceiros/termo" && ehGet) return termoDoParceiro();
+  if (p === "/api/parceiros/publico/foto" && ehGet) return fotoPublicaParceiro(env, url, request);
+  if (p === "/api/parceiro/painel" && ehGet) return painelDoParceiro(request, env);
+  if (p === "/api/pagamento" && ehGet) return statusDoPagamento(request, env, url);
   if (p === "/api/asaas/webhook") return webhookAsaas(request, env);
-  if (p === "/api/infinitepay/webhook") return webhookInfinitePay(request, env);
-  if (p === "/api/pagamento/novo-link" && metodo === "POST") return novoLinkInfinitePay(request, env);
+  if (p === "/api/infinitepay/webhook") return webhookInfinitePay(request, env, ctx);
   if (p === "/api/tarefas/pagamento") return rotaTarefasPagamento(request, env);
 
   if (ROTAS_PUBLICAS[p]) {
     const entrada = await receberPostPublico(request, env, p, ctx);
     if (entrada.resposta) return entrada.resposta;
     if (p === "/api/csp-report") return registrarRelatorioCsp(entrada.corpo, env, ctx);
-    if (p === "/api/reservas") return criarReserva(entrada.corpo, env, request);
+    if (p === "/api/reservas") return criarReserva(entrada.corpo, env, request, ctx);
     if (p === "/api/reservas/cancelar") return cancelarReservaCliente(entrada.corpo, env);
     if (p === "/api/parceiros/cadastro") return cadastrarParceiro(entrada.corpo, env, request);
     if (p === "/api/vouchers") return usarVoucher(entrada.corpo, env);
+    if (p === "/api/pagamento/novo-link") return novoLinkInfinitePay(request, env, entrada.corpo);
     if (p === "/api/painel/entrar") return entrarNoPainel(entrada.corpo, env);
     if (p === "/api/painel/sair") return sairDoPainel();
     if (p === "/api/parceiro/comodidades") return comodidadesDoParceiro(request, entrada.corpo, env);
@@ -1161,6 +1263,8 @@ async function rotearAPI(request, env, url, ctx) {
       return adminReagendar(request, env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/reservas\/[\w-]+\/devolver$/) && metodo === "POST")
       return adminDevolver(request, env, p.split("/")[4]);
+    if (p.match(/^\/api\/admin\/reservas\/[\w-]+\/estorno-concluido$/) && metodo === "POST")
+      return adminEstornoConcluido(request, env, p.split("/")[4]);
     if (p.match(/^\/api\/admin\/reservas\/[\w-]+$/) && metodo === "DELETE")
       return adminExcluirReservaTeste(env, p.split("/").pop());
     if (p.match(/^\/api\/admin\/reservas\/[\w-]+$/) && metodo === "PATCH")
@@ -1189,6 +1293,8 @@ async function rotearAPI(request, env, url, ctx) {
     return erro("Rota de painel não encontrada.", 404);
   }
 
+  // Método errado em rota GET conhecida: 405 com Allow (antes virava 404 sem pista).
+  if (ROTAS_GET_API.has(p)) return erro("Método não permitido. Use GET.", 405, { Allow: "GET, HEAD" });
   return erro("Rota não encontrada.", 404);
 }
 
@@ -1438,7 +1544,7 @@ const totalDoPedido = (plano, adultos, banana) => plano.preco * adultos + BANANA
 // de cada página. O City tour Paraty não entra em PLANOS porque ainda não tem duração nem horário
 // definidos (PENDENTE Lucas) — ver comentário em app.js (PLANOS, plano "city-tour-paraty") e no LEIA-ME.
 const OFERTAS_SO_WHATSAPP = {
-  "/city-tour-paraty": { nome: "City tour Paraty", preco: 300 }, // 26/11/2026: R$ 300 com transfer
+  "/city-tour-paraty": { nome: "City Tour Paraty", preco: 300 }, // 22/12/2026: R$ 300, transporte Trindade–Paraty não incluso
   // 24/11/2026: passeios sob consulta com valor por pessoa conforme o grupo (2 pessoas R$ 750 … 8+ R$ 460).
   "/passeios/mamangua": { nome: "Mamanguá Adventure", precoMin: 460, precoMax: 750 },
   "/passeios/saco-bravo": { nome: "Saco Bravo Adventure", precoMin: 460, precoMax: 750 },
@@ -1622,7 +1728,7 @@ function validarReserva(b, cfg, agora) {
   else d.banana = b.bananaBoat;
 
   const nome = typeof b.nome === "string" ? b.nome.trim() : "";
-  if (nome.length >= 3 && nome.length <= 80 && !CARACTERE_DE_CONTROLE.test(nome)) d.nome = nome;
+  if (nome.length >= 3 && nome.length <= 80 && !CARACTERE_DE_CONTROLE.test(nome) && !/[<>]/.test(nome)) d.nome = nome;
   else e.nome = "Informe o nome completo.";
 
   const telefone = normalizarTelefone(b.telefone);
@@ -1686,7 +1792,11 @@ function gerarCodigo() {
 
 async function disponibilidade(env, url, ctx) {
   const data = url.searchParams.get("data");
-  if (conferirData(data, agoraEmTrindade().data)) return erro("Data inválida.");
+  // Mensagem específica (22/12/2026, item 22): passada × fora da janela × formato — conferirData
+  // já distinguia, o handler descartava e devolvia "Data inválida." genérico para tudo.
+  if (!data) return erro("Informe a data no formato AAAA-MM-DD.", 400);
+  const erroData = conferirData(data, agoraEmTrindade().data);
+  if (erroData) return erro(erroData === "Data inválida." ? "Data inválida. Use o formato AAAA-MM-DD com uma data real." : erroData, 400);
 
   // Performance (19/12/2026): grade de vagas tolera 30 s de cache por data — sem isso
   // cada visitante que abre a reserva batia 3 vezes no D1. A reserva em si continua
@@ -1748,7 +1858,7 @@ async function disponibilidade(env, url, ctx) {
   // (para mostrar 30%/100% ou só 100%). Desligado, a resposta é a mesma de antes.
   const extra = pagamentoNovoAtivo(env) ? {
     pagamentoOnline: {
-      planos: Object.keys(PLANOS).filter(planoPagaOnline), percentualSinal: PAGAMENTO.percentualSinal, hoje: agoraEmTrindade().data
+      planos: Object.keys(PLANOS).filter(planoPagaOnline), somenteIntegral: true, percentual: 100, hoje: agoraEmTrindade().data
     }
   } : {};
   const respDisp = ok({ ok: true, data, capacidade: cfg.capacidade, grade, horariosPorPlano, ...extra });
@@ -1838,16 +1948,22 @@ const CHAVE_IDEMPOTENCIA = /^[A-Za-z0-9_-]{16,64}$/;
    no mesmo instante, o horário não está bloqueado, a soma de pessoas + este
    pedido cabe na capacidade e não existe pedido igual (mesmo telefone, data,
    horário e passeio) criado nos últimos 30 min. Dois pedidos simultâneos para o
-   último lugar não passam os dois — o segundo não insere nada (0 linhas). */
+   último lugar não passam os dois — o segundo não insere nada (0 linhas).
+   Barqueiro (22/12/2026, item 14): a vaga do barco entra na MESMA condição atômica
+   (?28 = código do barqueiro ou NULL, ?29 = limite dele por saída) e o código já
+   grava na linha. Antes o check era fora (listarBarqueiros) e o UPDATE depois:
+   5 pedidos simultâneos num barco de capacidade 2 gravavam 5. A regra comercial
+   não muda: continua valendo o limite definido no painel, só não vende acima. */
 const SQL_INSERIR_RESERVA =
   "INSERT INTO reservas " +
   "(id, codigo, criado_em, plano, data, hora, pax, nome, telefone, email, obs, " +
   "total, voucher, origem, origem_detalhe, como_conheceu, instagram_cliente, " +
   "seguiu_instagram, status, canal, atualizado_em, expira_em, chave_idempotencia, " +
-  "adultos, criancas, idades_criancas, consentiu_whatsapp, banana_boat) " +
-  "SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,'pendente','site',?3,?20,?21,?23,?24,?25,?26,?27 " +
+  "adultos, criancas, idades_criancas, consentiu_whatsapp, banana_boat, barqueiro) " +
+  "SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,'pendente','site',?3,?20,?21,?23,?24,?25,?26,?27,?28 " +
   "WHERE NOT EXISTS (SELECT 1 FROM bloqueios WHERE data = ?5 AND (hora = ?6 OR hora IS NULL)) " +
   "AND (SELECT COALESCE(SUM(pax),0) FROM reservas WHERE data = ?5 AND hora = ?6 AND " + contaNaVaga(3) + ") + ?7 <= ?19 " +
+  "AND (?28 IS NULL OR (SELECT COALESCE(SUM(pax),0) FROM reservas WHERE barqueiro = ?28 AND data = ?5 AND hora = ?6 AND " + contaNaVaga(3) + ") + ?7 <= ?29) " +
   "AND NOT EXISTS (SELECT 1 FROM reservas WHERE telefone = ?9 AND data = ?5 AND hora = ?6 AND plano = ?4 " +
   "AND status != 'cancelada' AND criado_em > ?22)";
 
@@ -1949,7 +2065,7 @@ async function adminListarAceites(env, url) {
   return ok({ ok: true, retencaoAnos: 5, aceites: results });
 }
 
-async function criarReserva(b, env, request) {
+async function criarReserva(b, env, request, ctx) {
   await garantirEsquemaReservas(env);
   await garantirEsquemaAceite(env);
   const cfg = await lerConfig(env);
@@ -1975,11 +2091,27 @@ async function criarReserva(b, env, request) {
   }
   const consentiuWhatsapp = b.consentiuWhatsapp === true ? 1 : 0;
 
-  // Passeio de PLANOS com pagamento online ligado: decide 30%/100% (mesmo dia = 100%) antes de gravar.
+  // Forma de pagamento (correção dinheiro 22/12/2026): passeio com preço/horário fixos SÓ
+  // fecha pagando no site. Forma fora da lista, ou pix/cartao do fluxo Asaas pausado, é
+  // REJEITADA (422) — nunca cai no fluxo antigo de WhatsApp segurando vaga por 6 h sem pagar.
+  // Front antigo em cache recebe erro claro pedindo recarregar, em vez de fechar por fora.
+  const formaBruta = b.formaPagamento == null ? "" : String(b.formaPagamento);
+  const asaasNovoAtivo = !pagamentoPausado(env) && pagamentoOnlineAtivo(env);
+  if (planoPagaOnline(d.plano)) {
+    const formaAceita = formaBruta === "" || formaBruta === "infinitepay" ||
+      (asaasNovoAtivo && ["pix", "cartao"].includes(formaBruta));
+    if (!formaAceita)
+      return ok({ ok: false, erros: { formaPagamento: "O pagamento é feito aqui no site, por Pix ou cartão na página segura. Recarregue a página e tente de novo." } }, 422);
+    if (!infinitepayAtivo(env) && !asaasNovoAtivo)
+      return ok({ ok: false, motivo: "pagamento_indisponivel",
+        erro: "O pagamento pelo site está indisponível agora. Tente de novo em alguns minutos." }, 503);
+    if ((formaBruta === "pix" || formaBruta === "cartao") && !asaasNovoAtivo)
+      return ok({ ok: false, erros: { formaPagamento: "O pagamento é feito aqui no site, por Pix ou cartão na página segura. Recarregue a página e tente de novo." } }, 422);
+  }
   let pg = null;
   if (planoPagaOnline(d.plano) &&
-      (((!b.formaPagamento || b.formaPagamento === "infinitepay") && infinitepayAtivo(env)) ||
-       (!PAGAMENTO_PAUSADO && pagamentoOnlineAtivo(env) && ["pix","cartao"].includes(b.formaPagamento)))) {
+      (((formaBruta === "" || formaBruta === "infinitepay") && infinitepayAtivo(env)) ||
+       (asaasNovoAtivo && (["pix","cartao"].includes(formaBruta) || formaBruta === "")))) {
     // Total só de quem paga (crianças até 12 anos ficam de fora). O saldo desse total é no dia do passeio.
     pg = calcularCobranca({ totalReais: totalDoPedido(PLANOS[d.plano], d.adultos, d.banana), data: d.data, hoje: agora.data, escolha: b.pagamento });
     if (pg.erro) {
@@ -1987,15 +2119,13 @@ async function criarReserva(b, env, request) {
       return ok({ ok: false, erros: { pagamento: pg.erro } }, 422);
     }
     // O link do Pix precisa caber antes da saída. Não há mais prazo online para o saldo.
-    pg.provedor = ["pix","cartao"].includes(b.formaPagamento) ? "asaas" : "infinitepay";
+    pg.provedor = (["pix","cartao"].includes(formaBruta) || (formaBruta === "" && !infinitepayAtivo(env))) ? "asaas" : "infinitepay";
     pg.minutos = pg.provedor === "infinitepay"
       ? (() => { const m = Math.min(PAGAMENTO.prazoPagarMin, Math.floor((saidaMs(d.data, d.hora, cfg) - Date.now()) / 60000)); return m >= 5 ? m : null; })()
       : minutosDoLink(Date.now(), saidaMs(d.data, d.hora, cfg), PAGAMENTO.prazoPagarMin);
     // 24/11: forma escolhida no site. "pix" = QR code na própria página (cobrança direta, exige CPF);
     // "cartao" = página segura do Asaas só com cartão; sem forma (site antigo) = checkout com as duas.
-    pg.forma = ["pix", "cartao", "infinitepay"].includes(b.formaPagamento) ? b.formaPagamento : (pg.provedor === "infinitepay" ? "infinitepay" : null);
-    if (b.formaPagamento != null && b.formaPagamento !== "" && !pg.forma)
-      return ok({ ok: false, erros: { formaPagamento: "Escolha Pix ou cartão de crédito." } }, 422);
+    pg.forma = ["pix", "cartao", "infinitepay"].includes(formaBruta) ? formaBruta : (pg.provedor === "infinitepay" ? "infinitepay" : null);
     if (pg.forma === "pix") {
       pg.cpf = normalizarCpf(b.cpf);
       if (!pg.cpf) return ok({ ok: false, erros: { cpf: "CPF inválido." } }, 422);
@@ -2005,6 +2135,10 @@ async function criarReserva(b, env, request) {
     await garantirEsquemaPagamento(env);
   }
 
+  if (planoPagaOnline(d.plano) && !pg)
+    return ok({ ok: false, motivo: "pagamento_indisponivel",
+      erro: "O pagamento pelo site está indisponível agora. Tente de novo em alguns minutos." }, 503);
+
   // Barqueiro escolhido: precisa estar ativo, com limite definido e com lugar para o grupo nesta saída.
   let barqueiro = null;
   if (d.barqueiro) {
@@ -2012,6 +2146,7 @@ async function criarReserva(b, env, request) {
     barqueiro = lista.find(x => x.codigo === d.barqueiro) || null;
     if (!barqueiro) return ok({ ok: false, erros: { barqueiro: "Esse barqueiro não está disponível. Escolha outro ou \"Sem preferência\"." } }, 422);
     if (barqueiro.vagas < d.pax) return ok({ ok: false, motivo: "barqueiro_lotado", erro: "O barco de " + barqueiro.nome + " não tem lugar para " + d.pax + " pessoas neste horário. Escolha outro barqueiro ou \"Sem preferência\"." }, 409);
+    barqueiro.capacidade = barqueiro.vagas + barqueiro.usado; // limite por saída, para a condição atômica do INSERT
     d.obs = ("Barqueiro: " + barqueiro.nome + (d.obs ? " · " + d.obs : "")).slice(0, 560);
   }
 
@@ -2056,7 +2191,7 @@ async function criarReserva(b, env, request) {
           id, candidato, criadoEm, d.plano, d.data, d.hora, d.pax, d.nome, d.telefone, d.email, d.obs,
           total, voucher, d.origem, d.origemDetalhe, d.comoConheceu, d.igCliente, d.seguiu, cfg.capacidade,
           prazo, chave, limiteDuplicata, d.adultos, d.criancas, d.idades.length ? JSON.stringify(d.idades) : null,
-          consentiuWhatsapp, d.banana
+          consentiuWhatsapp, d.banana, barqueiro ? barqueiro.codigo : null, barqueiro ? barqueiro.capacidade : null
         ),
         env.DB.prepare(SQL_INSERIR_ACEITE).bind(id, termo.versao, termo.hash, aceitoEm, ipAceite, uaAceite)
       ]);
@@ -2065,7 +2200,7 @@ async function criarReserva(b, env, request) {
           const antiga = await env.DB.prepare(SQL_RESERVA_POR_CHAVE).bind(chave).first();
           if (antiga) return await repetirReserva(env, antiga, d, cfg, criadoEm);
         }
-        return await explicarRecusa(env, d, cfg, criadoEm, limiteDuplicata);
+        return await explicarRecusa(env, d, cfg, criadoEm, limiteDuplicata, barqueiro);
       }
       if (resultados[1].meta.changes !== 1) throw new Error("aceite não gravado junto com a reserva");
       codigo = candidato;
@@ -2080,13 +2215,17 @@ async function criarReserva(b, env, request) {
     }
   }
 
-  await registrarIndicacao(env, id, b.indicacao, d.pax);
-  if (barqueiro) await env.DB.prepare("UPDATE reservas SET barqueiro = ?1 WHERE id = ?2").bind(barqueiro.codigo, id).run();
+  await registrarIndicacao(env, id, b.indicacao, d.adultos); // comissão R$10 por pessoa PAGANTE (criança não conta)
+  // (barqueiro já gravou na própria linha do INSERT atômico — sem UPDATE separado)
 
-  await env.DB
+  // Evento de funil fora do caminho da resposta (22/12/2026, item 20): métrica não segura
+  // a reserva nem enfileira escrita síncrona atrás dela. Indicação/comissão seguem síncronas.
+  const gravarEvento = env.DB
     .prepare("INSERT INTO eventos (ts, tipo, origem, origem_detalhe, sessao, reserva_codigo) VALUES (?,?,?,?,?,?)")
     .bind(criadoEm, "reserva_criada", d.origem, d.origemDetalhe, d.sessao, codigo)
-    .run();
+    .run()
+    .catch(e => console.error("[evento]", mascarar(e && e.message ? e.message : String(e))));
+  if (ctx && ctx.waitUntil) ctx.waitUntil(gravarEvento); else await gravarEvento;
 
   const uso = await env.DB.prepare(SQL_USADO_NO_HORARIO).bind(d.data, d.hora, criadoEm).first();
 
@@ -2148,7 +2287,7 @@ async function repetirReserva(env, r, d, cfg, agoraISO) {
 }
 
 // O INSERT não inseriu nada: descobre por quê (pedido igual há pouco, horário bloqueado ou lotado).
-async function explicarRecusa(env, d, cfg, agoraISO, limiteDuplicata) {
+async function explicarRecusa(env, d, cfg, agoraISO, limiteDuplicata, barqueiro) {
   const igual = await env.DB
     .prepare(
       "SELECT 1 AS x FROM reservas WHERE telefone = ?1 AND data = ?2 AND hora = ?3 AND plano = ?4 " +
@@ -2167,6 +2306,12 @@ async function explicarRecusa(env, d, cfg, agoraISO, limiteDuplicata) {
     .bind(d.data, d.hora)
     .first();
   if (Number(bloq.n) > 0) return ok({ ok: false, motivo: "bloqueado", restam: 0 }, 409);
+  if (barqueiro) {
+    const lista = await listarBarqueiros(env, d.data, d.hora, agoraISO);
+    const atual = lista.find(x => x.codigo === barqueiro.codigo);
+    if (!atual || atual.vagas < d.pax)
+      return ok({ ok: false, motivo: "barqueiro_lotado", erro: "O barco de " + barqueiro.nome + " não tem lugar para " + d.pax + " pessoas neste horário. Escolha outro barqueiro ou \"Sem preferência\"." }, 409);
+  }
   const uso = await env.DB.prepare(SQL_USADO_NO_HORARIO).bind(d.data, d.hora, agoraISO).first();
   return ok({ ok: false, motivo: "cheio", restam: Math.max(0, cfg.capacidade - Number(uso.usado || 0)) }, 409);
 }
@@ -2236,16 +2381,38 @@ function pagamentoOnlineAtivo(env) {
    PAGAMENTO_ONLINE desligado), mas webhook, consulta e estorno de cobranças que já existem continuam funcionando.
    Quando o Asaas liberar a conta: voltar para false e publicar. */
 const PAGAMENTO_PAUSADO = true;
-function pagamentoNovoAtivo(env) {
-  return infinitepayAtivo(env) || (!PAGAMENTO_PAUSADO && pagamentoOnlineAtivo(env));
+// A pausa pode ser desligada por env (PAGAMENTO_PAUSADO=0) só de propósito — os testes do
+// fluxo Asaas legado usam isso; em produção a constante manda.
+function pagamentoPausado(env) {
+  if (env && env.PAGAMENTO_PAUSADO === "0") return false;
+  if (env && env.PAGAMENTO_PAUSADO === "1") return true;
+  return PAGAMENTO_PAUSADO;
 }
-/* InfinitePay Checkout Integrado (22/12/2026): handle basta pra criar link e confirmar;
-   chave (env.INFINITEPAY_API_KEY, secret no Cloudflare) é opcional e só entra no header
-   X-Api-Key se existir. Kill switch: INFINITEPAY_DESLIGADO=1. */
+function pagamentoNovoAtivo(env) {
+  return infinitepayAtivo(env) || (!pagamentoPausado(env) && pagamentoOnlineAtivo(env));
+}
+/* InfinitePay Checkout Integrado (22/12/2026). FAIL-CLOSED (correção dinheiro): sem
+   configuração explícita NÃO cria link real — um preview/branch sem as variáveis de
+   produção não pode cobrar no handle de produção. Liga só com a chave
+   (env.INFINITEPAY_API_KEY, secret no Cloudflare) OU INFINITEPAY_ATIVO=1 escrito de
+   propósito; INFINITEPAY_DESLIGADO=1 é o kill switch e vence tudo. A chave também é o
+   que permite mandar options (valid_until + single_payment) no link. */
 const INFINITEPAY_HANDLE_PADRAO = "trindade-adventure";
-function infinitepayAtivo(env) { return !(env && env.INFINITEPAY_DESLIGADO === "1"); }
 function infinitepayHandle(env) { return String((env && env.INFINITEPAY_HANDLE) || INFINITEPAY_HANDLE_PADRAO).trim(); }
 function infinitepayBase(env) { return String((env && env.INFINITEPAY_API_URL) || "https://api.checkout.infinitepay.io").replace(/\/+$/, ""); }
+function infinitepayBaseOk(env) {
+  try {
+    const u = new URL(infinitepayBase(env));
+    if (u.protocol === "https:") return true;
+    // http só para teste local (mock), nunca para um host de verdade.
+    return u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1" || u.hostname.endsWith(".teste"));
+  } catch { return false; }
+}
+function infinitepayAtivo(env) {
+  if (!env || env.INFINITEPAY_DESLIGADO === "1") return false;
+  if (!infinitepayBaseOk(env) || !infinitepayHandle(env)) return false;
+  return env.INFINITEPAY_ATIVO === "1" || !!String(env.INFINITEPAY_API_KEY || "").trim();
+}
 async function chamarInfinitePay(env, caminho, corpo) {
   const headers = { "content-type": "application/json", "user-agent": "trindade-adventure-site" };
   if (env && env.INFINITEPAY_API_KEY) headers["X-Api-Key"] = env.INFINITEPAY_API_KEY;
@@ -2359,6 +2526,11 @@ async function garantirEsquemaPagamento(env) {
   }
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_cobrancas_reserva ON cobrancas (reserva_id)").run();
   await env.DB.prepare(SQL_CRIAR_ASAAS_EVENTOS).run();
+  // Correção dinheiro 22/12/2026 (migração 0012 em produção): alertas de dinheiro,
+  // reconciliação de webhook e UNIQUE parcial de transaction_nsu (replay barrado).
+  await env.DB.prepare(SQL_CRIAR_PAGAMENTO_ALERTAS).run();
+  await env.DB.prepare(SQL_CRIAR_PAGAMENTO_RECONCILIACAO).run();
+  await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_cobrancas_transaction_nsu_unico ON cobrancas (transaction_nsu) WHERE transaction_nsu IS NOT NULL AND transaction_nsu != ''").run();
   esquemaPagamentoPronto = true;
 }
 const SQL_CRIAR_COBRANCAS =
@@ -2370,6 +2542,61 @@ const SQL_CRIAR_ASAAS_EVENTOS =
 const SQL_INSERIR_COBRANCA =
   "INSERT INTO cobrancas (id, reserva_id, tipo, valor_centavos, asaas_id, ref_publica, link, status, criado_em, expira_em) " +
   "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'aguardando', ?8, ?9)";
+const SQL_CRIAR_PAGAMENTO_ALERTAS =
+  "CREATE TABLE IF NOT EXISTS pagamento_alertas (id TEXT PRIMARY KEY, reserva_id TEXT, cobranca_id TEXT, " +
+  "tipo TEXT NOT NULL, detalhe TEXT, valor_centavos INTEGER, transaction_nsu TEXT, criado_em TEXT NOT NULL, resolvido_em TEXT)";
+const SQL_CRIAR_PAGAMENTO_RECONCILIACAO =
+  "CREATE TABLE IF NOT EXISTS pagamento_reconciliacao (id TEXT PRIMARY KEY, reserva_id TEXT, cobranca_id TEXT, " +
+  "order_nsu TEXT, invoice_slug TEXT, transaction_nsu TEXT, tentativas INTEGER NOT NULL DEFAULT 0, ultimo_erro TEXT, " +
+  "proxima_tentativa_em TEXT, criado_em TEXT NOT NULL, atualizado_em TEXT NOT NULL, resolvido_em TEXT, " +
+  "UNIQUE (cobranca_id, transaction_nsu))";
+
+/* Alerta de dinheiro gravado (painel) — nunca derruba o fluxo: se a tabela ainda não
+   existe (migração 0012 pendente), o e-mail à equipe continua sendo o aviso. */
+async function registrarAlertaPagamento(env, { reservaId, cobrancaId, tipo, detalhe, valorCentavos, transactionNsu }) {
+  try {
+    await env.DB.prepare(
+      "INSERT INTO pagamento_alertas (id, reserva_id, cobranca_id, tipo, detalhe, valor_centavos, transaction_nsu, criado_em) " +
+      "VALUES (?1,?2,?3,?4,?5,?6,?7,?8)")
+      .bind(crypto.randomUUID(), reservaId || null, cobrancaId || null, tipo,
+        detalhe ? String(detalhe).slice(0, 500) : null,
+        valorCentavos == null ? null : Math.round(Number(valorCentavos)),
+        transactionNsu ? String(transactionNsu).slice(0, 200) : null,
+        new Date().toISOString()).run();
+    return true;
+  } catch (e) {
+    console.error("[pagamento-alerta]", tipo, mascarar(String(e && e.message || e)));
+    return false;
+  }
+}
+async function resolverAlertasPagamento(env, reservaId, tipos) {
+  try {
+    const marcas = tipos.map((_, i) => "?" + (i + 3)).join(",");
+    await env.DB.prepare(
+      "UPDATE pagamento_alertas SET resolvido_em = ?1 WHERE reserva_id = ?2 AND resolvido_em IS NULL AND tipo IN (" + marcas + ")")
+      .bind(new Date().toISOString(), reservaId, ...tipos).run();
+  } catch (e) { console.error("[pagamento-alerta] resolver", mascarar(String(e && e.message || e))); }
+}
+/* Reconciliação: webhook/retorno avisou pagamento mas o payment_check falhou (rede/5xx).
+   Fica tarefa gravada com retry e backoff; a rota de tarefas tenta de novo. */
+async function registrarReconciliacao(env, cob, slug, transactionNsu, erroMsg) {
+  const agora = new Date();
+  const proxima = new Date(agora.getTime() + 60000).toISOString();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO pagamento_reconciliacao (id, reserva_id, cobranca_id, order_nsu, invoice_slug, transaction_nsu, tentativas, ultimo_erro, proxima_tentativa_em, criado_em, atualizado_em) " +
+      "VALUES (?1,?2,?3,?4,?5,?6,1,?7,?8,?9,?9) " +
+      "ON CONFLICT (cobranca_id, transaction_nsu) DO UPDATE SET tentativas = tentativas + 1, ultimo_erro = ?7, " +
+      "proxima_tentativa_em = ?8, atualizado_em = ?9, resolvido_em = NULL")
+      .bind(crypto.randomUUID(), cob.reserva_id || null, cob.id, cob.order_nsu || null,
+        slug ? String(slug).slice(0, 200) : null, String(transactionNsu).slice(0, 200),
+        erroMsg ? String(erroMsg).slice(0, 300) : null, proxima, agora.toISOString()).run();
+    return true;
+  } catch (e) {
+    console.error("[reconciliacao]", mascarar(String(e && e.message || e)));
+    return false;
+  }
+}
 const SQL_PAGO_CENTAVOS = "SELECT COALESCE(SUM(valor_centavos),0) AS pago FROM cobrancas WHERE reserva_id = ?1 AND status = 'paga'";
 
 /* Confirma a reserva paga. Se ela ainda segurava a vaga (pendente no prazo), confirma direto. Se o
@@ -2527,38 +2754,58 @@ async function iniciarPagamentoInfinitePay(env, request, r, pg, restam, cfg) {
   const origemSite = request ? new URL(request.url).origin : DOMINIO_OFICIAL;
   const descricao = plano.nome + " — " + r.data.split("-").reverse().join("/") + " · concentração " + horaLabel(Number(r.hora)) +
     " · " + r.pax + (Number(r.pax) === 1 ? " pessoa" : " pessoas");
+  const agoraMs = Date.now();
+  const expira = pg.expiraLimite && Date.parse(pg.expiraLimite) < agoraMs + pg.minutos * 60000
+    ? pg.expiraLimite : new Date(agoraMs + pg.minutos * 60000).toISOString();
+  // Um link vivo por reserva (correção dinheiro): o novo substitui os anteriores no nosso
+  // registro (status 'substituida'). Com chave de API, o link também nasce com validade e
+  // pagamento único no provedor (options); sem chave o provedor não aceita options, e a
+  // validade vale no nosso registro + detecção de duplicidade.
+  const corpoLink = {
+    handle: infinitepayHandle(env),
+    items: [{ description: descricao, price: pg.agoraCentavos, quantity: 1 }],
+    order_nsu: r.codigo,
+    redirect_url: origemSite + "/reservar?pagamento=" + ref,
+    webhook_url: origemSite + "/api/infinitepay/webhook",
+    customer: { name: r.nome, ...(r.email ? { email: r.email } : {}), ...(r.telefone ? { phone_number: r.telefone } : {}) }
+  };
+  if (String(env.INFINITEPAY_API_KEY || "").trim())
+    corpoLink.options = { single_payment: true, valid_until: expira };
   let link;
   try {
-    const j = await chamarInfinitePay(env, "/links", {
-      handle: infinitepayHandle(env),
-      items: [{ description: descricao, price: pg.agoraCentavos, quantity: 1 }],
-      order_nsu: r.codigo,
-      redirect_url: origemSite + "/reservar?pagamento=" + ref,
-      webhook_url: origemSite + "/api/infinitepay/webhook",
-      customer: { name: r.nome, ...(r.email ? { email: r.email } : {}), ...(r.telefone ? { phone_number: r.telefone } : {}) }
-    });
+    let j;
+    try { j = await chamarInfinitePay(env, "/links", corpoLink); }
+    catch (e) {
+      if (!corpoLink.options) throw e;
+      // Se o provedor recusar as options, não trava a venda: tenta sem elas (a validade
+      // continua valendo no nosso registro) e deixa o fato no log para conferência.
+      console.error("[infinitepay] /links com options recusado, tentando sem options:", mascarar(String(e && e.message || e)));
+      const semOptions = { ...corpoLink }; delete semOptions.options;
+      j = await chamarInfinitePay(env, "/links", semOptions);
+    }
     if (!j || typeof j.url !== "string" || !/^https:\/\//.test(j.url)) throw new Error("infinitepay sem url");
     link = j.url;
   } catch (e) {
-    // Falha no link: reserva e indicação ficam; vaga volta ao prazo normal de pendente e o cliente segue no WhatsApp.
+    // Falha no link: reserva e indicação ficam; a ref permite tentar de novo no site.
     console.error("[infinitepay]", mascarar(e && e.message ? e.message : String(e)));
-    const agoraMs = Date.now();
-    await env.DB.prepare(
-      "INSERT INTO cobrancas (id, reserva_id, tipo, valor_centavos, asaas_id, ref_publica, link, status, criado_em, expira_em, provedor, order_nsu) " +
-      "VALUES (?1,?2,?3,?4,NULL,?5,NULL,'aguardando',?6,?7,'infinitepay',?8)")
-      .bind(crypto.randomUUID(), r.id, pg.modalidade, pg.agoraCentavos, ref, new Date(agoraMs).toISOString(),
-        new Date(agoraMs + pg.minutos * 60000).toISOString(), r.codigo).run();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE cobrancas SET status = 'substituida' WHERE reserva_id = ?1 AND provedor = 'infinitepay' AND status = 'aguardando'").bind(r.id),
+      env.DB.prepare(
+        "INSERT INTO cobrancas (id, reserva_id, tipo, valor_centavos, asaas_id, ref_publica, link, status, criado_em, expira_em, provedor, order_nsu) " +
+        "VALUES (?1,?2,?3,?4,NULL,?5,NULL,'aguardando',?6,?7,'infinitepay',?8)")
+        .bind(crypto.randomUUID(), r.id, pg.modalidade, pg.agoraCentavos, ref, new Date(agoraMs).toISOString(), expira, r.codigo)
+    ]);
     return ok({ ok: false, motivo: "pagamento_indisponivel",
       erro: "Não foi possível abrir o pagamento agora. Sua reserva ficou guardada por alguns minutos — tente pagar de novo.",
       pagamento: { provedor: "infinitepay", ref, valor: pg.agoraCentavos / 100 } }, 503);
   }
-  const agoraMs = Date.now();
-  const expira = pg.expiraLimite && Date.parse(pg.expiraLimite) < agoraMs + pg.minutos * 60000
-    ? pg.expiraLimite : new Date(agoraMs + pg.minutos * 60000).toISOString();
-  await env.DB.prepare(
-    "INSERT INTO cobrancas (id, reserva_id, tipo, valor_centavos, asaas_id, ref_publica, link, status, criado_em, expira_em, provedor, order_nsu) " +
-    "VALUES (?1,?2,?3,?4,NULL,?5,?6,'aguardando',?7,?8,'infinitepay',?9)")
-    .bind(crypto.randomUUID(), r.id, pg.modalidade, pg.agoraCentavos, ref, link, new Date(agoraMs).toISOString(), expira, r.codigo).run();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE cobrancas SET status = 'substituida' WHERE reserva_id = ?1 AND provedor = 'infinitepay' AND status = 'aguardando'").bind(r.id),
+    env.DB.prepare(
+      "INSERT INTO cobrancas (id, reserva_id, tipo, valor_centavos, asaas_id, ref_publica, link, status, criado_em, expira_em, provedor, order_nsu) " +
+      "VALUES (?1,?2,?3,?4,NULL,?5,?6,'aguardando',?7,?8,'infinitepay',?9)")
+      .bind(crypto.randomUUID(), r.id, pg.modalidade, pg.agoraCentavos, ref, link, new Date(agoraMs).toISOString(), expira, r.codigo)
+  ]);
   return respostaPagamento({ valorCentavos: pg.agoraCentavos, link, ref, expiraEm: expira }, pg, restam);
 }
 
@@ -2592,16 +2839,26 @@ function respostaPagamento(cob, pg, restam, extra) {
   });
 }
 
-// Reenvio (mesma Idempotency-Key) de um pedido com pagamento online: devolve o mesmo link.
+// Reenvio (mesma Idempotency-Key) de um pedido com pagamento online: devolve o link vivo.
+// Pós-pago ou expirado NUNCA devolve link pagável (correção dinheiro): devolve só a situação.
 async function repetirPagamento(env, r, restam) {
   await garantirEsquemaPagamento(env);
   const c = await env.DB
-    .prepare("SELECT * FROM cobrancas WHERE reserva_id = ?1 AND tipo != 'saldo' ORDER BY criado_em DESC LIMIT 1")
+    .prepare("SELECT * FROM cobrancas WHERE reserva_id = ?1 AND tipo != 'saldo' AND status != 'substituida' ORDER BY criado_em DESC LIMIT 1")
     .bind(r.id).first();
   if (!c || r.status === "cancelada")
     return ok({ ok: false, motivo: "pagamento_indisponivel", erro: "Pagamento online indisponível agora. Fale com a equipe pelo WhatsApp." }, 503);
   const totalCentavos = Math.round(Number(r.total) * 100);
-  const pg = { modalidade: c.tipo, mesmoDia: null, totalCentavos, saldoCentavos: totalCentavos - Number(c.valor_centavos) };
+  const pg = { modalidade: c.tipo, mesmoDia: null, totalCentavos,
+    saldoCentavos: Math.max(0, totalCentavos - Number(c.valor_centavos)), provedor: c.provedor || "asaas" };
+  const jaPago = c.status === "paga" || ["quitado", "sinal_pago", "pago_sem_vaga", "devolucao_solicitada", "devolucao_manual"].includes(r.pagamento_status);
+  if (jaPago)
+    return ok({ ok: true, repetido: true, status: "pago", restam,
+      pagamento: { modalidade: c.tipo, valor: Number(c.valor_centavos) / 100, total: totalCentavos / 100,
+        saldo: pg.saldoCentavos / 100, ref: c.ref_publica, forma: "link", provedor: pg.provedor } });
+  if (r.status === "pendente" && r.expira_em && r.expira_em <= new Date().toISOString())
+    return ok({ ok: false, repetido: true, motivo: "expirado",
+      erro: "O prazo para pagar terminou e a vaga foi liberada. Faça o pedido de novo." }, 409);
   let pix = null;
   if (ehPagamentoDireto(c.asaas_id) && c.status === "aguardando") {
     try { pix = await qrCodePix(env, c.asaas_id); } catch (e) { console.error("[asaas]", mascarar(e && e.message ? e.message : String(e))); }
@@ -2623,17 +2880,20 @@ async function statusDoPagamento(request, env, url) {
   const c = await env.DB
     .prepare(
       "SELECT c.tipo, c.status, c.valor_centavos, c.expira_em, c.reserva_id, r.codigo, r.status AS reserva_status, " +
-      "r.pagamento_status, r.plano, r.data, r.hora, r.pax, r.total, r.expira_em AS reserva_expira_em FROM cobrancas c JOIN reservas r ON r.id = c.reserva_id " +
+      "r.pagamento_status, r.plano, r.data, r.hora, r.pax, r.adultos, r.criancas, r.voucher AS voucher_total, r.total, r.expira_em AS reserva_expira_em FROM cobrancas c JOIN reservas r ON r.id = c.reserva_id " +
       "WHERE c.ref_publica = ?1"
     )
     .bind(ref).first();
   if (!c) return erro("Pagamento não encontrado.", 404);
   // Volta do checkout InfinitePay traz slug/transaction_nsu: confirma no servidor (webhook pode atrasar).
   const slugVolta = url.searchParams.get("slug") || "", txnVolta = url.searchParams.get("transaction_nsu") || "";
-  if (c.status === "aguardando" && slugVolta && txnVolta) {
+  if (["aguardando", "substituida", "expirada"].includes(c.status) && slugVolta && txnVolta) {
     const cobFull = await env.DB.prepare("SELECT * FROM cobrancas WHERE ref_publica = ?1").bind(ref).first();
     if (cobFull && cobFull.provedor === "infinitepay")
-      await confirmarInfinitePay(env, cobFull, slugVolta, txnVolta).catch(e => console.error("[infinitepay]", mascarar(String(e && e.message || e))));
+      await confirmarInfinitePay(env, cobFull, slugVolta, txnVolta).catch(async e => {
+        console.error("[infinitepay] retorno: payment_check falhou; reconciliação gravada", mascarar(String(e && e.message || e)));
+        await registrarReconciliacao(env, cobFull, slugVolta, txnVolta, String(e && e.message || e));
+      });
     const c2 = await env.DB.prepare(
       "SELECT c.tipo, c.status, c.valor_centavos, c.expira_em, c.reserva_id, r.codigo, r.status AS reserva_status, " +
       "r.pagamento_status, r.plano, r.data, r.hora, r.pax, r.total, r.expira_em AS reserva_expira_em FROM cobrancas c JOIN reservas r ON r.id = c.reserva_id WHERE c.ref_publica = ?1"
@@ -2644,10 +2904,14 @@ async function statusDoPagamento(request, env, url) {
   // Janela coerente (22/12/2026): a tela só diz "expirado/vaga liberada" quando o prazo da
   // RESERVA acabou. Link vencido com vaga ainda segurada = aguardando, com retry no site.
   const vagaExpirada = c.reserva_status === "pendente" && c.reserva_expira_em && c.reserva_expira_em <= agoraISO;
-  const status = c.status === "paga" ? "pago"
+  const reservaPaga = ["quitado", "sinal_pago", "pago_sem_vaga", "devolucao_solicitada", "devolucao_manual"].includes(c.pagamento_status);
+  const status = c.status === "paga" || (["substituida", "expirada"].includes(c.status) && reservaPaga) ? "pago"
+    : c.status === "substituida" ? (vagaExpirada ? "expirado" : "aguardando")
     : c.status === "aguardando" && (vagaExpirada || (c.expira_em && c.expira_em <= agoraISO && c.reserva_status !== "pendente")) ? "expirado"
     : c.status === "aguardando" ? "aguardando" : c.status;
   if (status === "expirado") {
+    await env.DB.prepare("UPDATE cobrancas SET status = 'expirada' WHERE ref_publica = ?1 AND status IN ('aguardando','substituida') AND provedor = 'infinitepay'").bind(ref).run()
+      .catch(e => console.error("[infinitepay] expirar cobrança", mascarar(String(e && e.message || e))));
     const cobId = await env.DB.prepare("SELECT id, asaas_id FROM cobrancas WHERE ref_publica = ?1 AND status = 'aguardando'").bind(ref).first();
     if (cobId && ehPagamentoDireto(cobId.asaas_id)) {
       try {
@@ -2659,8 +2923,13 @@ async function statusDoPagamento(request, env, url) {
   const resp = {
     ok: true, status, tipo: c.tipo, valor: Number(c.valor_centavos) / 100,
     passeio: PLANOS[c.plano] ? PLANOS[c.plano].nome : c.plano, data: c.data, hora: horaLabel(Number(c.hora)), pax: Number(c.pax),
-    encontro: PLANOS[c.plano] && PLANOS[c.plano].barqueiro ? "Praia do Rancho" : "Praia do Meio, placa das trilhas",
-    voucher: PLANOS[c.plano] ? Number(PLANOS[c.plano].voucher || 0) : 0
+    // Barco (Boat/Galhetas/Sono) encontra na Praia do Rancho; trilha, na Praia do Meio.
+    encontro: PLANOS_COM_BARQUEIRO.includes(c.plano) ? "Praia do Rancho" : "Praia do Meio, placa das trilhas",
+    pagantes: c.adultos == null ? Number(c.pax) : Number(c.adultos),
+    criancas: c.criancas == null ? 0 : Number(c.criancas),
+    // Voucher é por pessoa PAGANTE: o total já vem calculado do servidor (R$60 × pagantes).
+    voucher: PLANOS[c.plano] ? Number(PLANOS[c.plano].voucher || 0) : 0,
+    voucherTotal: Number(c.voucher_total || 0)
   };
   if (status === "aguardando") {
     resp.expiraEm = c.reserva_expira_em || c.expira_em;
@@ -2683,6 +2952,7 @@ async function statusDoPagamento(request, env, url) {
       : c.pagamento_status === "sem_devolucao" ? "cancelada_sem_estorno"
       : c.pagamento_status === "estorno_solicitado" ? "estorno_solicitado"
       : c.pagamento_status === "estorno_manual" ? "estorno_manual"
+      : c.pagamento_status === "estorno_concluido" ? "estorno_concluido"
       : SITUACAO_SEM_VAGA.includes(c.pagamento_status) ? "sem_vaga"
       : c.pagamento_status === "sinal_retido" ? "cancelada_sem_saldo"
       : "processando";
@@ -2731,39 +3001,102 @@ async function cobrancaDoEventoAsaas(env, ev) {
    for reconhecido ou ignorado, senão o Asaas pausa a fila. Idempotente: evento repetido não faz nada;
    e o pagamento em si também é idempotente (cobrança já paga não confirma de novo). */
 /* Confirma pagamento InfinitePay no servidor via /payment_check (webhook não tem assinatura).
-   Só confirma com paid=true e amount igual ao valor da cobrança. Idempotente. */
+   Só confirma com paid=true e amount igual ao valor da cobrança. Idempotente.
+   Correção dinheiro 22/12/2026:
+   - 2º pagamento DISTINTO (outro transaction_nsu) numa reserva já paga NÃO some como
+     "repetido": vira cobrança 'duplicada' + alerta gravado + e-mail, pendente de estorno.
+   - transaction_nsu já usado em OUTRA cobrança = replay: recusado e alertado (o UNIQUE
+     parcial da migração 0012 é a trava no banco).
+   - falha do payment_check sobe como exceção: quem chama grava reconciliação e responde
+     503 (retry seguro), em vez de 400 sem rastro.
+   Retorna { resultado: "confirmado"|"nao_pago"|"repetido"|"duplicado"|"replay"|"valor_diverge" }. */
 async function confirmarInfinitePay(env, cob, slug, transactionNsu) {
-  if (cob.status === "paga") return true;
+  const txn = String(transactionNsu || "").slice(0, 200);
+  // Replay entre reservas: esta transação já confirmou outra cobrança.
+  const outra = await env.DB.prepare(
+    "SELECT id, reserva_id, order_nsu FROM cobrancas WHERE transaction_nsu = ?1 AND id != ?2 LIMIT 1")
+    .bind(txn, cob.id).first();
+  if (outra) {
+    await registrarAlertaPagamento(env, { reservaId: cob.reserva_id, cobrancaId: cob.id, tipo: "replay_transacao",
+      detalhe: "transaction_nsu já usado na cobrança " + outra.id + " (order " + (outra.order_nsu || "?") + "); confirmação recusada.",
+      valorCentavos: cob.valor_centavos, transactionNsu: txn });
+    const d = await linhasDaReserva(env, cob.reserva_id);
+    await avisarEquipe(env, "ATENÇÃO: replay de transação InfinitePay recusado — " + (d.r ? d.r.codigo : "reserva"), [
+      "Chegou uma confirmação com uma transação que já tinha confirmado outra reserva. Nada foi confirmado de novo.",
+      "", ...d.linhas, "Valor: " + BRL_AVISO(cob.valor_centavos) ]);
+    return { resultado: "replay" };
+  }
+  if (cob.status === "paga" && cob.transaction_nsu && cob.transaction_nsu === txn)
+    return { resultado: "repetido" };
+  if (cob.status === "duplicada") return { resultado: "repetido" };
   const j = await chamarInfinitePay(env, "/payment_check", {
-    handle: infinitepayHandle(env), order_nsu: cob.order_nsu, transaction_nsu: transactionNsu, slug
+    handle: infinitepayHandle(env), order_nsu: cob.order_nsu, transaction_nsu: txn, slug
   });
-  if (!j || j.success !== true || j.paid !== true) return false;
+  if (!j || j.success !== true || j.paid !== true) return { resultado: "nao_pago" };
   if (Number(j.amount) !== Number(cob.valor_centavos)) {
     console.warn("[infinitepay] amount diverge da cobrança", cob.order_nsu);
-    return false;
+    await registrarAlertaPagamento(env, { reservaId: cob.reserva_id, cobrancaId: cob.id, tipo: "valor_diverge",
+      detalhe: "payment_check amount=" + Number(j.amount) + " centavos; cobrança=" + Number(cob.valor_centavos) + " centavos. Nada confirmado.",
+      valorCentavos: Number(j.amount) || null, transactionNsu: txn });
+    const d = await linhasDaReserva(env, cob.reserva_id);
+    await avisarEquipe(env, "ATENÇÃO: pagamento InfinitePay com valor diferente — " + (d.r ? d.r.codigo : "reserva"), [
+      "O provedor confirmou um pagamento com valor diferente do da cobrança. A reserva NÃO foi confirmada por ele.",
+      "", ...d.linhas, "Valor da cobrança: " + BRL_AVISO(cob.valor_centavos) ]);
+    return { resultado: "valor_diverge" };
   }
-  await env.DB.prepare("UPDATE cobrancas SET invoice_slug = ?1, transaction_nsu = ?2 WHERE id = ?3")
-    .bind(String(slug).slice(0, 200), String(transactionNsu).slice(0, 200), cob.id).run();
+  if (cob.status === "paga") {
+    // Pagamento distinto numa reserva já paga (ex.: pagou dois links): registra a
+    // duplicidade como cobrança própria pendente de estorno manual — nunca invisível.
+    const dupId = crypto.randomUUID();
+    try {
+      await env.DB.prepare(
+        "INSERT INTO cobrancas (id, reserva_id, tipo, valor_centavos, asaas_id, ref_publica, link, status, criado_em, pago_em, estorno, provedor, order_nsu, invoice_slug, transaction_nsu) " +
+        "VALUES (?1,?2,?3,?4,NULL,?5,NULL,'duplicada',?6,?6,'pendente_manual','infinitepay',?7,?8,?9)")
+        .bind(dupId, cob.reserva_id, cob.tipo, cob.valor_centavos, tokenAleatorio(),
+          new Date().toISOString(), cob.order_nsu, String(slug).slice(0, 200), txn).run();
+    } catch (e) {
+      if (/unique/i.test(String(e && e.message))) return { resultado: "repetido" };
+      throw e;
+    }
+    await registrarAlertaPagamento(env, { reservaId: cob.reserva_id, cobrancaId: dupId, tipo: "pagamento_duplicado",
+      detalhe: "Segundo pagamento confirmado pelo provedor numa reserva já paga. Estorno manual pendente.",
+      valorCentavos: cob.valor_centavos, transactionNsu: txn });
+    const d = await linhasDaReserva(env, cob.reserva_id);
+    await avisarEquipe(env, "ATENÇÃO: pagamento DUPLICADO InfinitePay — " + (d.r ? d.r.codigo : "reserva"), [
+      "A reserva já estava paga e entrou um segundo pagamento do mesmo valor. É preciso estornar um deles no app da InfinitePay e marcar o estorno no painel.",
+      "", ...d.linhas, "Valor duplicado: " + BRL_AVISO(cob.valor_centavos) ]);
+    return { resultado: "duplicado" };
+  }
+  // Grava slug/txn antes de registrar: o UNIQUE parcial barra replay concorrente.
+  try {
+    await env.DB.prepare("UPDATE cobrancas SET invoice_slug = ?1, transaction_nsu = ?2 WHERE id = ?3")
+      .bind(String(slug).slice(0, 200), txn, cob.id).run();
+  } catch (e) {
+    if (/unique/i.test(String(e && e.message))) return { resultado: "replay" };
+    throw e;
+  }
   await registrarPagamento(env, cob);
-  return true;
+  return { resultado: "confirmado" };
 }
 
-/* POST /api/infinitepay/webhook — aviso simples da InfinitePay (sem assinatura): nunca confirma
-   pelo corpo; sempre valida no /payment_check. 200 rápido; malformado = 400 (docs). */
 /* POST /api/pagamento/novo-link {ref} — novo link pra mesma reserva dentro do prazo.
-   Fora do prazo (vaga liberada) recusa: cliente faz pedido novo. */
-async function novoLinkInfinitePay(request, env) {
+   Passa pelo portão dos POST públicos (Origin + rate-limit D1) e pelo freio em memória
+   abaixo. Fora do prazo (vaga liberada) recusa: cliente faz pedido novo. O link novo
+   substitui o anterior. */
+async function novoLinkInfinitePay(request, env, b) {
   if (!infinitepayAtivo(env)) return erro("Rota não encontrada.", 404);
-  const lido = await lerCorpoLimitado(request, 4096);
-  if (lido.status) return erro("Pedido grande demais.", lido.status);
-  let b; try { b = JSON.parse(lido.texto); } catch { return erro("Corpo inválido.", 400); }
+  // Freio anti-flood em memória (22/12/2026, item 20): gerar link chama o provedor e grava
+  // cobrança; 20/min por IP é muito acima do uso legítimo (tentar pagar de novo).
+  const esperaNovoLink = excedeuLimiteMemoria("novo-link|" + ipDaRequisicao(request), 20, 60);
+  if (esperaNovoLink) return erro("Muitos pedidos. Tente de novo em instantes.", 429, { "Retry-After": String(esperaNovoLink) });
   const ref = b && typeof b.ref === "string" ? b.ref : "";
   if (!REF_PAGAMENTO.test(ref)) return erro("Referência inválida.", 400);
   await garantirEsquemaPagamento(env);
   const cob = await env.DB.prepare("SELECT * FROM cobrancas WHERE ref_publica = ?1 AND provedor = 'infinitepay'").bind(ref).first();
   if (!cob) return erro("Pagamento não encontrado.", 404);
-  if (cob.status === "paga") return ok({ ok: true, status: "pago" });
   const r = await env.DB.prepare("SELECT * FROM reservas WHERE id = ?1").bind(cob.reserva_id).first();
+  if (cob.status === "paga" || (r && ["quitado", "sinal_pago", "pago_sem_vaga"].includes(r.pagamento_status)))
+    return ok({ ok: true, status: "pago" });
   if (!r || r.status !== "pendente" || (r.expira_em && r.expira_em <= new Date().toISOString()))
     return ok({ ok: false, motivo: "expirado", erro: "O prazo para pagar terminou e a vaga foi liberada. Faça o pedido de novo." }, 409);
   const restamMin = r.expira_em ? Math.floor((Date.parse(r.expira_em) - Date.now()) / 60000) : 30;
@@ -2779,9 +3112,17 @@ async function novoLinkInfinitePay(request, env) {
   }, pg, 0, cfg);
 }
 
-async function webhookInfinitePay(request, env) {
+/* POST /api/infinitepay/webhook — aviso simples da InfinitePay (sem assinatura): nunca confirma
+   pelo corpo; sempre valida no /payment_check. Malformado = 400 (docs). Falha transitória
+   do payment_check = reconciliação gravada + 503 (o provedor pode reenviar; a tarefa de
+   reconciliação também tenta de novo). Freio em memória sem escrita no D1 (item 20):
+   60/min por IP cobre o volume real de vendas com folga; acima disso 429 e o provedor
+   tenta de novo depois (flood não vira amplificação de SELECT + payment_check). */
+async function webhookInfinitePay(request, env, ctx) {
   if (!infinitepayAtivo(env)) return erro("Rota não encontrada.", 404);
   if (request.method !== "POST") return erro("Método não permitido.", 405, { Allow: "POST" });
+  const esperaWebhook = excedeuLimiteMemoria("webhook-infinitepay|" + ipDaRequisicao(request), 60, 60);
+  if (esperaWebhook) return erro("Muitos pedidos. Tente de novo em instantes.", 429, { "Retry-After": String(esperaWebhook) });
   const lido = await lerCorpoLimitado(request, 65536);
   if (lido.status) return erro("Pedido grande demais.", lido.status);
   let ev;
@@ -2792,14 +3133,24 @@ async function webhookInfinitePay(request, env) {
   const txn = typeof ev.transaction_nsu === "string" ? ev.transaction_nsu : "";
   if (!orderNsu || !slug || !txn) return erro("Corpo inválido.", 400);
   await garantirEsquemaPagamento(env);
+  // A cobrança viva é a mais recente que não foi substituída; se só há substituída/expirada,
+  // o pagamento nela ainda conta (dinheiro entrou) e confirma por ela.
   const cob = await env.DB.prepare(
-    "SELECT * FROM cobrancas WHERE provedor = 'infinitepay' AND order_nsu = ?1 ORDER BY criado_em DESC LIMIT 1"
+    "SELECT * FROM cobrancas WHERE provedor = 'infinitepay' AND order_nsu = ?1 " +
+    "ORDER BY CASE WHEN status = 'substituida' THEN 1 ELSE 0 END, criado_em DESC LIMIT 1"
   ).bind(orderNsu).first();
   if (!cob) { console.warn("[infinitepay] webhook sem cobrança conhecida", orderNsu.slice(0, 40)); return ok({ ok: true }); }
-  if (cob.status === "paga") return ok({ ok: true, repetido: true });
-  try { await confirmarInfinitePay(env, cob, slug, txn); }
-  catch (e) { console.error("[infinitepay]", mascarar(String(e && e.message || e))); return erro("Falha ao confirmar.", 400); }
-  return ok({ ok: true });
+  try {
+    const r = await confirmarInfinitePay(env, cob, slug, txn);
+    if (r.resultado === "repetido") return ok({ ok: true, repetido: true });
+    if (r.resultado === "duplicado") return ok({ ok: true, duplicado: true });
+    if (r.resultado === "replay") return ok({ ok: true, replay: true });
+    return ok({ ok: true });
+  } catch (e) {
+    console.error("[infinitepay] payment_check falhou; reconciliação gravada", mascarar(String(e && e.message || e)));
+    await registrarReconciliacao(env, cob, slug, txn, String(e && e.message || e));
+    return erro("Falha temporária ao confirmar. Tente de novo.", 503, { "Retry-After": "60" });
+  }
 }
 
 async function webhookAsaas(request, env) {
@@ -2902,7 +3253,7 @@ async function registrarPagamento(env, cob) {
       await env.DB.prepare("UPDATE reservas SET pagamento_status = 'quitado', atualizado_em = ?1 WHERE id = ?2").bind(agoraISO, r.id).run();
     return;
   }
-  if (["sinal_pago", "quitado", "sinal_retido", "sem_devolucao", "estorno_solicitado", "estorno_manual", ...SITUACAO_SEM_VAGA].includes(r.pagamento_status)) return;
+  if (["sinal_pago", "quitado", "sinal_retido", "sem_devolucao", "estorno_solicitado", "estorno_manual", "estorno_concluido", ...SITUACAO_SEM_VAGA].includes(r.pagamento_status)) return;
   const novo = cob.tipo === "integral" ? "quitado" : "sinal_pago";
   const cfg = await lerConfig(env);
   const conf = await env.DB.prepare(SQL_CONFIRMAR_PAGA).bind(r.id, novo, agoraISO, cfg.capacidade).run();
@@ -2992,16 +3343,72 @@ async function adminQuitarPresencial(env, id) {
 }
 
 /* A tarefa POST /api/tarefas/pagamento (e o scheduled, se um dia existir) não cobra saldo nem cancela
-   reserva. O saldo é no dia do passeio. A rota continua de pé para um agendador antigo não receber 404
-   e não dispara chamada ao Asaas. */
+   reserva. Correção dinheiro 22/12/2026: ela RECONCILIA pagamentos InfinitePay cujo
+   payment_check falhou no webhook/retorno (retry com backoff, até desistir com alerta)
+   e marca cobranças InfinitePay vencidas como expiradas. Sem gate Asaas. */
 async function executarTarefasPagamento(env) {
-  if (!env || !env.DB || !pagamentoOnlineAtivo(env)) return { ok: true, ligado: false };
-  return { ok: true, ligado: true, cancelados: 0, saldosGerados: 0, saldosComFalha: 0 };
+  if (!env || !env.DB) return { ok: true, ligado: false };
+  const resultado = { ok: true, ligado: true, reconciliadas: 0, reconciliacaoPendentes: 0, cobrancasExpiradas: 0 };
+  if (infinitepayAtivo(env)) {
+    await garantirEsquemaPagamento(env);
+    const agoraISO = new Date().toISOString();
+    // Cobrança vencida vira 'expirada' no banco (link substituído também). Pagamento
+    // tardio nela ainda é processado pelo webhook (pago_sem_vaga se lotou).
+    try {
+      const exp = await env.DB.prepare(
+        "UPDATE cobrancas SET status = 'expirada' WHERE provedor = 'infinitepay' AND status IN ('aguardando','substituida') " +
+        "AND expira_em IS NOT NULL AND expira_em <= ?1 AND reserva_id IN " +
+        "(SELECT id FROM reservas WHERE status = 'cancelada' OR (status = 'pendente' AND expira_em IS NOT NULL AND expira_em <= ?1))")
+        .bind(agoraISO).run();
+      resultado.cobrancasExpiradas = Number(exp.meta.changes || 0);
+    } catch (e) { console.error("[tarefas] expirar cobranças", mascarar(String(e && e.message || e))); }
+    let pendentes = [];
+    try {
+      const q = await env.DB.prepare(
+        "SELECT * FROM pagamento_reconciliacao WHERE resolvido_em IS NULL AND (proxima_tentativa_em IS NULL OR proxima_tentativa_em <= ?1) " +
+        "ORDER BY proxima_tentativa_em LIMIT 20").bind(agoraISO).all();
+      pendentes = q.results || [];
+    } catch (e) { console.error("[tarefas] reconciliação indisponível", mascarar(String(e && e.message || e))); }
+    for (const item of pendentes) {
+      const cob = await env.DB.prepare("SELECT * FROM cobrancas WHERE id = ?1").bind(item.cobranca_id).first();
+      if (!cob) {
+        await env.DB.prepare("UPDATE pagamento_reconciliacao SET resolvido_em = ?1, atualizado_em = ?1, ultimo_erro = 'cobrança não encontrada' WHERE id = ?2")
+          .bind(new Date().toISOString(), item.id).run();
+        continue;
+      }
+      try {
+        const r = await confirmarInfinitePay(env, cob, item.invoice_slug, item.transaction_nsu);
+        if (r.resultado === "nao_pago" && Number(item.tentativas) < 3) throw new Error("payment_check ainda não confirma pagamento");
+        await env.DB.prepare("UPDATE pagamento_reconciliacao SET resolvido_em = ?1, atualizado_em = ?1, ultimo_erro = ?2 WHERE id = ?3")
+          .bind(new Date().toISOString(), "resolvido: " + r.resultado, item.id).run();
+        resultado.reconciliadas++;
+      } catch (e) {
+        const tentativas = Number(item.tentativas || 0) + 1;
+        const esperaMin = Math.min(60, [1, 5, 15, 30, 60][Math.min(tentativas - 1, 4)]);
+        const desistiu = tentativas >= 10;
+        await env.DB.prepare(
+          "UPDATE pagamento_reconciliacao SET tentativas = ?1, ultimo_erro = ?2, proxima_tentativa_em = ?3, atualizado_em = ?4, resolvido_em = ?5 WHERE id = ?6")
+          .bind(tentativas, String(e && e.message || e).slice(0, 300),
+            new Date(Date.now() + esperaMin * 60000).toISOString(), new Date().toISOString(),
+            desistiu ? new Date().toISOString() : null, item.id).run();
+        if (desistiu) {
+          await registrarAlertaPagamento(env, { reservaId: cob.reserva_id, cobrancaId: cob.id, tipo: "reconciliacao_esgotada",
+            detalhe: "payment_check falhou " + tentativas + " vezes; conferir manualmente no provedor.",
+            valorCentavos: cob.valor_centavos, transactionNsu: item.transaction_nsu });
+          const d = await linhasDaReserva(env, cob.reserva_id);
+          await avisarEquipe(env, "ATENÇÃO: reconciliação de pagamento esgotada — " + (d.r ? d.r.codigo : "reserva"), [
+            "Não foi possível confirmar este pagamento no provedor depois de várias tentativas. Confira no app da InfinitePay se o valor entrou.",
+            "", ...d.linhas, "Valor: " + BRL_AVISO(cob.valor_centavos) ]);
+        } else resultado.reconciliacaoPendentes++;
+      }
+    }
+  }
+  return resultado;
 }
 
 // POST /api/tarefas/pagamento — para um agendador externo. Sem TAREFAS_TOKEN configurado, a rota não existe.
 async function rotaTarefasPagamento(request, env) {
-  if (!env.TAREFAS_TOKEN || !pagamentoOnlineAtivo(env)) return erro("Rota não encontrada.", 404);
+  if (!env.TAREFAS_TOKEN) return erro("Rota não encontrada.", 404);
   if (request.method !== "POST") return erro("Método não permitido.", 405, { Allow: "POST" });
   if (!mesmoSegredo(request.headers.get("x-tarefas-token"), env.TAREFAS_TOKEN)) return erro("Acesso restrito.", 401);
   return ok(await executarTarefasPagamento(env));
@@ -3012,7 +3419,6 @@ async function rotaTarefasPagamento(request, env) {
 
 // POST /api/admin/reservas/:id/reagendar {data, hora} — move para outro horário COM vaga, mantendo o pagamento.
 async function adminReagendar(request, env, id) {
-  if (!pagamentoOnlineAtivo(env)) return erro("Pagamento online desligado.", 409);
   let b;
   try { b = await request.json(); } catch { return erro("Corpo inválido."); }
   if (!b || typeof b !== "object") return erro("Corpo inválido.");
@@ -3039,44 +3445,131 @@ async function adminReagendar(request, env, id) {
   return ok({ ok: true, data: b.data, hora: b.hora, pagamentoStatus: novo });
 }
 
-/* POST /api/admin/reservas/:id/devolver — estorno Pix pelo Asaas de tudo que a reserva pagou.
-   O checkout não traz o id do pagamento: busca GET /v3/payments?checkoutSession=<id do checkout> e
-   estorna com POST /v3/payments/{id}/refund (sem value = integral). Docs:
-   https://docs.asaas.com/reference/list-payments e https://docs.asaas.com/reference/estornar-cobranca.
-   Se o Asaas recusar (ex.: 400 por saldo insuficiente na conta) ou não achar o pagamento, a reserva
-   fica "devolucao_manual" — a equipe devolve por fora (ou tenta de novo pelo painel). */
+/* Estorno de UMA cobrança paga, por provedor (correção dinheiro 22/12/2026):
+   - Asaas: refund pela API (estorno = 'solicitado'; falha = 'falhou', dá para tentar de novo).
+   - InfinitePay: a API de checkout NÃO tem endpoint de estorno documentado. A cobrança
+     fica 'pendente_manual' + alerta gravado + e-mail: a equipe estorna no app da
+     InfinitePay e marca "estorno feito" no painel (adminEstornoConcluido). Nunca finge
+     que devolveu, nunca responde "nada_pago" com cobrança paga.
+   Retorna "solicitado" | "pendente_manual" | "falhou" | "ja_solicitado" | "ja_pendente". */
+async function processarEstornoCobranca(env, r, c, motivo) {
+  if (c.estorno === "solicitado" || c.estorno === "concluido_manual") return "ja_solicitado";
+  if (c.estorno === "pendente_manual") return "ja_pendente";
+  if (c.provedor === "infinitepay" || !c.asaas_id) {
+    const claim = await env.DB.prepare(
+      "UPDATE cobrancas SET estorno = 'pendente_manual' WHERE id = ?1 AND status IN ('paga','duplicada') AND (estorno IS NULL OR estorno = 'falhou')")
+      .bind(c.id).run();
+    if (!claim.meta.changes) {
+      const atual = await env.DB.prepare("SELECT estorno FROM cobrancas WHERE id = ?1").bind(c.id).first();
+      return atual && atual.estorno === "pendente_manual" ? "ja_pendente" : "ja_solicitado";
+    }
+    await registrarAlertaPagamento(env, { reservaId: r.id, cobrancaId: c.id, tipo: "estorno_pendente",
+      detalhe: motivo + " Estornar no app da InfinitePay e marcar no painel.",
+      valorCentavos: c.valor_centavos, transactionNsu: c.transaction_nsu });
+    await avisarEquipe(env, "ATENÇÃO: estorno PENDENTE (InfinitePay) — " + r.codigo, [
+      motivo,
+      "A API da InfinitePay não faz estorno automático: devolva " + BRL_AVISO(c.valor_centavos) +
+        " no app da InfinitePay e depois clique em marcar estorno feito no painel.",
+      "Código: " + r.codigo, "Valor: " + BRL_AVISO(c.valor_centavos) ]);
+    return "pendente_manual";
+  }
+  const claim = await env.DB.prepare(
+    "UPDATE cobrancas SET estorno = 'em_andamento' WHERE id = ?1 AND status = 'paga' AND (estorno IS NULL OR estorno = 'falhou')")
+    .bind(c.id).run();
+  if (!claim.meta.changes) {
+    const atual = await env.DB.prepare("SELECT estorno FROM cobrancas WHERE id = ?1").bind(c.id).first();
+    return atual && atual.estorno === "solicitado" ? "ja_solicitado" : "falhou";
+  }
+  try {
+    await estornarCheckout(env, c.asaas_id, motivo);
+    await env.DB.prepare("UPDATE cobrancas SET estorno = 'solicitado' WHERE id = ?1 AND estorno = 'em_andamento'").bind(c.id).run();
+    return "solicitado";
+  } catch (e) {
+    await env.DB.prepare("UPDATE cobrancas SET estorno = 'falhou' WHERE id = ?1 AND estorno = 'em_andamento'").bind(c.id).run();
+    console.error("[asaas] estorno falhou", mascarar(e && e.message ? e.message : String(e)));
+    await registrarAlertaPagamento(env, { reservaId: r.id, cobrancaId: c.id, tipo: "estorno_falhou",
+      detalhe: motivo + " O Asaas recusou o estorno; devolver por fora ou tentar de novo.",
+      valorCentavos: c.valor_centavos, transactionNsu: c.transaction_nsu });
+    await avisarEquipe(env, "ATENÇÃO: estorno não saiu — " + r.codigo, [
+      motivo + " O Asaas não fez o estorno. É preciso devolver o valor à mão.",
+      "Código: " + r.codigo, "Valor: " + BRL_AVISO(c.valor_centavos) ]);
+    return "falhou";
+  }
+}
+
+/* Comissão já paga ao parceiro numa reserva que vai ser estornada/devolvida: não some
+   em silêncio — alerta para a equipe decidir o acerto com o parceiro. */
+async function alertarComissaoJaPaga(env, r, motivo) {
+  try {
+    const paga = await env.DB.prepare("SELECT valor FROM comissoes_pagas WHERE reserva_id = ?1").bind(r.id).first();
+    if (!paga) return false;
+    await registrarAlertaPagamento(env, { reservaId: r.id, tipo: "comissao_ja_paga_estorno",
+      detalhe: motivo + " Comissão de R$ " + Number(paga.valor) + " já foi paga ao parceiro indicador; acertar com ele.",
+      valorCentavos: Math.round(Number(paga.valor) * 100) });
+    await avisarEquipe(env, "ATENÇÃO: comissão já paga em reserva estornada — " + r.codigo, [
+      motivo,
+      "A comissão de R$ " + Number(paga.valor) + " desta reserva já foi paga ao parceiro indicador. Acerte com ele (desconto no próximo repasse ou devolução).",
+      "Código: " + r.codigo ]);
+    return true;
+  } catch (e) {
+    console.error("[comissao-alerta]", mascarar(String(e && e.message || e)));
+    return false;
+  }
+}
+
+/* POST /api/admin/reservas/:id/devolver — devolve tudo que a reserva pagou (pago_sem_vaga).
+   Asaas estorna pela API; InfinitePay fica pendente manual com alerta (sem gate Asaas).
+   Sem cobrança paga, recusa — nunca fecha como devolvido com valor 0. */
 async function adminDevolver(request, env, id) {
-  if (!pagamentoOnlineAtivo(env)) return erro("Pagamento online desligado.", 409);
   await garantirEsquemaPagamento(env);
   const r = await env.DB.prepare("SELECT * FROM reservas WHERE id = ?1").bind(id).first();
   if (!r) return erro("Reserva não encontrada.", 404);
   if (!["pago_sem_vaga", "devolucao_manual"].includes(r.pagamento_status))
     return erro("Só reserva paga e sem vaga pode ser devolvida por aqui.", 409);
   const { results: pagas } = await env.DB
-    .prepare("SELECT * FROM cobrancas WHERE reserva_id = ?1 AND status = 'paga' AND (estorno IS NULL OR estorno != 'solicitado')")
+    .prepare("SELECT * FROM cobrancas WHERE reserva_id = ?1 AND status IN ('paga','duplicada')")
     .bind(r.id).all();
-  let falhas = 0, valor = 0;
+  if (!pagas.length)
+    return erro("Esta reserva não tem cobrança paga registrada. Nada foi devolvido; confira o pagamento antes de fechar.", 409);
+  let falhas = 0, pendentes = 0, valorSolicitado = 0, valorPendente = 0;
   for (const c of pagas) {
-    if (!c.asaas_id) continue;
-    try {
-      await estornarCheckout(env, c.asaas_id, "Reserva " + r.codigo + " sem vaga: devolução");
-      await env.DB.prepare("UPDATE cobrancas SET estorno = 'solicitado' WHERE id = ?1").bind(c.id).run();
-      valor += Number(c.valor_centavos);
-    } catch (e) {
-      falhas++;
-      await env.DB.prepare("UPDATE cobrancas SET estorno = 'falhou' WHERE id = ?1").bind(c.id).run();
-      console.error("[asaas] estorno falhou", mascarar(e && e.message ? e.message : String(e)));
-      await avisarEquipe(env, "ATENÇÃO: devolução não saiu — " + r.codigo, [
-        "A devolução pelo Asaas falhou (reserva sem vaga). É preciso devolver o valor à mão.",
-        "Código: " + r.codigo, "Valor: " + BRL_AVISO(c.valor_centavos)
-      ]);
-    }
+    const res = await processarEstornoCobranca(env, r, c, "Reserva " + r.codigo + " paga e sem vaga: devolução.");
+    if (res === "falhou") falhas++;
+    else if (res === "pendente_manual" || res === "ja_pendente") { pendentes++; valorPendente += Number(c.valor_centavos); }
+    else valorSolicitado += Number(c.valor_centavos);
   }
-  const status = falhas ? "devolucao_manual" : "devolucao_solicitada";
+  await alertarComissaoJaPaga(env, r, "Reserva paga sem vaga devolvida.");
+  const status = (falhas || pendentes) ? "devolucao_manual" : "devolucao_solicitada";
   await env.DB.prepare("UPDATE reservas SET status = 'cancelada', pagamento_status = ?2, atualizado_em = ?3 WHERE id = ?1")
     .bind(r.id, status, new Date().toISOString()).run();
-  return ok({ ok: !falhas, pagamentoStatus: status, valorSolicitado: valor / 100,
-    ...(falhas ? { erro: "O Asaas não fez o estorno. Devolva por fora (Pix manual) ou tente de novo." } : {}) });
+  return ok({ ok: !falhas, pagamentoStatus: status,
+    valorSolicitado: valorSolicitado / 100, valorPendenteEstorno: valorPendente / 100,
+    ...(pendentes ? { estorno: "pendente_manual",
+      mensagem: "Devolução registrada como PENDENTE: estorne " + BRL_AVISO(valorPendente) + " no app da InfinitePay e marque o estorno como feito no painel." } : {}),
+    ...(falhas ? { erro: "O estorno automático falhou. Devolva por fora (Pix manual) ou tente de novo." } : {}) });
+}
+
+/* POST /api/admin/reservas/:id/estorno-concluido — a equipe confirma que o estorno manual
+   (InfinitePay/duplicidade) foi feito no app do provedor. Fecha os alertas da reserva. */
+async function adminEstornoConcluido(request, env, id) {
+  await garantirEsquemaPagamento(env);
+  const r = await env.DB.prepare("SELECT * FROM reservas WHERE id = ?1").bind(id).first();
+  if (!r) return erro("Reserva não encontrada.", 404);
+  const feito = await env.DB.prepare(
+    "UPDATE cobrancas SET estorno = 'concluido_manual' WHERE reserva_id = ?1 AND estorno = 'pendente_manual'")
+    .bind(r.id).run();
+  if (!feito.meta.changes && !["estorno_manual", "devolucao_manual"].includes(r.pagamento_status))
+    return erro("Esta reserva não tem estorno manual pendente.", 409);
+  const restantes = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM cobrancas WHERE reserva_id = ?1 AND status IN ('paga','duplicada') AND (estorno IS NULL OR estorno IN ('pendente_manual','falhou','em_andamento'))")
+    .bind(r.id).first();
+  const novoStatus = Number(restantes.n) > 0 ? r.pagamento_status
+    : r.pagamento_status === "devolucao_manual" ? "devolucao_solicitada" : "estorno_concluido";
+  await env.DB.prepare("UPDATE reservas SET status = 'cancelada', pagamento_status = ?2, atualizado_em = ?3 WHERE id = ?1")
+    .bind(r.id, novoStatus, new Date().toISOString()).run();
+  await resolverAlertasPagamento(env, r.id, ["estorno_pendente", "pagamento_duplicado", "estorno_falhou"]);
+  return ok({ ok: true, pagamentoStatus: novoStatus, cobrancasConcluidas: Number(feito.meta.changes || 0),
+    mensagem: "Estorno manual marcado como feito." });
 }
 
 async function chamarAsaas(env, metodo, caminho, corpo) {
@@ -3110,52 +3603,68 @@ function telefonesIguais(a, b) {
   return nacional(a) === nacional(b);
 }
 
-/* Cancela a reserva. Com pagamento online já recebido e pelo menos cancelamento_h até a saída,
-   estorna no Asaas o que foi pago no site. Depois desse prazo, cancela e não devolve. Sem pagamento
-   online, só libera a vaga. A segunda chamada não pede outro estorno (cobrança já 'solicitado',
-   ou reserva já cancelada com estorno concluído). Se o estorno falhou, uma nova chamada tenta de novo. */
+/* Cancela a reserva. Com pagamento já recebido (qualquer provedor) e pelo menos
+   cancelamento_h até a saída, devolve o que foi pago no site: Asaas estorna pela API;
+   InfinitePay fica estorno PENDENTE manual com alerta (a API não tem estorno) — nunca
+   "nada_pago" com cobrança paga. Depois do prazo, cancela e não devolve. Sem pagamento,
+   só libera a vaga. Idempotente: segunda chamada não duplica estorno nem alerta; se o
+   estorno automático falhou, uma nova chamada tenta de novo. Reserva já cancelada com
+   pagamento ainda sem tratamento (estado legado) entra no mesmo caminho. */
 async function cancelarReserva(env, r) {
   const cfg = await lerConfig(env);
   const agoraMs = Date.now();
   const agoraISO = new Date(agoraMs).toISOString();
   const horas = Number(cfg.cancelamentoH) > 0 ? Number(cfg.cancelamentoH) : 12;
 
-  if (r.status === "cancelada" && r.pagamento_status !== "estorno_manual") {
+  await garantirEsquemaPagamento(env);
+  let pagas = [];
+  try {
+    const q = await env.DB.prepare(
+      "SELECT * FROM cobrancas WHERE reserva_id = ?1 AND status IN ('paga','duplicada')").bind(r.id).all();
+    pagas = q.results || [];
+  } catch (e) { console.error("[cancelar] cobranças", mascarar(String(e && e.message || e))); }
+  // Só reprocessa o que ainda não foi tratado (sem estorno ou falhou); pendente_manual
+  // já está registrado/alertado — repetir o cancelamento não duplica nada.
+  const pendentesEstorno = pagas.filter(c => !c.estorno || c.estorno === "falhou");
+  const noPrazo = dentroDoPrazoDeEstorno(r.data, Number(r.hora), cfg, agoraMs);
+  const deveEstornar = pendentesEstorno.length > 0 &&
+    (noPrazo || ["estorno_manual", "devolucao_manual"].includes(r.pagamento_status));
+
+  if (r.status === "cancelada" && !deveEstornar) {
+    const pendenteManual = pagas.some(c => c.estorno === "pendente_manual");
     return ok({
       ok: true, repetido: true, cancelada: true, pagamentoStatus: r.pagamento_status,
-      estorno: r.pagamento_status === "estorno_solicitado" || r.pagamento_status === "devolucao_solicitada" ? "solicitado"
-        : r.pagamento_status === "sem_devolucao" || r.pagamento_status === "sinal_retido" ? "nao_coube" : "nada_pago",
-      mensagem: "Esta reserva já estava cancelada."
+      estorno: pendenteManual ? "pendente_manual"
+        : r.pagamento_status === "estorno_solicitado" || r.pagamento_status === "devolucao_solicitada" || r.pagamento_status === "estorno_concluido" ? "solicitado"
+        : r.pagamento_status === "sem_devolucao" || r.pagamento_status === "sinal_retido" ? "nao_coube"
+        : pagas.length ? "nao_coube" : "nada_pago",
+      mensagem: pendenteManual
+        ? "Esta reserva já estava cancelada, com a devolução pendente de estorno manual pela equipe."
+        : "Esta reserva já estava cancelada."
     });
   }
 
-  let pagas = [];
-  if (pagamentoOnlineAtivo(env)) {
-    await garantirEsquemaPagamento(env);
-    const q = await env.DB.prepare("SELECT * FROM cobrancas WHERE reserva_id = ?1 AND status = 'paga'").bind(r.id).all();
-    pagas = q.results || [];
-  }
-  const onlinePagas = pagas.filter(c => c.asaas_id);
-  const noPrazo = dentroDoPrazoDeEstorno(r.data, Number(r.hora), cfg, agoraMs);
-  const deveEstornar = onlinePagas.length > 0 && (noPrazo || r.pagamento_status === "estorno_manual");
-
   if (!deveEstornar) {
-    const novo = onlinePagas.length ? "sem_devolucao" : r.pagamento_status;
+    const novo = pagas.length ? "sem_devolucao" : r.pagamento_status;
     await env.DB.prepare(
       "UPDATE reservas SET status = 'cancelada', pagamento_status = COALESCE(?2, pagamento_status), atualizado_em = ?3 WHERE id = ?1 AND status != 'cancelada'"
-    ).bind(r.id, onlinePagas.length ? "sem_devolucao" : r.pagamento_status, agoraISO).run();
+    ).bind(r.id, pagas.length ? "sem_devolucao" : r.pagamento_status, agoraISO).run();
+    // Links vivos morrem junto com o cancelamento (registro), para não pagar depois.
+    await env.DB.prepare(
+      "UPDATE cobrancas SET status = 'expirada' WHERE reserva_id = ?1 AND provedor = 'infinitepay' AND status IN ('aguardando','substituida')")
+      .bind(r.id).run().catch(() => {});
     return ok({
       ok: true, cancelada: true, pagamentoStatus: novo || r.pagamento_status,
-      estorno: onlinePagas.length ? "nao_coube" : "nada_pago",
-      mensagem: onlinePagas.length
+      estorno: pagas.length ? "nao_coube" : "nada_pago",
+      mensagem: pagas.length
         ? "Reserva cancelada. Faltam menos de " + horas + " h para a saída: o valor já pago não é devolvido."
         : "Reserva cancelada."
     });
   }
 
-  // Uma só chamada fica com o estorno. A outra, simultânea, vê 0 linhas e não chama o Asaas.
-  // estorno_manual já está cancelada: a trava é por cobrança, para poder tentar de novo o que falhou.
-  if (r.pagamento_status !== "estorno_manual") {
+  // Uma só chamada fica com o estorno. A outra, simultânea, vê 0 linhas e não repete.
+  // Já cancelada (estorno manual/legado): a trava é por cobrança, para tentar o que falta.
+  if (r.status !== "cancelada") {
     const trava = await env.DB.prepare(
       "UPDATE reservas SET pagamento_status = 'estorno_em_andamento', atualizado_em = ?2 " +
       "WHERE id = ?1 AND status != 'cancelada' AND COALESCE(pagamento_status, '') != 'estorno_em_andamento'"
@@ -3170,40 +3679,31 @@ async function cancelarReserva(env, r) {
     }
   }
 
-  let falhas = 0, valor = 0;
-  for (const c of onlinePagas) {
-    if (c.estorno === "solicitado") { valor += Number(c.valor_centavos); continue; }
-    const claim = await env.DB.prepare(
-      "UPDATE cobrancas SET estorno = 'em_andamento' WHERE id = ?1 AND status = 'paga' AND (estorno IS NULL OR estorno = 'falhou')"
-    ).bind(c.id).run();
-    if (!claim.meta.changes) {
-      const atual = await env.DB.prepare("SELECT estorno FROM cobrancas WHERE id = ?1").bind(c.id).first();
-      if (atual && atual.estorno === "solicitado") valor += Number(c.valor_centavos);
-      continue;
-    }
-    try {
-      await estornarCheckout(env, c.asaas_id, "Cancelamento da reserva " + r.codigo + " até " + horas + " h antes da saída");
-      await env.DB.prepare("UPDATE cobrancas SET estorno = 'solicitado' WHERE id = ?1 AND estorno = 'em_andamento'").bind(c.id).run();
-      valor += Number(c.valor_centavos);
-    } catch (e) {
-      falhas++;
-      await env.DB.prepare("UPDATE cobrancas SET estorno = 'falhou' WHERE id = ?1 AND estorno = 'em_andamento'").bind(c.id).run();
-      console.error("[asaas] estorno falhou", mascarar(e && e.message ? e.message : String(e)));
-      await avisarEquipe(env, "ATENÇÃO: estorno não saiu — " + r.codigo, [
-        "A reserva foi cancelada, mas o estorno pelo Asaas falhou. É preciso devolver o valor à mão.",
-        "Código: " + r.codigo, "Valor: " + BRL_AVISO(c.valor_centavos)
-      ]);
-    }
+  let falhas = 0, pendentes = 0, valorSolicitado = 0, valorPendente = 0;
+  for (const c of pagas) {
+    const res = await processarEstornoCobranca(env, r, c,
+      "Cancelamento da reserva " + r.codigo + " até " + horas + " h antes da saída.");
+    if (res === "falhou") falhas++;
+    else if (res === "pendente_manual" || res === "ja_pendente") { pendentes++; valorPendente += Number(c.valor_centavos); }
+    else valorSolicitado += Number(c.valor_centavos);
   }
-  const status = falhas ? "estorno_manual" : "estorno_solicitado";
+  await alertarComissaoJaPaga(env, r, "Reserva cancelada com devolução.");
+  const status = (falhas || pendentes) ? "estorno_manual" : "estorno_solicitado";
   await env.DB.prepare("UPDATE reservas SET status = 'cancelada', pagamento_status = ?2, atualizado_em = ?3 WHERE id = ?1")
     .bind(r.id, status, agoraISO).run();
+  await env.DB.prepare(
+    "UPDATE cobrancas SET status = 'expirada' WHERE reserva_id = ?1 AND provedor = 'infinitepay' AND status IN ('aguardando','substituida')")
+    .bind(r.id).run().catch(() => {});
   return ok({
-    ok: true, cancelada: true, estorno: falhas ? "manual" : "solicitado", pagamentoStatus: status,
-    valorSolicitado: valor / 100,
-    mensagem: falhas
-      ? "Reserva cancelada, mas o Asaas não fez o estorno. Devolva por fora (Pix manual) ou tente de novo."
-      : "Reserva cancelada. O estorno do valor pago no site foi pedido ao Asaas."
+    ok: true, cancelada: true,
+    estorno: pendentes ? "pendente_manual" : falhas ? "manual" : "solicitado",
+    pagamentoStatus: status,
+    valorSolicitado: valorSolicitado / 100, valorPendenteEstorno: valorPendente / 100,
+    mensagem: pendentes
+      ? "Reserva cancelada. A devolução de " + BRL_AVISO(valorPendente) + " será feita pela equipe no provedor de pagamento; você não precisa fazer nada."
+      : falhas
+        ? "Reserva cancelada, mas o estorno automático não saiu. A equipe foi avisada e vai devolver o valor."
+        : "Reserva cancelada. O estorno do valor pago no site foi pedido ao provedor de pagamento."
   });
 }
 
@@ -3457,6 +3957,9 @@ function validarCadastroParceiro(b) {
   const whatsapp = normalizarTelefone(typeof b.whatsapp === "string" ? b.whatsapp : "");
   const insta = typeof b.instagram === "string" ? b.instagram.trim().replace(/^@/, "") : "";
   const vendedor = ehPessoa(tipo);
+  // Sem < > em nome/responsável (22/12/2026, item 15): defesa em profundidade contra XSS
+  // armazenado — o painel também escapa, mas nome de negócio/pessoa não tem < > legítimo.
+  if (/[<>]/.test(nome) || /[<>]/.test(responsavel)) return { erro: "Nome sem os sinais < e >, por favor." };
   if (nome.length < 2) return { erro: vendedor ? "Informe o seu nome completo." : "Informe o nome do seu negócio." };
   if (!vendedor && responsavel.length < 2) return { erro: "Informe o nome do responsável." };
   if (!tipo) return { erro: "Escolha o tipo de negócio." };
@@ -3472,7 +3975,9 @@ function validarCadastroParceiro(b) {
     if (!fotoParceiroValida(b.foto1)) return { erro: "Envie uma foto sua (JPEG ou WebP, até 240 KB)." };
   } else if (!fotoParceiroValida(b.foto1) || !fotoParceiroValida(b.foto2)) return { erro: "Envie as duas fotos (JPEG ou WebP, até 240 KB cada)." };
   const pix = chavePixValida(b.pix);
-  if (!pix) return { erro: "Informe a chave Pix para o repasse (CPF, CNPJ, e-mail, telefone ou chave aleatória)." };
+  if (!pix) return { erro: ehComissionado(tipo)
+    ? "Informe a chave Pix para receber suas comissões (CPF, CNPJ, e-mail, telefone ou chave aleatória)."
+    : "Informe a chave Pix para o repasse dos vouchers (CPF, CNPJ, e-mail, telefone ou chave aleatória)." };
   if (b.aceiteTermo !== true || b.termoVersao !== TERMO_PARCEIRO_VERSAO) return { erro: "Para se cadastrar, leia e aceite o Termo de Compromisso do Parceiro." };
   return { v: { nome, responsavel: vendedor ? nome : responsavel, tipo, whatsapp, instagram: insta, descricao, foto1: b.foto1, foto2: vendedor ? "" : b.foto2, pix } };
 }
@@ -3488,10 +3993,20 @@ async function cadastrarParceiro(b, env, request) {
   const v = r.v, agora = new Date().toISOString();
   if (codigoVaga) return ocuparVaga(env, request, b, v, codigoVaga, agora);
   // Mesmo WhatsApp + mesmo nome em 24 h = reenvio: devolve o cadastro que já existe, sem criar outro código.
+  // 22/12/2026: o reenvio também devolve o link do painel (quem perdeu o link recadastra para recuperar).
+  // Como no banco só fica o hash do token, gera um token novo e troca o hash — o link anterior deixa de
+  // valer. Só com a MESMA chave Pix do cadastro original: nome+WhatsApp sozinhos não recuperam o painel.
   const igual = await env.DB.prepare(
-    "SELECT codigo FROM parceiros_indicadores WHERE whatsapp = ?1 AND nome = ?2 AND criado_em > ?3 LIMIT 1"
+    "SELECT codigo, tipo, pix_chave FROM parceiros_indicadores WHERE whatsapp = ?1 AND nome = ?2 AND criado_em > ?3 LIMIT 1"
   ).bind(v.whatsapp, v.nome, new Date(Date.now() - 86400000).toISOString()).first();
-  if (igual) return ok({ ok: true, repetido: true });
+  if (igual) {
+    if (!igual.pix_chave || igual.pix_chave !== v.pix)
+      return ok({ ok: true, repetido: true, codigo: igual.codigo, tipo: igual.tipo, nome: v.nome });
+    const tokenNovo = tokenDoParceiro();
+    await env.DB.prepare("UPDATE parceiros_indicadores SET token_hash = ?1, atualizado_em = ?2 WHERE codigo = ?3")
+      .bind(await hashDoToken(tokenNovo), agora, igual.codigo).run();
+    return ok({ ok: true, repetido: true, codigo: igual.codigo, token: tokenNovo, tipo: igual.tipo, nome: v.nome });
+  }
   const token = tokenDoParceiro(), th = await hashDoToken(token);
   for (let i = 0; i < 5; i++) {
     const codigo = codigoDeParceiro();
@@ -3505,7 +4020,7 @@ async function cadastrarParceiro(b, env, request) {
       const com = v.tipo === "Restaurante" ? limparComodidades(b.comodidades) : "";
       if (com) await env.DB.prepare("UPDATE parceiros_indicadores SET comodidades = ?1 WHERE codigo = ?2").bind(com, codigo).run();
       // O token sai só nesta resposta (a página mostra o link do painel e os QR codes); no banco fica o hash.
-      return ok({ ok: true, codigo, token, nome: v.nome }, 201);
+      return ok({ ok: true, codigo, token, tipo: v.tipo, nome: v.nome }, 201);
     } catch (e) {
       if (!/UNIQUE/i.test(String(e && e.message))) throw e; // colisão de código: tenta outro
     }
@@ -3575,12 +4090,12 @@ async function ocuparVaga(env, request, b, v, codigo, agora) {
   ).bind(codigo, v.nome, v.tipo, v.responsavel, v.whatsapp, v.instagram, v.descricao, v.foto1, v.foto2, agora, th,
     v.pix, TERMO_PARCEIRO_VERSAO, await hashTermoParceiro(), (request && request.headers.get("cf-connecting-ip")) || "", com).first();
   if (!r) return erro("Este QR já foi usado por outro cadastro. Fale com a equipe da Trindade Adventure.", 409);
-  return ok({ ok: true, codigo: r.codigo, token, nome: v.nome, vaga: r.vaga }, 201);
+  return ok({ ok: true, codigo: r.codigo, token, tipo: v.tipo, nome: v.nome, vaga: r.vaga }, 201);
 }
 
 /* Leitura do QR: conta e manda para a home com a fonte do parceiro. Código inexistente ou recusado vai para a
    home sem fonte (nunca um erro na cara de um turista). Se o banco falhar, o turista ainda chega ao site. */
-async function irParaParceiro(env, url, codigo, ctx) {
+async function irParaParceiro(env, url, codigo, ctx, request) {
   let fonte = "";
   try {
     if (env.DB && CODIGO_PARCEIRO.test(codigo)) {
@@ -3588,21 +4103,39 @@ async function irParaParceiro(env, url, codigo, ctx) {
       // Performance (19/12/2026): o destino depende do status (vaga/ativo/recusado), então
       // a LEITURA continua no caminho; a ESCRITA do escaneamento sai dele (waitUntil) para
       // o turista não esperar a fila do banco. O registro não se perde: waitUntil mantém o
-      // worker vivo até o UPDATE terminar, e sem ctx o UPDATE é aguardado como antes.
+      // worker vivo até a escrita terminar, e sem ctx ela é aguardada como antes.
       const r = await env.DB.prepare(
         "SELECT codigo, status, vaga FROM parceiros_indicadores WHERE codigo = ?1"
       ).bind(codigo).first();
-      if (r && r.status !== "recusado") {
+      // Freio anti-flood (22/12/2026, itens 20/504): código do QR é público (impresso) e cada
+      // hit gravava 2 escritas no D1 sem teto, inclusive em HEAD. Agora: HEAD nunca grava;
+      // mesmo IP+código repetido em 5s conta uma vez (toque duplo/prefetch); teto de
+      // 30 scans/min por IP+código e 120/min por IP neste isolate — acima disso o turista
+      // continua chegando ao site com a fonte (atribuição da reserva não se perde), só o
+      // contador/scan daquele excesso não grava. Freio em memória: nenhuma escrita extra.
+      const ip = ipDaRequisicao(request);
+      const metodo = request ? request.method : "GET";
+      const podeGravar = metodo === "GET"
+        && !excedeuLimiteMemoria("qr-scan|" + ip + "|" + codigo, 1, 5)
+        && !excedeuLimiteMemoria("qr-min|" + ip + "|" + codigo, 30, 60)
+        && !excedeuLimiteMemoria("qr-ip|" + ip, 120, 60);
+      if (r && r.status !== "recusado" && podeGravar) {
         const contar = (async () => {
-          await env.DB.prepare(
-            "UPDATE parceiros_indicadores SET escaneamentos = escaneamentos + 1 WHERE codigo = ?1 AND status <> 'recusado'"
-          ).bind(codigo).run();
-          // Linha do scan com data/hora (22/12/2026). Se a migração 0010 ainda não rodou em
-          // produção, esta inserção falha sozinha e o contador/redirect seguem intactos.
+          const quando = new Date().toISOString(); // timestamp do scan, como antes
           try {
-            await env.DB.prepare("INSERT INTO parceiro_scans (codigo, criado_em) VALUES (?1, ?2)")
-              .bind(codigo, new Date().toISOString()).run();
-          } catch (e) { console.error("[parceiro-scan]", mascarar(e && e.message ? e.message : String(e))); }
+            // Contador + linha do scan num batch só (uma ida ao D1, transação única).
+            await env.DB.batch([
+              env.DB.prepare("UPDATE parceiros_indicadores SET escaneamentos = escaneamentos + 1 WHERE codigo = ?1 AND status <> 'recusado'").bind(codigo),
+              env.DB.prepare("INSERT INTO parceiro_scans (codigo, criado_em) VALUES (?1, ?2)").bind(codigo, quando)
+            ]);
+          } catch (e) {
+            // Migração 0010 ausente (ou falha do batch): contador sozinho, como antes —
+            // atribuição/comissão nunca dependem da linha do scan.
+            console.error("[parceiro-scan]", mascarar(e && e.message ? e.message : String(e)));
+            await env.DB.prepare(
+              "UPDATE parceiros_indicadores SET escaneamentos = escaneamentos + 1 WHERE codigo = ?1 AND status <> 'recusado'"
+            ).bind(codigo).run();
+          }
         })().catch(e => console.error("[parceiro-qr]", mascarar(e && e.message ? e.message : String(e))));
         if (ctx && ctx.waitUntil) ctx.waitUntil(contar); else await contar;
       }
@@ -3622,10 +4155,18 @@ async function registrarIndicacao(env, reservaId, codigo, pessoas) {
   if (typeof codigo !== "string" || !CODIGO_PARCEIRO.test(codigo)) return;
   try {
     await garantirEsquemaParceiros(env);
-    const p = await env.DB.prepare("SELECT tipo, status, vaga FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
-    if (!p || p.status === "recusado" || p.status === "vaga" || (p.vaga && p.status !== "ativo")) return;
-    const valor = ehComissionado(p.tipo) && p.status === "ativo" ? COMISSAO_VENDEDOR_POR_PESSOA * Number(pessoas || 0) : 0;
-    await env.DB.prepare("UPDATE reservas SET indicado_por = ?1, comissao_valor = ?2 WHERE id = ?3").bind(codigo, valor, reservaId).run();
+    // Uma escrita só (22/12/2026, item 20): antes SELECT + UPDATE em fila por reserva.
+    // A regra é a mesma de ehComissionado (Vendedor/Barqueiro/Guia/Pousada ativos comissionam
+    // R$ 10/pessoa; pendente grava a indicação com comissão 0; recusado/vaga não grava nada).
+    const valor = COMISSAO_VENDEDOR_POR_PESSOA * Number(pessoas || 0);
+    await env.DB.prepare(
+      "UPDATE reservas SET indicado_por = ?1, comissao_valor = CASE WHEN EXISTS (" +
+      "SELECT 1 FROM parceiros_indicadores p WHERE p.codigo = ?1 AND p.status = 'ativo' " +
+      "AND p.tipo IN ('Vendedor','Barqueiro','Guia','Pousada')) THEN ?2 ELSE 0 END " +
+      "WHERE id = ?3 AND EXISTS (" +
+      "SELECT 1 FROM parceiros_indicadores p WHERE p.codigo = ?1 AND p.status <> 'recusado' " +
+      "AND p.status <> 'vaga' AND NOT (p.vaga IS NOT NULL AND p.status <> 'ativo'))"
+    ).bind(codigo, valor, reservaId).run();
   } catch (e) {
     console.error("[indicacao]", mascarar(e && e.message ? e.message : String(e)));
   }
@@ -3696,7 +4237,8 @@ async function adminIndicacoesDia(env, url) {
   await garantirEsquemaParceiros(env);
   await garantirEsquemaReservas(env);
   const pedida = String(url.searchParams.get("data") || "");
-  const dia = ehISO(pedida) ? pedida : hojeSP();
+  if (pedida && !dataReal(pedida)) return erro("Data inválida. Use uma data real no formato AAAA-MM-DD.", 400);
+  const dia = pedida || hojeSP();
   const ini = dia + "T03:00:00.000Z";
   const fim = new Date(Date.parse(ini) + 86400000).toISOString();
   let scans = [], scansDisponivel = true;
@@ -3768,14 +4310,26 @@ async function listarBarqueiros(env, data, hora, agoraISO) {
     "(SELECT COALESCE(SUM(r.pax),0) FROM reservas r WHERE r.barqueiro = p.codigo AND r.data = ?1 AND r.hora = ?2 AND " + contaNaVaga(3) + ") AS usado " +
     "FROM parceiros_indicadores p WHERE p.tipo = 'Barqueiro' AND p.status = 'ativo' AND p.barco_capacidade > 0 ORDER BY p.nome"
   ).bind(data, hora, agoraISO).all();
-  return (results || []).map(x => ({ codigo: x.codigo, nome: x.nome, vagas: Math.max(0, Number(x.capacidade) - Number(x.usado || 0)) }));
+  return (results || []).map(x => ({ codigo: x.codigo, nome: x.nome, usado: Number(x.usado || 0),
+    vagas: Math.max(0, Number(x.capacidade) - Number(x.usado || 0)) }));
 }
 
 // GET /api/barqueiros?data=AAAA-MM-DD&hora=8.5 — público, para a escolha na reserva.
+// Validação (22/12/2026, item 22): data real dentro da janela de reservas e hora de saída de
+// barco (8.5 ou 11, vindas de PLANOS_COM_BARQUEIRO). Antes aceitava 2026-99-99, data passada,
+// hora fracionária 8.37 e até sem hora (Number(null)=0) respondendo 200 com vagas.
 async function barqueirosDaSaida(env, url) {
-  const data = url.searchParams.get("data") || "", hora = Number(url.searchParams.get("hora"));
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !Number.isFinite(hora) || hora < 0 || hora > 23.75) return erro("Data ou hora inválida.", 422);
-  return ok({ ok: true, barqueiros: await listarBarqueiros(env, data, hora, new Date().toISOString()) });
+  const data = url.searchParams.get("data"), horaBruta = url.searchParams.get("hora");
+  if (!data) return erro("Informe a data no formato AAAA-MM-DD.", 400);
+  const erroData = conferirData(data, agoraEmTrindade().data);
+  if (erroData) return erro(erroData === "Data inválida." ? "Data inválida. Use o formato AAAA-MM-DD com uma data real." : erroData, 400);
+  const horasBarco = [...new Set(PLANOS_COM_BARQUEIRO.flatMap(id => PLANOS[id].horarios || []))].sort((a, b) => a - b);
+  const hora = horaBruta != null && /^\d+(\.\d+)?$/.test(horaBruta.trim()) ? Number(horaBruta) : NaN;
+  if (!horasBarco.includes(hora))
+    return erro("Hora inválida. As saídas de barco são às " + horasBarco.map(h => horaLabel(h)).join(" e às ") + " (hora=" + horasBarco.join(" ou hora=") + ").", 400);
+  const lista = await listarBarqueiros(env, data, hora, new Date().toISOString());
+  // Público sai só código, nome e vagas (usado é interno, para o teto atômico da reserva).
+  return ok({ ok: true, barqueiros: lista.map(({ codigo, nome, vagas }) => ({ codigo, nome, vagas })) });
 }
 
 // PATCH /api/admin/parceiros/:id/barco {capacidade, repasse} — limite por saída e repasse por pessoa (reais inteiros).
@@ -3893,19 +4447,19 @@ async function respostaDaFoto(f, request) {
    aceiteTermo === true e termoVersao igual à versão atual. No banco ficam a versão, o SHA-256 do texto aceito, a hora
    e o IP. Mudou o texto? Troque TERMO_PARCEIRO_VERSAO (o aceite antigo continua registrado com o hash antigo).
    PROVISÓRIO: texto escrito a partir das regras combinadas com o Lucas; revisar com advogado antes de valer de vez. */
-const TERMO_PARCEIRO_VERSAO = "parceiro-v2"; // v2 (25/11/2026): pousada sai da seção 1 (o voucher não vale em pousadas)
+const TERMO_PARCEIRO_VERSAO = "parceiro-v3"; // v3 (22/12/2026): pousada entra como indicadora (sem voucher) e a comissão de R$ 10/pessoa entra na seção 6
 const TERMO_PARCEIRO = {
   titulo: "Termo de Compromisso do Parceiro — Trindade Adventure",
   secoes: [
-    ["1. O que é esta parceria", "Ao se cadastrar, o estabelecimento (restaurante, quiosque, banca, estacionamento ou comércio) passa a ser parceiro da Trindade Adventure: aceita o voucher dos passeios Trindade Adventure e Trindade Boat e pode indicar clientes pelo seu QR Code de indicação. A parceria só começa a valer depois que a Trindade Adventure aprovar o cadastro."],
-    ["2. Como o voucher funciona", "O voucher vale R$ 60 por pessoa pagante da reserva e é usado no dia do passeio. O cliente lê o QR Code do voucher no balcão, digita o código da reserva e recebe um número de voucher (ex.: V-ABC123), que deve ser conferido pelo parceiro antes de aceitar. O voucher é usado uma única vez, só no parceiro em que foi confirmado, e não é trocado por dinheiro nem dá troco. Se o consumo passar do valor do voucher, a diferença é paga pelo cliente diretamente ao parceiro."],
-    ["3. Repasse ao parceiro", "A Trindade Adventure repassa ao parceiro o valor dos vouchers confirmados no seu QR Code. O repasse é feito todos os dias, a partir das 19h, referente aos vouchers do dia, por Pix na chave informada no cadastro. O painel do parceiro mostra cada voucher (número, data, reserva, pessoas e valor) e é a base do repasse."],
+    ["1. O que é esta parceria", "Ao se cadastrar, sem custo, o parceiro passa a indicar clientes pelo seu QR Code de indicação. Restaurante, quiosque, banca, estacionamento, comércio e banana boat também aceitam o voucher dos passeios Trindade Adventure e Trindade Boat. Pousada parceira só indica: o voucher não vale em pousadas e a pousada não recebe QR Code de voucher. Vendedor, barqueiro e guia também só indicam. A parceria só começa a valer depois que a Trindade Adventure aprovar o cadastro."],
+    ["2. Como o voucher funciona", "Vale só para os parceiros do voucher (restaurante, quiosque, banca, estacionamento, comércio e banana boat) e só nos passeios Trindade Adventure e Trindade Boat. O voucher vale R$ 60 por pessoa pagante da reserva e é usado no dia do passeio. O cliente lê o QR Code do voucher no balcão, digita o código da reserva e recebe um número de voucher (ex.: V-ABC123), que deve ser conferido pelo parceiro antes de aceitar. O voucher é usado uma única vez, só no parceiro em que foi confirmado, e não é trocado por dinheiro nem dá troco. Se o consumo passar do valor do voucher, a diferença é paga pelo cliente diretamente ao parceiro."],
+    ["3. Repasse ao parceiro", "A Trindade Adventure repassa ao parceiro do voucher o valor dos vouchers confirmados no seu QR Code. O repasse é feito todos os dias, a partir das 19h, referente aos vouchers do dia, por Pix na chave informada no cadastro. O painel do parceiro mostra cada voucher (número, data, reserva, pessoas e valor) e é a base do repasse."],
     ["4. Conferência e contestação", "O parceiro confere os vouchers no seu painel. Qualquer divergência deve ser informada à Trindade Adventure pelo WhatsApp em até 7 dias da data do voucher; depois desse prazo, os valores repassados são considerados conferidos. Voucher sem número válido no painel não é repassado."],
-    ["5. Compromissos do parceiro", "Atender os clientes da Trindade Adventure com a mesma qualidade dos demais; manter corretos os dados do cadastro, inclusive a chave Pix; avisar a equipe se parar de aceitar o voucher, mudar de endereço ou fechar; e não cobrar taxa extra de quem usa o voucher."],
-    ["6. Indicação pelo QR Code", "O QR Code de indicação leva o cliente ao site da Trindade Adventure com a marca do parceiro. As leituras aparecem no painel do parceiro. Eventual comissão por indicação será combinada à parte, por escrito."],
-    ["7. Fotos e informações", "O parceiro declara que as fotos e informações enviadas são dele ou que tem autorização para usá-las, e autoriza a Trindade Adventure a mostrá-las na página do voucher e nos canais da empresa enquanto durar a parceria."],
+    ["5. Compromissos do parceiro", "Atender os clientes da Trindade Adventure com a mesma qualidade dos demais; manter corretos os dados do cadastro, inclusive a chave Pix; avisar a equipe se parar de aceitar o voucher (parceiro do voucher), mudar de endereço ou fechar; e não cobrar taxa extra de quem usa o voucher."],
+    ["6. Indicação pelo QR Code e comissão", "O QR Code de indicação leva o cliente ao site da Trindade Adventure com a marca do parceiro. As leituras aparecem no painel do parceiro. Pousada, vendedor, barqueiro e guia aprovados ganham comissão de R$ 10 por pessoa indicada que fechar um passeio pelo seu QR Code, paga por Pix na chave do cadastro depois que o passeio é pago. O painel mostra as indicações, o valor a receber e o já recebido. Parceiro do voucher ganha pelo repasse dos vouchers (seção 3), sem comissão de indicação."],
+    ["7. Fotos e informações", "O parceiro declara que as fotos e informações enviadas são dele ou que tem autorização para usá-las, e autoriza a Trindade Adventure a mostrá-las nas páginas de parceiros da Trindade Adventure e nos canais da empresa enquanto durar a parceria."],
     ["8. Dados pessoais", "Os dados do cadastro (nome, responsável, WhatsApp, Instagram, chave Pix e fotos) são usados só para a parceria, o repasse e o contato, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018). O parceiro pode pedir correção ou exclusão pelo WhatsApp."],
-    ["9. Encerramento", "Qualquer das partes pode encerrar a parceria a qualquer momento, avisando a outra pelo WhatsApp. Os vouchers já confirmados até o encerramento continuam sendo repassados."],
+    ["9. Encerramento", "Qualquer das partes pode encerrar a parceria a qualquer momento, avisando a outra pelo WhatsApp. Os vouchers já confirmados e as comissões já geradas até o encerramento continuam sendo pagos."],
     ["10. Foro", "Fica eleito o foro da Comarca de Paraty/RJ para resolver qualquer questão deste termo."]
   ]
 };
@@ -3931,8 +4485,9 @@ function chavePixValida(v) {
 
 /* ------------------------------ voucher no parceiro (17/11/2026) ------------------------------
 
-   Cada parceiro tem dois QR codes: o de indicação (/p/<código>, leva ao site) e o de VOUCHER (/v/<código>),
-   que fica no balcão do restaurante ou da pousada. No dia do passeio, o turista lê o QR do voucher, vê as
+   Parceiro do voucher tem dois QR Codes: o de indicação (/p/<código>, leva ao site) e o de VOUCHER
+   (/v/<código>), que fica no balcão do restaurante ou do parceiro do voucher (nunca em pousada: pousada
+   só indica e ganha comissão). No dia do passeio, o turista lê o QR do voucher, vê as
    fotos e os dados do parceiro, digita o código da reserva e confirma: sai um número de voucher (V-XXXXXX),
    que ele mostra no caixa. Regras (decisão do Lucas, 17/11/2026):
    - o parceiro precisa estar APROVADO (ativo) no painel; pendente mostra a página mas não aceita voucher;
@@ -3943,8 +4498,13 @@ function chavePixValida(v) {
    O parceiro acompanha os números no painel dele (/painel-parceiro#t=<token>), e a equipe, na aba Parceiros. */
 function codigoReservaNormalizado(v) {
   const s = String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // Reserva do site: TA-XXXX-XXXX (8 caracteres base32; aceita sem o TA e sem os hífens, como antes).
   const m = /^(?:TA)?([A-Z2-7]{4})([A-Z2-7]{4})$/.exec(s);
-  return m ? "TA-" + m[1] + "-" + m[2] : null;
+  if (m) return "TA-" + m[1] + "-" + m[2];
+  // Reserva manual do painel: código sequencial TA-1001 (22/12/2026). Exige o TA e 4 a 6 dígitos
+  // sem zero à esquerda — número solto não vira código, para não afrouxar a conferência.
+  const manual = /^TA([1-9][0-9]{3,5})$/.exec(s);
+  return manual ? "TA-" + manual[1] : null;
 }
 function numeroDeVoucher() {
   let s = "";
@@ -3973,14 +4533,37 @@ function comBookmark(resp, sessao) {
   return resp;
 }
 
+/* Grafia de exibição do parceiro (22/12/2026): corrige só na tela textos já cadastrados com
+   erro conhecido; o dado gravado no banco não muda (a correção definitiva é no cadastro). */
+function nomeParceiroExibicao(nome) {
+  return String(nome || "")
+    .replace(/Hambúrgueria/gi, "Hamburgueria")
+    .replace(/\bNa chapa\b/g, "Na Chapa")
+    .trim();
+}
+function descricaoParceiroExibicao(descricao) {
+  let d = String(descricao || "").trim();
+  d = d.replace(/^O Teimoso \| Trindade – RJ\s*/i, ""); // cabeçalho duplicado: o cartão já traz o nome
+  d = d.replace(/Praia dos Ranchos/g, "Praia do Rancho")
+       .replace(/\ba beira mar\b/gi, "à beira-mar")
+       .replace(/\bdrinks\b/gi, "drinques")
+       .replace(/grupos, familiar e casais/gi, "grupos, famílias e casais")
+       .replace(/Hambúrgueres artesanais Qualidade de excelência/gi, "Hambúrgueres artesanais. Qualidade de excelência")
+       .replace(/para maior agrado do cliente proporciona maior comodidade/gi, "proporciona maior comodidade ao cliente");
+  if (d && !/[.!?…]$/.test(d)) d += ".";
+  return d;
+}
+
 async function parceiroPublico(env, url, request) {
   const codigo = url.searchParams.get("c") || "";
   if (!CODIGO_PARCEIRO.test(codigo)) return erro("Parceiro não encontrado.", 404);
   await garantirEsquemaParceiros(env);
   const { db, sessao } = dbDeExibicao(env, request);
   const p = await db.prepare("SELECT nome, tipo, instagram, descricao, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigo).first();
-  if (!p || p.status === "recusado" || p.status === "vaga" || !ehParceiroVoucher(p.tipo)) return erro("Parceiro não encontrado.", 404);
-  return comBookmark(ok({ ok: true, nome: p.nome, tipo: p.tipo, instagram: p.instagram, descricao: p.descricao, ativo: p.status === "ativo" }), sessao);
+  // Só parceiro ATIVO aparece para o público (22/12/2026, item 22): pendente expunha
+  // nome/tipo/instagram/descrição antes da aprovação, contra vitrine e foto pública.
+  if (!p || p.status !== "ativo" || !ehParceiroVoucher(p.tipo)) return erro("Parceiro não encontrado.", 404);
+  return comBookmark(ok({ ok: true, nome: nomeParceiroExibicao(p.nome), tipo: p.tipo, instagram: p.instagram, descricao: descricaoParceiroExibicao(p.descricao), ativo: true }), sessao);
 }
 
 /* GET /api/parceiro?codigo=<código> (auditoria 25/11, P0.1): o app.js confere ?parceiro=<código> aqui antes
@@ -4013,7 +4596,7 @@ async function vitrineParceiros(env, request) {
     "WHERE status = 'ativo' AND tipo IN (?1, ?2, ?3, ?4, ?5) ORDER BY nome COLLATE NOCASE"
   ).bind(...VITRINE_TIPOS).all();
   const parceiros = (results || []).map(r => ({
-    codigo: r.codigo, nome: r.nome, tipo: r.tipo, descricao: r.descricao || "", instagram: r.instagram || "",
+    codigo: r.codigo, nome: nomeParceiroExibicao(r.nome), tipo: r.tipo, descricao: descricaoParceiroExibicao(r.descricao), instagram: r.instagram || "",
     comodidades: r.tipo === "Restaurante" ? listaComodidades(r.comodidades) : [],
     fotos: ["/api/parceiros/publico/foto?c=" + r.codigo + "&n=1"].concat(r.tem2 ? ["/api/parceiros/publico/foto?c=" + r.codigo + "&n=2"] : [])
   }));
@@ -4041,7 +4624,7 @@ async function usarVoucher(b, env) {
   const codigoParceiro = typeof b.parceiro === "string" ? b.parceiro : "";
   const codReserva = codigoReservaNormalizado(b.reserva);
   if (!CODIGO_PARCEIRO.test(codigoParceiro)) return erro("Parceiro não encontrado.", 404);
-  if (!codReserva) return erro("Digite o código da reserva como está na confirmação (ex.: TA-ABCD-EFGH).", 422);
+  if (!codReserva) return erro("Digite o código da reserva como está na confirmação (ex.: TA-ABCD-EFGH ou TA-1001).", 422);
   await garantirEsquemaParceiros(env);
   const p = await env.DB.prepare("SELECT id, nome, tipo, status FROM parceiros_indicadores WHERE codigo = ?1").bind(codigoParceiro).first();
   if (!p || p.status === "recusado" || p.status === "vaga") return erro("Parceiro não encontrado.", 404);
@@ -4053,8 +4636,8 @@ async function usarVoucher(b, env) {
     "SELECT v.numero, v.pessoas, v.valor, v.criado_em, p.nome AS parceiro, v.parceiro_id FROM vouchers_parceiro v JOIN parceiros_indicadores p ON p.id = v.parceiro_id WHERE v.reserva_id = ?1"
   ).bind(r.id).first();
   if (ja) {
-    if (ja.parceiro_id !== p.id) return erro("O voucher desta reserva já foi usado em " + ja.parceiro + ".", 409);
-    return ok({ ok: true, repetido: true, numero: ja.numero, pessoas: ja.pessoas, valor: ja.valor, parceiro: p.nome, criadoEm: ja.criado_em });
+    if (ja.parceiro_id !== p.id) return erro("O voucher desta reserva já foi usado em " + nomeParceiroExibicao(ja.parceiro) + ".", 409);
+    return ok({ ok: true, repetido: true, numero: ja.numero, pessoas: ja.pessoas, valor: ja.valor, parceiro: nomeParceiroExibicao(p.nome), criadoEm: ja.criado_em });
   }
   if (!(Number(r.voucher) > 0)) return erro("Esta reserva não tem voucher (o voucher vem com o Trindade Adventure e o Trindade Boat).", 422);
   if (r.status !== "confirmada") return erro("A reserva ainda não está confirmada (pagamento não concluído).", 409);
@@ -4067,7 +4650,7 @@ async function usarVoucher(b, env) {
       await env.DB.prepare(
         "INSERT INTO vouchers_parceiro (numero, parceiro_id, reserva_id, reserva_codigo, data_passeio, plano, pessoas, valor, criado_em) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
       ).bind(numero, p.id, r.id, r.codigo, r.data, r.plano, pessoas, valor, agora).run();
-      return ok({ ok: true, numero, pessoas, valor, parceiro: p.nome, criadoEm: agora }, 201);
+      return ok({ ok: true, numero, pessoas, valor, parceiro: nomeParceiroExibicao(p.nome), criadoEm: agora }, 201);
     } catch (e) {
       const m = String(e && e.message);
       if (/reserva_id/i.test(m)) return usarVoucher(b, env);   // duas confirmações ao mesmo tempo: devolve a que ficou
@@ -4140,7 +4723,7 @@ async function adminCriarCusto(request, env, auth) {
   let b; try { b = await request.json(); } catch { return erro("Corpo inválido."); }
   const grupo = String((b && b.grupo) || ""), categoria = String((b && b.categoria) || "");
   if (!CATEGORIAS_CUSTO[grupo] || !CATEGORIAS_CUSTO[grupo].includes(categoria)) return erro("Escolha a categoria do custo.", 422);
-  if (!ehISO(b.data)) return erro("Data inválida.", 422);
+  if (!dataReal(b.data)) return erro("Data inválida. Use uma data real no formato AAAA-MM-DD.", 422);
   const valor = Math.round(Number(String(b.valor).replace(",", ".")) * 100);
   if (!Number.isFinite(valor) || valor <= 0 || valor > 100000000) return erro("Valor inválido.", 422);
   if (esquemaAutomatico(env)) await env.DB.prepare(SQL_CRIAR_CUSTOS).run();
@@ -4275,7 +4858,7 @@ async function painelDoParceiro(request, env) {
   ).bind(p.id).all();
   const vouchers = results || [];
   const comissoes = ehComissionado(p.tipo) ? await comissoesDoVendedor(env, p.codigo) : null;
-  return ok({ ok: true, comissoes, parceiro: { codigo: p.codigo, nome: p.nome, tipo: p.tipo, status: p.status, escaneamentos: p.escaneamentos, criadoEm: p.criado_em,
+  return ok({ ok: true, comissoes, parceiro: { codigo: p.codigo, nome: nomeParceiroExibicao(p.nome), tipo: p.tipo, status: p.status, escaneamentos: p.escaneamentos, criadoEm: p.criado_em,
       pix: p.pix_chave || "", termoVersao: p.termo_versao || "", termoAceitoEm: p.termo_aceito_em || "",
       comodidades: listaComodidades(p.comodidades) },
     vouchers, totais: { quantidade: vouchers.length, pessoas: vouchers.reduce((a, v) => a + Number(v.pessoas), 0), valor: vouchers.reduce((a, v) => a + Number(v.valor), 0) } });
@@ -4359,24 +4942,25 @@ async function registrarRelatorioCsp(corpo, env, ctx) {
   for (const r of itens) console.log("[csp]", JSON.stringify({ ts: new Date().toISOString(), ...r }));
   if (env && env.DB && itens.length) {
     // Correção 504 (21/12/2026): contagem no D1 fora do caminho da resposta (204 já).
-    const gravar = (async () => {
-    try {
-      await garantirTabelaCsp(env);
-      const dia = hojeSP(), agora = new Date().toISOString();
-      for (const r of itens) {
-        const soma = await env.DB.prepare(
-          "UPDATE csp_relatorios SET vezes = vezes + 1, ultimo_em = ?5 WHERE dia = ?1 AND diretiva = ?2 AND bloqueado = ?3 AND pagina = ?4"
-        ).bind(dia, r.diretiva || "?", r.bloqueado || "?", r.pagina || "?", agora).run();
-        if (soma.meta && soma.meta.changes) continue;
-        const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM csp_relatorios WHERE dia = ?1").bind(dia).first();
-        if (n && n.n >= CSP_MAX_LINHAS_DIA) continue;
-        await env.DB.prepare(
-          "INSERT OR IGNORE INTO csp_relatorios (dia, diretiva, bloqueado, pagina, vezes, ultimo_em) VALUES (?1, ?2, ?3, ?4, 1, ?5)"
-        ).bind(dia, r.diretiva || "?", r.bloqueado || "?", r.pagina || "?", agora).run();
-      }
-    } catch (e) { console.log("[csp] erro ao gravar no D1:", String(e && e.message || e).slice(0, 120)); }
-    })();
-    if (ctx && ctx.waitUntil) ctx.waitUntil(gravar); else await gravar;
+    // 22/12/2026 (item 20): batch de upserts — antes eram até 3 operações sequenciais
+    // por item (UPDATE→COUNT→INSERT), até 15 por relatório. Contagem continua exata.
+    const novos = itens;
+    if (novos.length) {
+      const gravar = (async () => {
+        try {
+          await garantirTabelaCsp(env);
+          const dia = hojeSP(), agora = new Date().toISOString();
+          await env.DB.batch(novos.map(r => env.DB.prepare(
+            "INSERT INTO csp_relatorios (dia, diretiva, bloqueado, pagina, vezes, ultimo_em) " +
+            "SELECT ?1, ?2, ?3, ?4, 1, ?5 WHERE EXISTS (SELECT 1 FROM csp_relatorios " +
+            "WHERE dia = ?1 AND diretiva = ?2 AND bloqueado = ?3 AND pagina = ?4) " +
+            "OR (SELECT COUNT(*) FROM csp_relatorios WHERE dia = ?1) < ?6 " +
+            "ON CONFLICT (dia, diretiva, bloqueado, pagina) DO UPDATE SET vezes = vezes + 1, ultimo_em = ?5"
+          ).bind(dia, r.diretiva || "?", r.bloqueado || "?", r.pagina || "?", agora, CSP_MAX_LINHAS_DIA)));
+        } catch (e) { console.log("[csp] erro ao gravar no D1:", String(e && e.message || e).slice(0, 120)); }
+      })();
+      if (ctx && ctx.waitUntil) ctx.waitUntil(gravar); else await gravar;
+    }
   }
   return new Response(null, { status: 204 });
 }
@@ -4459,9 +5043,28 @@ async function adminResumo(env) {
     else if (agenda[bl.data][String(bl.hora)]) agenda[bl.data][String(bl.hora)].bloqueado = true;
   }
 
+  let alertasPagamento = [];
+  try {
+    await garantirEsquemaPagamento(env);
+    const q = await env.DB.prepare(
+      "SELECT a.id, a.tipo, a.detalhe, a.valor_centavos, a.criado_em, r.codigo AS reserva_codigo " +
+      "FROM pagamento_alertas a LEFT JOIN reservas r ON r.id = a.reserva_id " +
+      "WHERE a.resolvido_em IS NULL ORDER BY a.criado_em DESC LIMIT 50").all();
+    alertasPagamento = q.results || [];
+  } catch (e) { console.error("[admin] alertas de pagamento", mascarar(String(e && e.message || e))); }
+  let acaoPagamento = [];
+  try {
+    const q = await env.DB.prepare(
+      "SELECT id, codigo, plano, data, hora, pagamento_status FROM reservas " +
+      "WHERE pagamento_status IN ('estorno_manual','devolucao_manual','pago_sem_vaga') ORDER BY data LIMIT 50").all();
+    acaoPagamento = q.results || [];
+  } catch (e) { /* coluna pode não existir em banco antigo */ }
+
   return ok({
     ok: true,
     hoje,
+    alertasPagamento,
+    acaoPagamento,
     capacidade: cfg.capacidade,
     kpis: {
       reservasHoje: doDia.results.length,
@@ -4494,9 +5097,10 @@ async function adminListarReservas(env, url) {
   const status = url.searchParams.get("status");
   const de = url.searchParams.get("de") || "2000-01-01";
   const ate = url.searchParams.get("ate") || "2999-12-31";
+  if (!dataReal(de) || !dataReal(ate)) return erro("Data inválida. Use datas reais no formato AAAA-MM-DD.", 400);
   const limite = Math.min(500, Number(url.searchParams.get("limite") || 200));
 
-  const online = pagamentoOnlineAtivo(env);
+  const online = pagamentoOnlineAtivo(env) || infinitepayAtivo(env);
   const agoraISO = new Date().toISOString();
   if (online) await garantirEsquemaPagamento(env);
   let sql = online ? SQL_LISTAR_RESERVAS_COM_PAGAMENTO : SQL_LISTAR_RESERVAS;
@@ -4523,11 +5127,31 @@ const SQL_PROXIMO_CODIGO_MANUAL = "UPDATE config SET valor = CAST(valor AS INTEG
 
 async function adminCriarReserva(request, env) {
   let b;
-  try { b = await request.json(); } catch { return erro("Corpo inválido."); }
-  const plano = PLANOS[b.plano];
-  if (!plano || !ehISO(b.data) || !(Number(b.pax) >= 1)) return erro("Dados incompletos.");
+  try { b = await request.json(); } catch { return erro("Corpo inválido.", 400); }
+  if (!b || typeof b !== "object") return erro("Corpo inválido.", 400);
+  // Validação (22/12/2026, item 14): antes só plano existente + formato de data + pax>=1 —
+  // aceitava data inexistente (2026-02-30), hora qualquer, status qualquer e lotava o horário
+  // sem teto. Data passada continua aceita (lançamento retroativo de venda/comissão, ex.:
+  // venda de ontem lançada hoje), dentro de 1 ano para trás/frente; o teto de capacidade e o
+  // bloqueio valem para data de hoje em diante, que é onde vaga existe.
+  const plano = typeof b.plano === "string" && Object.hasOwn(PLANOS, b.plano) ? PLANOS[b.plano] : null;
+  if (!plano) return erro("Escolha um passeio válido.", 422);
+  if (!dataReal(b.data)) return erro("Data inválida. Use uma data real no formato AAAA-MM-DD.", 422);
+  const hoje = hojeSP();
+  if (b.data < somaDiasISO(hoje, -366) || b.data > somaDiasISO(hoje, 366))
+    return erro("Data fora do período de lançamento (até 1 ano para trás ou para frente).", 422);
+  const hora = typeof b.hora === "number" ? b.hora : Number(b.hora);
+  if (!Number.isFinite(hora) || hora < 0 || hora >= 24 || !Number.isInteger(Math.round(hora * 60)) || Math.abs(hora * 60 - Math.round(hora * 60)) > 1e-9)
+    return erro("Hora inválida. Use a hora da saída, por exemplo 8, 8.5 ou 11.", 422);
+  const pax = Number(b.pax);
+  if (!Number.isInteger(pax) || pax < 1 || pax > 100) return erro("Número de pessoas inválido (de 1 a 100).", 422);
+  const status = b.status == null || b.status === "" ? "confirmada" : b.status;
+  if (!["pendente", "confirmada", "cancelada", "nao_compareceu"].includes(status))
+    return erro("Status inválido. Use pendente, confirmada, cancelada ou nao_compareceu.", 422);
+  const nome = String(b.nome || "Reserva manual").trim().slice(0, 80) || "Reserva manual";
+  if (/[<>]/.test(nome)) return erro("Nome sem os sinais < e >, por favor.", 422);
   await garantirEsquemaReservas(env);
-  const pax = Math.floor(Number(b.pax));
+  const cfg = await lerConfig(env);
 
   // Quem indicou (22/12/2026): fechamento pelo WhatsApp/balcão registra a indicação na mão.
   // Código precisa existir e não estar recusado/vaga — nunca aceita código inventado em silêncio.
@@ -4547,29 +5171,47 @@ async function adminCriarReserva(request, env) {
       ? COMISSAO_VENDEDOR_POR_PESSOA * pax : 0;
   }
 
-  const hora = Number(b.hora);
+  // Total/voucher/comissão da reserva manual são por pessoa PAGANTE (criança não conta),
+  // igual ao fluxo do site; sem adultos informado, todo o pax paga.
+  const pagantesManual = Number.isInteger(Number(b.adultos)) && Number(b.adultos) >= 1 && Number(b.adultos) <= pax
+    ? Number(b.adultos) : pax;
+  const criancasManual = pagantesManual < pax ? pax - pagantesManual : 0;
+  if (comissaoValor > 0) comissaoValor = COMISSAO_VENDEDOR_POR_PESSOA * pagantesManual;
   const inc = await env.DB
     .prepare(SQL_PROXIMO_CODIGO_MANUAL)
     .first();
   const codigo = "TA-" + (Number(inc.valor) - 1);
   const agora = new Date().toISOString();
   const reservaId = crypto.randomUUID();
+  const valeTeto = b.data >= hoje && status !== "cancelada" ? 1 : 0;
 
-  await env.DB
+  // Insert atômico com teto: horário futuro não passa da capacidade nem entra bloqueado,
+  // mesmo com dois lançamentos simultâneos no painel.
+  const gravada = await env.DB
     .prepare(
       "INSERT INTO reservas " +
       "(id, codigo, criado_em, plano, data, hora, pax, nome, telefone, email, obs, " +
-      "total, voucher, origem, status, canal, atualizado_em, indicado_por, comissao_valor) " +
-      "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'balcao', ?, 'manual', ?, ?, ?)"
+      "total, voucher, origem, status, canal, atualizado_em, indicado_por, comissao_valor, adultos, criancas) " +
+      "SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,'balcao',?14,'manual',?3,?15,?16,?17,?18 " +
+      "WHERE ?19 = 0 OR (" +
+      "NOT EXISTS (SELECT 1 FROM bloqueios WHERE data = ?5 AND (hora = ?6 OR hora IS NULL)) " +
+      "AND (SELECT COALESCE(SUM(pax),0) FROM reservas WHERE data = ?5 AND hora = ?6 AND " + contaNaVaga(3) + ") + ?7 <= ?20)"
     )
     .bind(
       reservaId, codigo, agora, b.plano, b.data, hora, pax,
-      String(b.nome || "Reserva manual").trim(), String(b.telefone || "").replace(/\D/g, ""),
-      b.email || null, String(b.obs || "").slice(0, 500) || null,
-      plano.preco * pax, plano.voucher * pax,
-      b.status || "confirmada", agora, indicadoPor, comissaoValor
+      nome, String(b.telefone || "").replace(/\D/g, "").slice(0, 15),
+      typeof b.email === "string" && b.email.trim() ? b.email.trim().slice(0, 254) : null,
+      String(b.obs || "").slice(0, 500) || null,
+      plano.preco * pagantesManual, plano.voucher * pagantesManual,
+      status, indicadoPor, comissaoValor, pagantesManual, criancasManual, valeTeto, cfg.capacidade
     )
     .run();
+  if (!gravada.meta || gravada.meta.changes !== 1) {
+    const bloq = await env.DB.prepare("SELECT COUNT(*) AS n FROM bloqueios WHERE data = ? AND (hora = ? OR hora IS NULL)")
+      .bind(b.data, hora).first();
+    if (Number(bloq.n) > 0) return erro("Esse horário está bloqueado. Reabra o horário ou escolha outro.", 409);
+    return erro("Esse horário já está lotado (capacidade de " + cfg.capacidade + " pessoas). Ajuste a capacidade no painel ou escolha outro horário.", 409);
+  }
 
   // Comissão já paga na criação (ex.: venda de ontem já acertada com a parceira).
   let comissaoPaga = false;
@@ -4586,40 +5228,44 @@ async function adminCriarReserva(request, env) {
 
 async function adminAtualizarReserva(request, env, id) {
   let b;
-  try { b = await request.json(); } catch { return erro("Corpo inválido."); }
+  try { b = await request.json(); } catch { return erro("Corpo inválido.", 400); }
   const status = ["pendente", "confirmada", "cancelada", "nao_compareceu"];
-  if (!status.includes(b.status)) return erro("Status inválido.");
+  if (!b || !status.includes(b.status)) return erro("Status inválido.", 422);
+  await garantirEsquemaReservas(env);
+  const agoraISO = new Date().toISOString();
+  const atual = await env.DB
+    .prepare("SELECT data, hora, pax, status, expira_em FROM reservas WHERE id = ?1")
+    .bind(id)
+    .first();
+  if (!atual) return erro("Reserva não encontrada.", 404);
 
   // Confirmar (ou reativar) uma reserva que não segurava mais a vaga — cancelada ou pendente
   // vencida — só pode se o horário ainda comportar: senão seria overbooking silencioso.
-  if (b.status === "confirmada" || b.status === "pendente") {
-    await garantirEsquemaReservas(env);
-    const agoraISO = new Date().toISOString();
-    const atual = await env.DB
-      .prepare("SELECT data, hora, pax, status, expira_em FROM reservas WHERE id = ?1")
-      .bind(id)
-      .first();
-    if (!atual) return erro("Reserva não encontrada.", 404);
-    const seguravaVaga = atual.status !== "cancelada" && (atual.status !== "pendente" || !atual.expira_em || atual.expira_em > agoraISO);
-    if (!seguravaVaga) {
-      const cfg = await lerConfig(env);
-      const uso = await env.DB
-        .prepare(
-          "SELECT COALESCE(SUM(pax),0) AS usado FROM reservas WHERE data = ?1 AND hora = ?2 AND id != ?3 AND " + contaNaVaga(4)
-        )
-        .bind(atual.data, atual.hora, id, agoraISO)
-        .first();
-      if (Number(uso.usado) + Number(atual.pax) > cfg.capacidade)
-        return erro("Esse horário já está lotado: a vaga desta reserva foi liberada. Abra espaço no horário (ou ajuste a capacidade) antes de confirmar.", 409);
-    }
+  // A condição vai no próprio UPDATE (atômico): check separado + update deixava dois cliques
+  // simultâneos passarem os dois pelo mesmo último lugar (22/12/2026, item 14).
+  const seguravaVaga = atual.status !== "cancelada" && (atual.status !== "pendente" || !atual.expira_em || atual.expira_em > agoraISO);
+  const precisaCaber = (b.status === "confirmada" || b.status === "pendente") && !seguravaVaga;
+  let r;
+  if (precisaCaber) {
+    const cfg = await lerConfig(env);
+    r = await env.DB
+      .prepare(
+        "UPDATE reservas SET status = ?2, atualizado_em = ?3 WHERE id = ?1 AND " +
+        "NOT EXISTS (SELECT 1 FROM bloqueios WHERE data = reservas.data AND (hora = reservas.hora OR hora IS NULL)) " +
+        "AND (SELECT COALESCE(SUM(r2.pax),0) FROM reservas r2 WHERE r2.data = reservas.data AND r2.hora = reservas.hora " +
+        "AND r2.id != reservas.id AND " + contaNaVaga(3).replaceAll("status", "r2.status").replaceAll("expira_em", "r2.expira_em") + ") + reservas.pax <= ?4"
+      )
+      .bind(id, b.status, agoraISO, cfg.capacidade)
+      .run();
+    if (!r.meta.changes)
+      return erro("Esse horário já está lotado (ou bloqueado): a vaga desta reserva foi liberada. Abra espaço no horário (ou ajuste a capacidade) antes de confirmar.", 409);
+  } else {
+    r = await env.DB
+      .prepare("UPDATE reservas SET status = ?, atualizado_em = ? WHERE id = ?")
+      .bind(b.status, agoraISO, id)
+      .run();
+    if (!r.meta.changes) return erro("Reserva não encontrada.", 404);
   }
-
-  const r = await env.DB
-    .prepare("UPDATE reservas SET status = ?, atualizado_em = ? WHERE id = ?")
-    .bind(b.status, new Date().toISOString(), id)
-    .run();
-
-  if (!r.meta.changes) return erro("Reserva não encontrada.", 404);
   return ok({ ok: true });
 }
 
@@ -4633,9 +5279,11 @@ async function adminListarBloqueios(env) {
 
 async function adminCriarBloqueio(request, env) {
   let b;
-  try { b = await request.json(); } catch { return erro("Corpo inválido."); }
-  if (!ehISO(b.data)) return erro("Data inválida.");
+  try { b = await request.json(); } catch { return erro("Corpo inválido.", 400); }
+  if (!b || !dataReal(b.data)) return erro("Data inválida. Use uma data real no formato AAAA-MM-DD.", 422);
   const hora = b.hora === null || b.hora === undefined || b.hora === "" ? null : Number(b.hora);
+  if (hora !== null && (!Number.isFinite(hora) || hora < 0 || hora >= 24 || Math.abs(hora * 60 - Math.round(hora * 60)) > 1e-9))
+    return erro("Hora inválida. Use a hora da saída, por exemplo 8, 8.5 ou 11.", 422);
 
   await env.DB
     .prepare("INSERT INTO bloqueios (id, data, hora, motivo, criado_em) VALUES (?,?,?,?,?)")

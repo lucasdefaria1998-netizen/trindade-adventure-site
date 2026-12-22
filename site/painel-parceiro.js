@@ -12,7 +12,7 @@
   function qrSvg(texto, celula) { var q = qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag(celula || 4, 2); }
   function imprimir(titulo, sub, url) {
     var w = window.open("", "_blank");
-    if (!w) return alert("Permita pop-ups para imprimir.");
+    if (!w) return alert("Permita janelas novas para imprimir.");
     w.document.write('<!doctype html><meta charset="utf-8"><title>' + esc(titulo) + '</title><style>body{font-family:system-ui,sans-serif;text-align:center;margin:40px;color:#0a4526}svg{width:320px;height:320px}h1{font-size:26px;margin:0 0 6px}p{color:#333;margin:4px 0}</style>' +
       "<h1>" + esc(titulo) + "</h1><p>" + esc(sub) + "</p>" + qrSvg(url, 8) + "<p><small>" + esc(url) + "</small></p>");
     w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 300);
@@ -29,12 +29,20 @@
         desenharGrafico(j); mostrarComodidades(p); $("pBusca").hidden = !Rec;
         $("pTitulo").textContent = p.nome;
         var vend = ["Vendedor", "Barqueiro", "Guia", "Pousada"].includes(p.tipo); // comissionado: comissão, sem voucher
-        $("pSub").textContent = (vend ? p.tipo : p.tipo + " · parceiro") + " Trindade Adventure" + (p.status === "ativo" ? " · aprovado" : p.status === "recusado" ? " · desativado" : "");
+        var aprovado = p.tipo === "Pousada" ? "aprovada" : "aprovado";
+        $("pSub").textContent = p.tipo + " parceir" + (p.tipo === "Pousada" ? "a" : "o") + " · Trindade Adventure" + (p.status === "ativo" ? " · " + aprovado : p.status === "recusado" ? " · desativado" : "");
+        $("pPendente").textContent = vend
+          ? "Seu cadastro está em aprovação. O QR Code de indicação já pode ser impresso; a comissão de R$ 10 por pessoa indicada passa a valer assim que a Trindade Adventure aprovar."
+          : "Seu cadastro está em aprovação. Os QR Codes já podem ser impressos; o voucher passa a valer assim que a Trindade Adventure aprovar.";
         $("pPendente").hidden = p.status !== "pendente";
+        $("pMicDica").textContent = p.tipo === "Restaurante"
+          ? "Toque e fale: “minhas vendas”, “imprimir QR”, “o que tenho no restaurante”, “atualizar”."
+          : vend ? "Toque e fale: “minhas indicações”, “imprimir QR”, “atualizar”."
+          : "Toque e fale: “minhas vendas”, “imprimir QR”, “atualizar”.";
         var rep = $("pRepasse");
-        rep.textContent = (vend ? "Você ganha R$ 10 por pessoa de cada passeio fechado por quem leu o seu QR. A comissão conta quando o passeio é pago e vai por Pix" + (p.pix ? " na chave " + p.pix : "") + "."
+        rep.textContent = (vend ? "Você ganha R$ 10 por pessoa de cada passeio fechado por quem leu o seu QR Code. A comissão conta quando o passeio é pago e vai por Pix" + (p.pix ? " na chave " + p.pix : "") + "."
           : "Repasse dos vouchers: todo dia a partir das 19h, por Pix" + (p.pix ? " na chave " + p.pix : "") + ".") +
-          (p.termoVersao ? " Termo de compromisso " + p.termoVersao + " aceito em " + dataBR(p.termoAceitoEm) + "." : " Termo de compromisso ainda não aceito — fale com a equipe.");
+          (p.termoVersao ? " Termo de compromisso aceito em " + dataBR(p.termoAceitoEm) + "." : " Termo de compromisso ainda não aceito — fale com a equipe.");
         rep.hidden = false;
         $("pQtd").textContent = j.totais.quantidade; $("pPessoas").textContent = j.totais.pessoas;
         $("pValor").textContent = real(j.totais.valor); $("pScans").textContent = p.escaneamentos;
@@ -54,12 +62,12 @@
           $("pQtd").textContent = c.totais.pessoas; $("rQtd").textContent = "pessoas indicadas";
           $("pPessoas").textContent = real(c.totais.aReceber); $("rPessoas").textContent = "a receber";
           $("pValor").textContent = real(c.totais.pago); $("rValor").textContent = "já recebido";
-          $("pListaTitulo").textContent = "Suas vendas (" + real(c.totais.porPessoa) + " por pessoa)";
+          $("pListaTitulo").textContent = "Suas indicações (" + real(c.totais.porPessoa) + " por pessoa)";
           $("pCabecalho").innerHTML = "<tr><th>Reserva</th><th>Data</th><th>Pessoas</th><th>Comissão</th><th>Situação</th></tr>";
           $("pVouchers").innerHTML = c.lista.map(function (v) {
             return "<tr><td><b>" + esc(v.reserva) + "</b></td><td>" + esc(dataBR(v.data)) + "</td><td>" + Number(v.pessoas) + "</td><td>" + real(v.valor) + "</td><td>" + esc(SIT[v.situacao] || v.situacao) + "</td></tr>";
           }).join("");
-          $("pVazio").textContent = "Nenhuma venda ainda. Quando alguém ler o seu QR e fechar um passeio, a venda aparece aqui.";
+          $("pVazio").textContent = "Nenhuma indicação ainda. Quando alguém ler o seu QR Code e fechar um passeio, a indicação aparece aqui.";
           $("pVazio").hidden = c.lista.length > 0;
         }
       })
@@ -70,7 +78,7 @@
     var b = e.target.closest("[data-imprimir]");
     if (!b || !dados) return;
     var p = dados.parceiro;
-    if (b.dataset.imprimir === "voucher") imprimir(p.nome + " aceita o voucher da Trindade Adventure", "Leia o QR no dia do passeio para usar o seu voucher", location.origin + "/v/" + p.codigo);
+    if (b.dataset.imprimir === "voucher") imprimir(p.nome + " aceita o voucher da Trindade Adventure", "Leia o QR Code no dia do passeio e digite o código da reserva para usar o seu voucher", location.origin + "/v/" + p.codigo);
     else imprimir("Conheça os passeios da Trindade Adventure", "Indicação de " + p.nome, location.origin + "/p/" + p.codigo);
   });
 
@@ -85,13 +93,13 @@
     var max = Math.max.apply(null, [1].concat(dias.map(function (x) { return x.n; }))), W = 600, H = 150, base = H - 20, lw = W / 30;
     var svg = dias.map(function (x, i) {
       var h = x.n / max * (base - 6), bx = i * lw + lw * 0.15, bw = lw * 0.7;
-      return '<g class="g-dia" data-dia="' + x.dia + '" data-txt="' + esc(dataBR(x.dia) + ": " + x.n + " pessoas · " + real(x.v)) + '"><rect x="' + (i * lw) + '" y="0" width="' + lw + '" height="' + base + '" fill="transparent"/>' +
+      return '<g class="g-dia" data-dia="' + x.dia + '" data-txt="' + esc(dataBR(x.dia) + ": " + x.n + (x.n === 1 ? " pessoa" : " pessoas") + " · " + real(x.v)) + '"><rect x="' + (i * lw) + '" y="0" width="' + lw + '" height="' + base + '" fill="transparent"/>' +
         (h > 0 ? '<rect class="g-barra" x="' + bx + '" y="' + (base - h) + '" width="' + bw + '" height="' + h + '" rx="3"/>' : "") +
         (i % 5 === 0 ? '<text x="' + (i * lw + lw / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + x.dia.slice(8, 10) + "/" + x.dia.slice(5, 7) + "</text>" : "") + "</g>";
     }).join("");
     var total = dias.reduce(function (a, x) { return a + x.n; }, 0);
     $("pGraficoTitulo").textContent = "Últimos 30 dias";
-    $("pGraficoDica").textContent = total + (vend ? " pessoas fecharam pelo seu QR." : " pessoas usaram o voucher aqui.") + " Toque numa barra para ver o dia.";
+    $("pGraficoDica").textContent = total + (total === 1 ? " pessoa " : " pessoas ") + (vend ? (total === 1 ? "fechou pelo seu QR Code." : "fecharam pelo seu QR Code.") : (total === 1 ? "usou o voucher aqui." : "usaram o voucher aqui.")) + " Toque numa barra para ver o dia.";
     $("pGraficoSvg").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc($("pGraficoTitulo").textContent) + '"><line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" class="g-base"/>' + svg + "</svg>";
     $("pGrafico").hidden = false;
   }
@@ -126,8 +134,8 @@
     if (/atualiz|recarreg/.test(t)) return carregar();
     if (/restaurante|tenho|ofere|areia|musica|banheiro|cadeira|estacion/.test(t)) return irPara("pComodidades");
     if (/grafico|semana|mes|dias/.test(t)) return irPara("pGrafico");
-    if (/venda|voucher|comiss|receb|dinheiro|ganh/.test(t)) return irPara("pLista");
-    $("pMicDica").textContent = "Não entendi “" + frase + "”. Tente: “minhas vendas”, “imprimir QR”, “atualizar”.";
+    if (/venda|voucher|comiss|receb|dinheiro|ganh|indicac/.test(t)) return irPara("pLista");
+    $("pMicDica").textContent = "Não entendi “" + frase + "”. Tente: “minhas indicações”, “imprimir QR Code”, “atualizar”.";
   }
   if (Rec) {
     var ouvindo = null;

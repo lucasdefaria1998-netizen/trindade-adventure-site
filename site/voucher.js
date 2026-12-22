@@ -1,10 +1,10 @@
 "use strict";
-/* Página do QR de voucher (/v/<código>), no balcão do restaurante ou da pousada parceira. */
+/* Página do QR de voucher (/v/<código>), no balcão do restaurante ou do parceiro do voucher (nunca em pousada). */
 (function () {
   var m = /^\/v\/([a-z2-7]{8})\/?$/.exec(location.pathname);
   var $ = function (id) { return document.getElementById(id); };
   var erro = function (t) { $("vErro").textContent = t; $("vErro").hidden = false; $("vSub").textContent = ""; };
-  if (!m) return erro("QR code inválido.");
+  if (!m) return erro("QR Code inválido.");
   var codigo = m[1];
   var real = function (n) { return "R$ " + Number(n || 0).toLocaleString("pt-BR"); };
 

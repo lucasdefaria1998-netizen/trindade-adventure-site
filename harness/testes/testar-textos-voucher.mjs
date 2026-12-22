@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "site");
 const TEXTO_APROVADO = "Voucher de R$ 60 para usar nos parceiros: restaurantes, banana boat, bancas de caipirinha e milho, quiosque e estacionamento.";
 // Frases permitidas que citam voucher e pousada juntos (dizem justamente que NÃO vale em pousada).
-const EXCECOES = [/voucher não vale nas pousadas/i, /voucher NÃO vale em pousadas/i, /voucher não vale em pousadas/i];
+const EXCECOES = [/voucher não vale nas pousadas/i, /voucher NÃO vale em pousadas/i, /voucher não vale em pousadas/i, /pousada parceira não recebe voucher/i];
 
 let falhas = 0, total = 0;
 const checar = (nome, ok, detalhe = "") => { total++; if (!ok) falhas++; console.log((ok ? "OK    " : "FALHA ") + nome + (ok || !detalhe ? "" : "  →  " + detalhe)); };
@@ -18,7 +18,7 @@ const textos = Object.fromEntries(arquivos.map(f => [f, readFileSync(join(SITE, 
 const semTags = t => t.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 const appWorker = textos["app.js"] + textos["_worker.js"];
-checar("VS app.js/_worker.js: mensagem e resumo dizem \"voucher nos parceiros\"", /de voucher nos parceiros/.test(textos["app.js"]) && /de voucher nos parceiros/.test(textos["_worker.js"]) && /Voucher parceiros/.test(textos["app.js"]));
+checar("VS app.js/_worker.js: mensagem e resumo dizem \"voucher nos parceiros\"", /de voucher nos parceiros/.test(textos["app.js"]) && /de voucher nos parceiros/.test(textos["_worker.js"]) && /Voucher de parceiros/.test(textos["app.js"]));
 checar("VS app.js: cartão de pousada na vitrine não diz \"Voucher vale aqui\"", /p\.tipo === "Pousada" \? "Pousada parceira"/.test(textos["app.js"]));
 checar("VS app.js/_worker.js: sem \"voucher no almoço\" nas mensagens", !/voucher no almoço|Voucher almoço/.test(appWorker));
 for (const [f, bruto] of Object.entries(textos)) {
@@ -38,7 +38,7 @@ checar("VS texto aprovado do voucher aparece nos cartões e no detalhe", home.sp
 checar("VS estacionamento: voucher vale na hora de pagar, no dia (decisão do Lucas, 25/11)", home.includes("no estacionamento (é só usar na hora de pagar, no dia do passeio)") && !home.includes("comprando antes"));
 checar("VS valor do voucher continua R$ 60 no app.js (Adventure e Boat)", /id:"adventure"[^\n]*voucher:60/.test(textos["app.js"]) && /id:"boat"[^\n]*voucher:60/.test(textos["app.js"]));
 checar("VS cupom das pousadas saiu (decisão do Lucas, 25/11)", !/TRINDADE10|cupom:/.test(textos["app.js"] + textos["_worker.js"]));
-checar("VS termo do parceiro sem pousada (parceiro-v2)", textos["_worker.js"].includes('TERMO_PARCEIRO_VERSAO = "parceiro-v2"') && !/restaurante, pousada ou comércio/.test(textos["_worker.js"]));
+checar("VS termo parceiro-v3: pousada só indica, sem voucher, comissão R$ 10/pessoa", textos["_worker.js"].includes('TERMO_PARCEIRO_VERSAO = "parceiro-v3"') && /Pousada parceira só indica: o voucher não vale em pousadas/.test(textos["_worker.js"]) && /comissão de R\$ 10 por pessoa indicada que fechar um passeio/.test(textos["_worker.js"]) && !/combinada à parte/.test(textos["_worker.js"]));
 checar("VS colete salva-vidas continua citado (equipamento)", /Colete salva-vidas/.test(home));
 
 console.log(`\n${total - falhas}/${total} verificações passaram.` + (falhas ? ` — ${falhas} FALHA(S).` : ""));

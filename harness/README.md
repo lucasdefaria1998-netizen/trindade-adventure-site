@@ -61,16 +61,10 @@ públicas de teste do Turnstile/Access.
   22/12/2026): `testar-cache-html` 65/68 e `testar-parceiro-qr` 10/12
   (disponibilidade com data passada e o 503 do Turnstile acima);
   `testar-barqueiros` passa 8 checagens e para na reserva do Boat com o mesmo
-  503 do Turnstile; `testar-pagamento` (unitário) 33 OK e 5 falhas de
-  aceite/L1, idênticas rodando contra a base anterior aos passeios novos.
+  503 do Turnstile; `testar-pagamento` (unitário, Asaas legado) 150/150 desde a correção de dinheiro de 22/12/2026 (antes crashava esperando Asaas como padrão).
 
 ## Achados abertos (22/12/2026, pegos pela harness, não mascarados)
 
-1. **Trindade Diversão divergente:** `app.js` diz R$ 250 com voucher de R$ 60
-   (comentário de 13/12/2026); `_worker.js`, card e meta dizem R$ 150 sem
-   voucher, com atividade na água. O cliente vê um preço na reserva e o sistema
-   cobra outro. Precisa decisão do dono sobre qual vale — a harness continua
-   falhando nisso até sincronizar.
-2. **Cabeça do Índio só no front:** está em PLANOS do `app.js` (R$ 100) mas não
-   no `_worker.js` — igual ao estado anterior de Galhetas/Sono, a reserva dele
-   não fecha. Sem card/página também.
+Resolvidos na correção total de 22/12/2026 (harness 97/97): Trindade Diversão
+sincronizado em R$ 150 sem voucher (app, worker, card, meta e reserva) e Cabeça
+do Índio fora do /reservar (sem card/página/worker, não é mais selecionável).

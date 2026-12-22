@@ -22,31 +22,71 @@
     if (!f || !bloco || !f.elements.tipo) return;
     var neg = !f.elements.tipo.closest("[hidden]");
     bloco.hidden = !(neg && f.elements.tipo.value === "Restaurante");
+    // Pousada é indicação (R$ 10/pessoa), nunca voucher: intro, Pix e aceite dizem isso.
+    if (neg && modo === "negocio") {
+      var pousada = f.elements.tipo.value === "Pousada";
+      document.getElementById("introParceiro").textContent = pousada
+        ? "Pousada parceira ganha R$ 10 por pessoa indicada que fechar passeio, com QR Code próprio de indicação. O voucher não vale em pousadas. Preencha os dados e envie duas fotos; ao terminar, você recebe o seu QR Code de indicação e o link do seu painel. Ele passa a valer quando a Trindade Adventure aprovar."
+        : TEXTOS.negocio.intro;
+      var rotuloPix = form.querySelector("[data-rotulo-pix]");
+      if (rotuloPix) rotuloPix.textContent = pousada ? "Chave Pix para receber a comissão das indicações" : TEXTOS.negocio.pix;
+      var aceite = document.getElementById("rotuloAceite");
+      if (aceite) aceite.textContent = pousada
+        ? "Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras da indicação e da comissão."
+        : "Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras do voucher e do repasse.";
+    }
   }
-  document.addEventListener("change", function (e) { if (e.target && e.target.name === "tipo") mostrarComodidades(); });
+  // 22/12/2026: a categoria manda na oferta mostrada. Pousada só indica (R$ 10/pessoa, sem QR de
+  // voucher); restaurante e demais parceiros do voucher recebem QR do voucher + indicação.
+  var TIPOS_VOUCHER = ["Restaurante", "Estacionamento", "Banana boat, sofá e stand-up", "Comércio"];
+  function ehPousada() { return modo === "negocio" && form.elements.tipo.value === "Pousada"; }
+  function ehVoucher() { return modo === "negocio" && TIPOS_VOUCHER.indexOf(form.elements.tipo.value) >= 0; }
+  function aplicarCategoria() {
+    mostrarComodidades();
+    if (modo !== "negocio") return;
+    var pousada = ehPousada(), voucher = ehVoucher();
+    var folhetoVoucher = document.querySelector("[data-folheto-voucher]");
+    var folhetoPousada = document.querySelector("[data-folheto-pousada]");
+    if (folhetoVoucher) folhetoVoucher.hidden = pousada;
+    if (folhetoPousada) folhetoPousada.hidden = !pousada;
+    if (pousada) {
+      document.getElementById("introParceiro").textContent = "Pousada parceira: cadastro sem custo. Preencha os dados da pousada e envie duas fotos. Ao terminar, você recebe só o seu QR Code de indicação e o link do seu painel, e ganha R$ 10 por pessoa indicada que fechar um passeio. O voucher de R$ 60 não vale em pousadas. A indicação passa a valer quando a Trindade Adventure aprovar.";
+      form.querySelector("[data-rotulo-pix]").textContent = "Chave Pix para receber suas comissões";
+      document.getElementById("rotuloAceite").textContent = "Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras da comissão de indicação (R$ 10 por pessoa indicada que fechar um passeio).";
+    } else if (voucher) {
+      document.getElementById("introParceiro").textContent = "Cadastro sem custo. Preencha os dados do seu negócio e envie duas fotos. Ao terminar, você já recebe o QR Code do voucher, o QR Code de indicação e o link do seu painel. O voucher passa a valer quando a Trindade Adventure aprovar.";
+      form.querySelector("[data-rotulo-pix]").textContent = "Chave Pix para o repasse dos vouchers";
+      document.getElementById("rotuloAceite").textContent = "Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras do voucher e do repasse.";
+    } else {
+      document.getElementById("introParceiro").textContent = TEXTOS.negocio.intro;
+      form.querySelector("[data-rotulo-pix]").textContent = TEXTOS.negocio.pix;
+      document.getElementById("rotuloAceite").textContent = "Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras do voucher, do repasse e da comissão de indicação.";
+    }
+  }
+  document.addEventListener("change", function (e) { if (e.target && e.target.name === "tipo") aplicarCategoria(); });
   var PESSOA = { vendedor: "Vendedor", barqueiro: "Barqueiro", guia: "Guia" }; // tipo gravado para cada aba de pessoa física
 
   // Abas do cadastro (24/11/2026). Vendedor: só uma foto (de rosto), sem tipo de negócio nem responsável
   // (é a própria pessoa), e no fim só o QR de indicação — o QR do voucher é do balcão de um negócio.
   var TEXTOS = {
     negocio: {
-      intro: "Preencha os dados do seu negócio e envie duas fotos. Ao terminar, você já recebe os seus QR codes (voucher e indicação) e o link do seu painel. O voucher passa a valer quando a Trindade Adventure aprovar.",
-      nome: "Nome do negócio", descricao: "Fale um pouco do seu negócio", pix: "Chave Pix para o repasse dos vouchers",
+      intro: "Cadastro sem custo. Preencha os dados do seu negócio e envie duas fotos. Restaurante e parceiro do voucher recebem o QR Code do voucher e o de indicação; pousada recebe só o QR Code de indicação e ganha R$ 10 por pessoa indicada que fechar um passeio. Ao terminar, você recebe o link do seu painel. A parceria passa a valer quando a Trindade Adventure aprovar.",
+      nome: "Nome do negócio", descricao: "Fale um pouco do seu negócio", pix: "Chave Pix (repasse dos vouchers ou comissões, conforme a categoria)",
       fotos: "Duas fotos do seu negócio", foto1: "Foto 1"
     },
     vendedor: {
-      intro: "Venda os passeios da Trindade Adventure e ganhe R$ 10 por pessoa que fechar o passeio pelo seu QR code. Preencha seus dados e envie uma foto sua. Ao terminar, você recebe o seu QR code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure aprovar.",
-      nome: "Seu nome completo", descricao: "Onde você costuma vender? (cidade, praia, hotel…)", pix: "Chave Pix para receber pelas suas vendas",
+      intro: "Venda os passeios da Trindade Adventure e ganhe R$ 10 por pessoa que fechar o passeio pelo seu QR Code. Preencha seus dados e envie uma foto sua. Ao terminar, você recebe o seu QR Code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure aprovar.",
+      nome: "Seu nome completo", descricao: "Onde você costuma vender? (cidade, praia, hotel…)", pix: "Chave Pix para receber suas comissões",
       fotos: "Uma foto sua (de rosto)", foto1: "Sua foto"
     },
     barqueiro: {
-      intro: "Barqueiro: indique os passeios da Trindade Adventure. Preencha seus dados e envie uma foto sua. Ao terminar, você recebe o seu QR code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure aprovar.",
-      nome: "Seu nome completo", descricao: "Qual o seu barco e onde você trabalha? (praia, ponto de saída…)", pix: "Chave Pix para receber pelas suas indicações",
+      intro: "Barqueiro: indique os passeios da Trindade Adventure e ganhe R$ 10 por pessoa que fechar o passeio pelo seu QR Code. Preencha seus dados e envie uma foto sua. Ao terminar, você recebe o seu QR Code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure aprovar.",
+      nome: "Seu nome completo", descricao: "Qual o seu barco e onde você trabalha? (praia, ponto de saída…)", pix: "Chave Pix para receber suas comissões",
       fotos: "Uma foto sua (de rosto)", foto1: "Sua foto"
     },
     guia: {
-      intro: "Guia credenciado: indique os passeios da Trindade Adventure. Preencha seus dados, o seu código de credenciamento e envie uma foto sua. Ao terminar, você recebe o seu QR code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure conferir o credenciamento e aprovar.",
-      nome: "Seu nome completo", descricao: "Onde você costuma guiar? (trilhas, praias, cidade…)", pix: "Chave Pix para receber pelas suas indicações",
+      intro: "Guia credenciado: indique os passeios da Trindade Adventure e ganhe R$ 10 por pessoa que fechar o passeio pelo seu QR Code. Preencha seus dados, o seu código de credenciamento e envie uma foto sua. Ao terminar, você recebe o seu QR Code de indicação e o link do seu painel. Sua indicação passa a valer quando a Trindade Adventure conferir o credenciamento e aprovar.",
+      nome: "Seu nome completo", descricao: "Onde você costuma guiar? (trilhas, praias, cidade…)", pix: "Chave Pix para receber suas comissões",
       fotos: "Uma foto sua (de rosto)", foto1: "Sua foto"
     }
   };
@@ -62,9 +102,14 @@
       .forEach(function (x) { form.querySelector(x[0]).textContent = t[x[1]]; });
     document.querySelectorAll("[data-so-negocio]").forEach(function (el) { el.hidden = vend; });
     document.querySelectorAll("[data-so-pessoa]").forEach(function (el) { el.hidden = !vend; });
+    var folhetoVoucher = document.querySelector("[data-folheto-voucher]");
+    var folhetoPousada = document.querySelector("[data-folheto-pousada]");
+    if (folhetoVoucher) folhetoVoucher.hidden = vend;
+    if (folhetoPousada) folhetoPousada.hidden = true;
+    if (vend) document.getElementById("rotuloAceite").textContent = "Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras da comissão de indicação (R$ 10 por pessoa indicada que fechar um passeio).";
     document.querySelectorAll("[data-so-guia]").forEach(function (el) { el.hidden = modo !== "guia"; });
     form.elements.credenciamento.required = modo === "guia";
-    mostrarComodidades();
+    aplicarCategoria();
     form.elements.tipo.required = !vend; form.elements.responsavel.required = !vend; form.elements.foto2.required = !vend;
     form.elements.nome.autocomplete = vend ? "name" : "organization";
     mostrar("");
@@ -128,10 +173,12 @@
     form.elements[nome].addEventListener("change", function (e) {
       var arq = e.target.files && e.target.files[0];
       var previa = form.querySelector('[data-previa="' + (idx + 1) + '"]');
+      var nomeArq = form.querySelector('[data-nome-arquivo="' + (idx + 1) + '"]');
       fotos[nome] = ""; previa.hidden = true;
+      if (nomeArq) nomeArq.textContent = arq ? arq.name : "Nenhuma foto escolhida · JPEG, PNG ou WebP";
       if (!arq) return;
       reduzir(arq).then(function (d) { fotos[nome] = d; previa.src = d; previa.hidden = false; mostrar(""); })
-        .catch(function () { e.target.value = ""; mostrar("Não consegui usar essa foto. Tente outra (JPEG, PNG ou WebP).", true); });
+        .catch(function () { e.target.value = ""; if (nomeArq) nomeArq.textContent = "Nenhuma foto escolhida · JPEG, PNG ou WebP"; mostrar("Não consegui usar essa foto. Tente outra (JPEG, PNG ou WebP).", true); });
     });
   });
 
@@ -141,7 +188,7 @@
     var vend = !!PESSOA[modo];
     if (vend ? !fotos.foto1 : (!fotos.foto1 || !fotos.foto2)) return mostrar(vend ? "Envie uma foto sua." : "Envie as duas fotos do seu negócio.", true);
     if (modo === "guia" && !/^[A-Za-z0-9][A-Za-z0-9.\/-]{3,29}$/.test(f.credenciamento.value.trim())) return mostrar("Informe o seu código de credenciamento de guia.", true);
-    if (!f.pix.value.trim()) return mostrar("Informe a chave Pix para o repasse dos vouchers.", true);
+    if (!f.pix.value.trim()) return mostrar((vend || ehPousada()) ? "Informe a chave Pix para receber suas comissões." : "Informe a chave Pix para o repasse dos vouchers.", true);
     if (!f.aceiteTermo.checked || !termoVersao) return mostrar("Leia e aceite o Termo de Compromisso do Parceiro.", true);
     botao.disabled = true; mostrar("Enviando…");
     fetch("/api/parceiros/cadastro", {
@@ -170,19 +217,45 @@
       .catch(function () { mostrar("Sem conexão. Tente de novo.", true); botao.disabled = false; });
   });
 
-  // Fim do cadastro: QR codes do parceiro e link secreto do painel (o token só vem nesta resposta).
+  // Fim do cadastro: QR Codes do parceiro e link secreto do painel (o token só vem nesta resposta).
+  // Pousada e pessoa física só recebem QR de indicação; QR do voucher só para parceiro do voucher.
   function mostrarFim(j) {
-    if (!j.codigo || !j.token || typeof qrcode !== "function") return;
-    var qr = function (texto) { var q = qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag(4, 2); };
+    var tipo = j.tipo || (PESSOA[modo] || form.elements.tipo.value);
+    var comissionado = !!PESSOA[modo] || tipo === "Pousada";
+    var comVoucher = !comissionado && TIPOS_VOUCHER.indexOf(tipo) >= 0;
     document.querySelector(".parceiro-abas").hidden = true;
-    if (PESSOA[modo]) {
-      document.getElementById("okCaixaVoucher").hidden = true;
-      document.getElementById("okTexto").textContent = j.vaga
-        ? "Cadastro ligado ao QR " + j.vaga + " que você recebeu. Ele passa a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp)."
-        : "Seu QR code de indicação já está pronto. Ele passa a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).";
+    if (j.repetido) {
+      document.getElementById("okTitulo").textContent = "Você já tinha cadastro";
+      document.getElementById("okSub").textContent = "Recuperamos o seu acesso: o link do painel abaixo é novo e substitui o anterior.";
     }
-    else document.getElementById("okQrVoucher").innerHTML = qr(location.origin + "/v/" + j.codigo);
+    if (!j.codigo || !j.token || typeof qrcode !== "function") {
+      // Cadastro repetido sem a mesma chave Pix: não entrega painel nem promete QR pronto.
+      document.getElementById("okTexto").textContent = "Encontramos um cadastro com este nome e WhatsApp, mas a chave Pix informada é diferente da do cadastro original, então não liberamos um novo link do painel por aqui. Fale com a equipe da Trindade Adventure pelo WhatsApp para recuperar o acesso.";
+      document.getElementById("okPassoAgora").innerHTML = "<b>Agora:</b> fale com a equipe para recuperar o link do seu painel.";
+      document.getElementById("okPassoAprovado").innerHTML = "<b>Aprovado:</b> a sua parceria passa a valer com o QR Code já cadastrado.";
+      return;
+    }
+    var qr = function (texto) { var q = qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag(4, 2); };
+    document.getElementById("okCaixaVoucher").hidden = !comVoucher;
+    if (comVoucher) document.getElementById("okQrVoucher").innerHTML = qr(location.origin + "/v/" + j.codigo);
     document.getElementById("okQrIndicacao").innerHTML = qr(location.origin + "/p/" + j.codigo);
+    document.getElementById("okTextoIndicacao").textContent = comissionado
+      ? "Para cartões e adesivos: quem lê e fecha um passeio gera R$ 10 por pessoa para você."
+      : "Para cartões e adesivos.";
+    document.getElementById("okTexto").textContent = j.vaga
+      ? "Cadastro ligado ao QR " + j.vaga + " que você recebeu. Ele passa a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp)."
+      : comissionado
+        ? "Seu QR Code de indicação já está pronto. Você ganha R$ 10 por pessoa indicada que fechar um passeio por ele. A indicação passa a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp)."
+        : "Seus QR Codes já estão prontos. O voucher passa a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).";
+    document.getElementById("okPassoAgora").innerHTML = comissionado
+      ? "<b>Agora:</b> guarde o link do seu painel e o seu QR Code de indicação, logo abaixo."
+      : "<b>Agora:</b> guarde o link do seu painel e os seus QR Codes, logo abaixo.";
+    document.getElementById("okPassoAprovado").innerHTML = comissionado
+      ? "<b>Aprovado:</b> a sua indicação passa a valer e você ganha R$ 10 por pessoa indicada que fechar um passeio."
+      : "<b>Aprovado:</b> o seu negócio aparece na página Onde usar meu voucher e os QR Codes passam a valer.";
+    document.getElementById("okAjudaPainel").innerHTML = comissionado
+      ? "<b>Seu painel:</b> guarde este link — é o seu acesso para ver suas indicações e comissões e imprimir o QR Code de indicação. Não compartilhe."
+      : "<b>Seu painel:</b> guarde este link — é o seu acesso para ver os vouchers e imprimir os QR Codes. Não compartilhe.";
     var link = location.origin + "/painel-parceiro#t=" + j.token;
     document.getElementById("okLink").value = link;
     document.getElementById("okAbrir").href = link;

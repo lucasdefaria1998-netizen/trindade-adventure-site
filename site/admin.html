@@ -240,6 +240,7 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
   </header>
 
   <div id="aviso"></div>
+  <div id="alertasPagamento"></div>
 
   <div class="busca" role="search">
     <input id="buscaGeral" type="search" placeholder="Buscar ou mandar: “reservas de sábado”, “parceiro Zé”, “abrir ajustes”…" aria-label="Buscar no painel" autocomplete="off">
@@ -524,8 +525,17 @@ async function api(caminho, opts) {
 }
 
 function aviso(txt, erro) {
-  $("#aviso").innerHTML = txt ? '<div class="msg' + (erro ? " erro" : "") + '">' + txt + "</div>" : "";
-  if (txt && !erro) setTimeout(() => { $("#aviso").innerHTML = ""; }, 4000);
+  // XSS armazenado (22/12/2026, item 15): aviso monta o nó e põe o texto com textContent —
+  // nome de parceiro/cliente/mensagem de erro nunca vira HTML aqui. Quem chama passa texto
+  // puro (sem esc()): escapar antes mostraria &lt; na tela.
+  const caixa = $("#aviso");
+  caixa.textContent = "";
+  if (!txt) return;
+  const div = document.createElement("div");
+  div.className = "msg" + (erro ? " erro" : "");
+  div.textContent = txt;
+  caixa.appendChild(div);
+  if (!erro) setTimeout(() => { caixa.textContent = ""; }, 4000);
 }
 
 $("#botaoSair").addEventListener("click", async () => {
@@ -559,13 +569,21 @@ async function carregarHoje() {
     ["pendentes", k.pendentes]
   ].map(([l, v]) => '<div class="kpi"><div class="k">' + l + '</div><div class="v">' + v + "</div></div>").join("");
 
+  const alertas = d.alertasPagamento || [], acao = d.acaoPagamento || [];
+  $("#alertasPagamento").innerHTML = (alertas.length || acao.length)
+    ? '<div class="msg erro" style="margin-bottom:22px"><b>⚠ Dinheiro para resolver (' + (alertas.length + acao.length) + ')</b>' +
+      acao.map(r => "<br>" + esc(r.codigo || "") + " — " + esc(rotPagamento(r.pagamento_status)) + " (aba Reservas)").join("") +
+      alertas.map(a => "<br>" + esc(a.reserva_codigo || "") + " — " + esc(a.detalhe || a.tipo) +
+        (a.valor_centavos ? " · " + money(a.valor_centavos / 100) : "")).join("") + "</div>"
+    : "";
+
   if (!d.reservasHoje.length) {
     $("#reservasHoje").innerHTML = '<div class="vazio">Nenhuma reserva para hoje.</div>';
   } else {
     $("#reservasHoje").innerHTML =
       '<div class="scroll-x"><table><thead><tr><th>Hora</th><th>Código</th><th>Cliente</th><th>Telefone</th><th>Pessoas</th><th>Status</th></tr></thead><tbody>' +
       d.reservasHoje.map(r =>
-        "<tr><td>" + hLabel(r.hora) + "</td><td>" + r.codigo + "</td><td>" + esc(r.nome) +
+        "<tr><td>" + hLabel(r.hora) + "</td><td>" + esc(r.codigo) + "</td><td>" + esc(r.nome) +
         "</td><td>" + esc(r.telefone || "—") + "</td><td>" + r.pax +
         '</td><td><span class="pill ' + r.status + '">' + rotStatus(r.status) + "</span></td></tr>"
       ).join("") + "</tbody></table></div>";
@@ -629,14 +647,14 @@ async function carregarReservas() {
     d.reservas.map(r => {
       const orig = r.origem === "outro" && r.como_conheceu ? r.como_conheceu : (r.origem || "—");
       const ig = r.instagram_cliente ? '<br><span style="color:var(--gold)">@' + esc(r.instagram_cliente) + (r.seguiu_instagram ? " ✓" : "") + "</span>" : "";
-      return "<tr><td>" + dataBR(r.data) + "</td><td>" + hLabel(r.hora) + "</td><td>" + r.codigo +
+      return "<tr><td>" + esc(dataBR(r.data)) + "</td><td>" + hLabel(r.hora) + "</td><td>" + esc(r.codigo) +
         "</td><td>" + esc(r.nome) + ig + "</td><td>" + esc(r.telefone || "—") +
         (r.email ? "<br>" + esc(r.email) : "") +         "</td><td>" + esc(nomePlano(r.plano)) +
         "</td><td>" + textoPax(r) + (Number(r.banana_boat) > 0 ? '<br><span style="color:var(--gold)">+ banana boat: ' + Number(r.banana_boat) + "</span>" : "") + "</td><td>" + money(r.total) + "</td><td>" + esc(orig) +
         '</td><td><span class="pill ' + r.status + '">' + rotStatus(r.status) + "</span>" +
         (r.pagamento_status ? '<br><span style="color:var(--muted)">' + esc(rotPagamento(r.pagamento_status)) + "</span>" : "") +
         (r.saldo_forma === "presencial" && r.saldo_centavos > 0 ? '<br><span style="color:var(--muted)">saldo ' + money(r.saldo_centavos / 100) + " no dia</span>" : "") +
-        (r.saldo_link ? '<br><a href="' + esc(r.saldo_link) + '">link do saldo</a>' : "") +
+        (r.saldo_link && /^https:\/\//.test(r.saldo_link) ? '<br><a href="' + esc(r.saldo_link) + '" rel="noopener">link do saldo</a>' : "") +
         "</td><td>" +
         acoesReserva(r) + "</td></tr>" +
         (r.obs ? '<tr><td colspan="11" style="color:var(--muted);font-size:11px;padding-top:0">obs: ' + esc(r.obs) + "</td></tr>" : "");
@@ -651,7 +669,7 @@ async function carregarReservas() {
   }));
   $$("#tabelaReservas [data-excluir-teste]").forEach(btn => btn.addEventListener("click", async () => {
     if (!confirm("Excluir de vez a reserva " + btn.dataset.codigo + "? Use só para reservas de TESTE. Não dá para desfazer.")) return;
-    try { await api("/reservas/" + btn.dataset.excluirTeste, { method: "DELETE" }); aviso("Reserva " + esc(btn.dataset.codigo) + " excluída."); }
+    try { await api("/reservas/" + btn.dataset.excluirTeste, { method: "DELETE" }); aviso("Reserva " + btn.dataset.codigo + " excluída."); }
     catch (e) { aviso("Não excluiu: " + e.message, true); }
     carregarReservas();
   }));
@@ -663,13 +681,22 @@ async function carregarReservas() {
         aviso(d.repetido ? "O saldo já estava quitado." : "Saldo de " + money(d.valor) + " marcado como pago no dia.");
       } else if (btn.dataset.pag === "saldo") {
         const d = await api("/reservas/" + id + "/saldo", { method: "POST", body: "{}" });
-        aviso("Link opcional do saldo: " + esc(d.link));
+        aviso("Link opcional do saldo: " + d.link);
       } else if (btn.dataset.pag === "cancelar") {
         const d = await api("/reservas/" + id + "/cancelar", { method: "POST", body: "{}" });
         aviso(d.mensagem || "Reserva cancelada.");
       } else if (btn.dataset.pag === "devolver") {
         const d = await api("/reservas/" + id + "/devolver", { method: "POST", body: "{}" });
-        aviso(d.ok === false ? (d.erro || "O Asaas não estornou.") : "Devolução pedida ao Asaas.");
+        aviso(d.mensagem || d.erro || (d.ok === false ? "A devolução não saiu." : "Devolução pedida ao provedor."));
+      } else if (btn.dataset.pag === "estorno-feito") {
+        if (!confirm("Você já fez o estorno no app do provedor de pagamento?")) return;
+        const d = await api("/reservas/" + id + "/estorno-concluido", { method: "POST", body: "{}" });
+        aviso(d.mensagem || "Estorno marcado como feito.");
+      } else if (btn.dataset.pag === "reagendar") {
+        const data = prompt("Nova data (AAAA-MM-DD):"); if (!data) return;
+        const horaTxt = prompt("Novo horário de encontro (ex.: 8, 8.5 ou 11):"); if (!horaTxt) return;
+        const d = await api("/reservas/" + id + "/reagendar", { method: "POST", body: JSON.stringify({ data, hora: Number(horaTxt.replace(",", ".")) }) });
+        aviso(d.erro || "Reserva reagendada e confirmada.");
       }
       carregarReservas();
     } catch (e) { aviso("Falhou: " + e.message, true); carregarReservas(); }
@@ -679,21 +706,27 @@ async function carregarReservas() {
 function acoesReserva(r) {
   const b = [];
   if (r.pagamento_status === "sinal_pago" && r.status === "confirmada") {
-    b.push('<button class="btn sm primary" data-pag="presencial" data-id="' + r.id + '">saldo pago no dia</button>');
-    b.push('<button class="btn sm" data-pag="saldo" data-id="' + r.id + '">link do saldo (opcional)</button>');
+    b.push('<button class="btn sm primary" data-pag="presencial" data-id="' + esc(r.id) + '">saldo pago no dia</button>');
+    b.push('<button class="btn sm" data-pag="saldo" data-id="' + esc(r.id) + '">link do saldo (opcional)</button>');
   }
   if (r.pagamento_status === "pago_sem_vaga") {
-    b.push('<button class="btn sm" data-pag="devolver" data-id="' + r.id + '">devolver</button>');
+    b.push('<button class="btn sm primary" data-pag="reagendar" data-id="' + esc(r.id) + '">reagendar</button>');
+    b.push('<button class="btn sm danger" data-pag="devolver" data-id="' + esc(r.id) + '">devolver</button>');
   }
-  if (r.status !== "confirmada") b.push('<button class="btn sm" data-acao="confirmada" data-id="' + r.id + '">confirmar</button>');
-  if (r.status !== "nao_compareceu" && r.status !== "cancelada") b.push('<button class="btn sm" data-acao="nao_compareceu" data-id="' + r.id + '">faltou</button>');
+  if (r.pagamento_status === "estorno_manual" || r.pagamento_status === "devolucao_manual") {
+    b.push('<button class="btn sm primary" data-pag="estorno-feito" data-id="' + esc(r.id) + '">marcar estorno feito</button>');
+    if (r.pagamento_status === "devolucao_manual")
+      b.push('<button class="btn sm" data-pag="devolver" data-id="' + esc(r.id) + '">tentar devolver de novo</button>');
+  }
+  if (r.status !== "confirmada") b.push('<button class="btn sm" data-acao="confirmada" data-id="' + esc(r.id) + '">confirmar</button>');
+  if (r.status !== "nao_compareceu" && r.status !== "cancelada") b.push('<button class="btn sm" data-acao="nao_compareceu" data-id="' + esc(r.id) + '">faltou</button>');
   if (r.status !== "cancelada" && r.status !== "expirada") {
     if (r.pagamento_modalidade)
-      b.push('<button class="btn sm danger" data-pag="cancelar" data-id="' + r.id + '">cancelar (regra das 12 h)</button>');
-    else b.push('<button class="btn sm danger" data-acao="cancelada" data-id="' + r.id + '">cancelar</button>');
+      b.push('<button class="btn sm danger" data-pag="cancelar" data-id="' + esc(r.id) + '">cancelar (regra das 12 h)</button>');
+    else b.push('<button class="btn sm danger" data-acao="cancelada" data-id="' + esc(r.id) + '">cancelar</button>');
   }
   if (!r.pagamento_status || /^(aguardando|expirad|cancelad|falha_asaas)/.test(r.pagamento_status))
-    b.push('<button class="btn sm danger" data-excluir-teste="' + r.id + '" data-codigo="' + esc(r.codigo) + '">excluir (teste)</button>');
+    b.push('<button class="btn sm danger" data-excluir-teste="' + esc(r.id) + '" data-codigo="' + esc(r.codigo) + '">excluir (teste)</button>');
   return '<div class="acoes">' + b.join("") + "</div>";
 }
 
@@ -1020,14 +1053,14 @@ $("#listaParceiros").addEventListener("click", async e => {
     const capacidade = Number($("#barcoCap" + id).value), repasse = Number($("#barcoRep" + id).value);
     try { await api("/parceiros/" + id + "/barco", { method: "PATCH", body: JSON.stringify({ capacidade, repasse }) }); }
     catch (err) { return aviso("Erro: " + err.message, true); }
-    aviso("Barco de " + esc(b.dataset.nome) + " salvo: " + capacidade + " pessoas por saída, R$ " + repasse + " por pessoa.");
+    aviso("Barco de " + b.dataset.nome + " salvo: " + capacidade + " pessoas por saída, R$ " + repasse + " por pessoa.");
     return carregarParceiros();
   }
   if (b.dataset.excluirParceiro) {
     if (!confirm("Excluir de vez o parceiro " + b.dataset.nome + "? Use só para cadastros de TESTE. O QR dele para de funcionar e não dá para desfazer.")) return;
     try { await api("/parceiros/" + b.dataset.excluirParceiro, { method: "DELETE" }); }
     catch (err) { return aviso("Não excluiu: " + err.message, true); }
-    aviso("Parceiro " + esc(b.dataset.nome) + " excluído.");
+    aviso("Parceiro " + b.dataset.nome + " excluído.");
     return carregarParceiros();
   }
   if (b.dataset.novoLink) {
@@ -1183,13 +1216,13 @@ async function carregarOrigem() {
   $("#barrasOrigem").innerHTML = d.porOrigem.length ? d.porOrigem.map(o => {
     const pct = Math.round(Number(o.n) / total * 100);
     return '<div class="lin"><span>' + esc(o.origem || "—") + '</span><span class="trilho"><span class="fill" style="width:' + pct + '%"></span></span>' +
-      '<span style="text-align:right">' + o.n + " res · " + money(o.receita) + "</span></div>";
+      '<span style="text-align:right">' + Number(o.n || 0) + " res · " + money(o.receita) + "</span></div>";
   }).join("") : '<div class="vazio">Sem reservas no período.</div>';
 
   const ti = $("#tabelaInstagram");
   ti.innerHTML = d.instagram.length ?
     "<thead><tr><th>Data</th><th>Código</th><th>Cliente</th><th>@ Instagram</th><th>Marcou seguir</th><th>Status</th></tr></thead><tbody>" +
-    d.instagram.map(r => "<tr><td>" + dataBR(r.data) + "</td><td>" + r.codigo + "</td><td>" + esc(r.nome) +
+    d.instagram.map(r => "<tr><td>" + esc(dataBR(r.data)) + "</td><td>" + esc(r.codigo) + "</td><td>" + esc(r.nome) +
       '</td><td style="color:var(--gold)">@' + esc(r.instagram_cliente) + "</td><td>" + (r.seguiu_instagram ? "sim" : "não") +
       '</td><td><span class="pill ' + r.status + '">' + rotStatus(r.status) + "</span></td></tr>").join("") + "</tbody>"
     : '<tbody><tr><td class="vazio">Ninguém informou o Instagram ainda.</td></tr></tbody>';
@@ -1237,20 +1270,24 @@ $("#salvarConfig").addEventListener("click", async () => {
 
 /* ------- utilidades ------- */
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-function rotStatus(s) { return { pendente: "pendente", confirmada: "confirmada", cancelada: "cancelada", nao_compareceu: "faltou", expirada: "expirada" }[s] || s; }
+function rotStatus(s) { return { pendente: "pendente", confirmada: "confirmada", cancelada: "cancelada", nao_compareceu: "faltou", expirada: "expirada" }[s] || String(s == null ? "" : s); }
 function rotPagamento(s) {
   return {
-    aguardando: "aguardando Pix", sinal_pago: "sinal pago · saldo no dia", quitado: "quitado",
-    sem_devolucao: "cancelada sem devolução", estorno_solicitado: "estorno pedido", estorno_manual: "estorno manual",
-    sinal_retido: "sinal retido", pago_sem_vaga: "pago sem vaga", devolucao_solicitada: "devolução pedida",
-    devolucao_manual: "devolução manual", falha_asaas: "falha no pagamento"
-  }[s] || s;
+    aguardando: "aguardando pagamento", sinal_pago: "sinal pago · saldo no dia", quitado: "quitado",
+    sem_devolucao: "cancelada sem devolução", estorno_solicitado: "estorno pedido",
+    estorno_manual: "⚠ ESTORNO PENDENTE — devolver no app do provedor e marcar feito",
+    estorno_concluido: "estorno concluído",
+    sinal_retido: "sinal retido", pago_sem_vaga: "⚠ PAGO SEM VAGA — reagendar ou devolver",
+    devolucao_solicitada: "devolução pedida",
+    devolucao_manual: "⚠ DEVOLUÇÃO PENDENTE — devolver no app do provedor e marcar feito",
+    falha_asaas: "falha no pagamento"
+  }[s] || String(s == null ? "" : s);
 }
 function textoPax(r) {
-  if (Number(r.criancas) > 0) return r.pax + " (" + r.adultos + " pagam + " + r.criancas + " crianças)";
-  return String(r.pax);
+  if (Number(r.criancas) > 0) return Number(r.pax) + " (" + Number(r.adultos) + " pagam + " + Number(r.criancas) + " crianças)";
+  return String(Number(r.pax) || 0);
 }
-function nomePlano(id) { return { essencial: "Trindade Essencial", adventure: "Trindade Adventure", boat: "Trindade Boat", galhetas: "Praia das Galhetas", "praia-do-sono": "Praia do Sono", pescaria: "Pescaria embarcada" }[id] || id; }
+function nomePlano(id) { return { essencial: "Trindade Essencial", adventure: "Trindade Adventure", boat: "Trindade Boat", galhetas: "Praia das Galhetas", "praia-do-sono": "Praia do Sono", pescaria: "Pescaria embarcada", diversao: "Trindade Diversão" }[id] || String(id == null ? "" : id); }
 
 /* quem está logado (Cloudflare Access injeta no header; o Worker não devolve,
    mas o e-mail aparece no cabeçalho do Access — deixamos genérico) */
@@ -1399,7 +1436,7 @@ function desenharClientes() {
       const ab = c.chave === crmAberto;
       return '<tr class="cli-linha" data-cliente="' + esc(c.chave) + '"><td><b>' + esc(c.nome) + "</b>" + (c.recorrente ? ' <span class="etq fechou">recorrente</span>' : "") + (c.nota ? ' <span title="tem nota">📝</span>' : "") +
         "</td><td>" + esc(c.telefone || "—") + (c.instagram ? '<br><span style="color:var(--gold)">@' + esc(c.instagram) + "</span>" : "") +
-        '</td><td><span class="etq ' + c.etapa + '">' + esc(NOME_ETAPA[c.etapa] || c.etapa) + "</span></td><td>" + c.passeios + " (" + c.pessoas + " pax)</td><td>" + money(c.gasto) +
+        '</td><td><span class="etq ' + c.etapa + '">' + esc(NOME_ETAPA[c.etapa] || c.etapa) + "</span></td><td>" + Number(c.passeios || 0) + " (" + Number(c.pessoas || 0) + " pax)</td><td>" + money(c.gasto) +
         "</td><td>" + (c.ultima ? dataBR(c.ultima) : "—") + "</td><td>" + (c.proximo ? "<b>" + dataBR(c.proximo) + "</b>" : "—") + "</td><td>" + esc(nomeOrigem(c.origem || "outro")) + "</td></tr>" +
         (ab ? detalheCliente(c) : "");
     }).join("") + "</tbody>";
@@ -1527,7 +1564,7 @@ async function carregarEntrada(silencioso) {
     return '<div class="entrada-item"><div><span class="quando">' + esc(r.codigo) + " · chegou " + ha(r.criado_em) + (r.expira_em ? " · vence " + esc(new Date(r.expira_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })) : "") + "</span><br><b>" + esc(r.nome) + '</b><div class="meta">' +
       esc(nomePlano(r.plano)) + " · " + dataBR(r.data) + " às " + hLabel(r.hora) + " · " + textoPax(r) + " · " + money(r.total) + (r.obs ? "<br>obs: " + esc(r.obs) : "") + "</div></div>" +
       '<div class="acoes">' + (wa ? '<a class="btn sm" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") +
-      '<button class="btn sm primary" data-entrada="confirmada" data-id="' + r.id + '">Confirmar</button><button class="btn sm danger" data-entrada="cancelada" data-id="' + r.id + '">Recusar</button></div></div>';
+      '<button class="btn sm primary" data-entrada="confirmada" data-id="' + esc(r.id) + '">Confirmar</button><button class="btn sm danger" data-entrada="cancelada" data-id="' + esc(r.id) + '">Recusar</button></div></div>';
   }).join("") : '<p class="vazio">Nenhum pedido esperando. 🎉</p>';
 }
 $("#entradaLista").addEventListener("click", async e => {
@@ -1556,8 +1593,8 @@ async function carregarCustos() {
     .map(([k, v]) => '<div class="kpi"><div class="k">' + k + '</div><div class="v">' + v + "</div></div>").join("");
   $("#tabelaCustos").innerHTML = d.custos.length
     ? "<thead><tr><th>Data</th><th>Grupo</th><th>Categoria</th><th>Descrição</th><th>Valor</th><th></th></tr></thead><tbody>" + d.custos.map(c =>
-      "<tr><td>" + dataBR(c.data) + "</td><td>" + esc(c.grupo) + "</td><td>" + esc(c.categoria) + "</td><td>" + esc(c.descricao || "—") + "</td><td>" + money(c.valor) + "</td><td>" +
-      (c.auto ? '<span class="etq">automático</span>' : '<button class="btn sm danger" data-remover-custo="' + c.id + '">excluir</button>') + "</td></tr>").join("") + "</tbody>"
+      "<tr><td>" + esc(dataBR(c.data)) + "</td><td>" + esc(c.grupo) + "</td><td>" + esc(c.categoria) + "</td><td>" + esc(c.descricao || "—") + "</td><td>" + money(c.valor) + "</td><td>" +
+      (c.auto ? '<span class="etq">automático</span>' : '<button class="btn sm danger" data-remover-custo="' + esc(c.id) + '">excluir</button>') + "</td></tr>").join("") + "</tbody>"
     : '<tbody><tr><td class="vazio">Nenhum custo no período.</td></tr></tbody>';
 }
 $("#formCusto").addEventListener("submit", async e => {
@@ -1592,10 +1629,10 @@ async function carregarRelatorio() {
       (i % cada === 0 ? '<text class="eixo" x="' + (i * lw + lw / 2) + '" y="' + (H - 5) + '" text-anchor="middle">' + d.slice(8, 10) + "/" + d.slice(5, 7) + "</text>" : "");
   }).join("") + "</svg>";
   $("#rPlanos").innerHTML = "<thead><tr><th>Passeio</th><th>Reservas</th><th>Pessoas</th><th>Receita</th></tr></thead><tbody>" +
-    (r.porPlano.length ? r.porPlano.map(x => "<tr><td>" + esc(x.nome) + "</td><td>" + x.reservas + "</td><td>" + x.pessoas + "</td><td>" + money(x.receita) + "</td></tr>").join("") : '<tr><td class="vazio" colspan="4">Sem passeios no período.</td></tr>') + "</tbody>";
+    (r.porPlano.length ? r.porPlano.map(x => "<tr><td>" + esc(x.nome) + "</td><td>" + Number(x.reservas || 0) + "</td><td>" + Number(x.pessoas || 0) + "</td><td>" + money(x.receita) + "</td></tr>").join("") : '<tr><td class="vazio" colspan="4">Sem passeios no período.</td></tr>') + "</tbody>";
   $("#rCustos").innerHTML = "<thead><tr><th>Grupo</th><th>Categoria</th><th>Valor</th></tr></thead><tbody>" +
     (r.custosPorCategoria.length ? r.custosPorCategoria.map(x => "<tr><td>" + esc(x.grupo) + "</td><td>" + esc(x.categoria) + "</td><td>" + money(x.valor) + "</td></tr>").join("") : '<tr><td class="vazio" colspan="3">Sem custos no período.</td></tr>') + "</tbody>";
-  $("#rStatus").innerHTML = r.status.length ? r.status.map(s => '<span class="pill ' + esc(s.status) + '" style="margin:0 6px 6px 0">' + rotStatus(s.status) + ": " + s.n + "</span>").join("") : '<p class="vazio">Nenhuma reserva no período.</p>';
+  $("#rStatus").innerHTML = r.status.length ? r.status.map(s => '<span class="pill ' + esc(s.status) + '" style="margin:0 6px 6px 0">' + esc(rotStatus(s.status)) + ": " + Number(s.n || 0) + "</span>").join("") : '<p class="vazio">Nenhuma reserva no período.</p>';
 }
 $("#rImprimir").addEventListener("click", () => window.print());
 $("#rCsv").addEventListener("click", () => {

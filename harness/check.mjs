@@ -144,7 +144,7 @@ checar("varredura de segredos concluída", true);
 
 // ---------- 8. Monitoramento de indicação (22/12/2026) ----------
 checar("comissão inclui pousada ativa (ehComissionado)", /ehComissionado = tipo => ehPessoa\(tipo\) \|\| tipo === "Pousada"/.test(workerJs));
-checar("registrarIndicacao usa ehComissionado", /ehComissionado\(p\.tipo\) && p\.status === "ativo"/.test(workerJs));
+checar("registrarIndicacao comissiona os mesmos tipos de ehComissionado", workerJs.includes("p.tipo IN ('Vendedor','Barqueiro','Guia','Pousada')") && workerJs.includes("p.status = 'ativo'"));
 checar("mensagem WhatsApp leva linha de indicação", appJs.includes("linhaWhatsApp") && appJs.includes("Indicação: ${nome} (${codigo})"));
 checar("reserva manual aceita indicado_por validado", workerJs.includes("b.indicado_por") && workerJs.includes("Parceiro indicador não encontrado"));
 checar("reserva manual permite comissão já paga", workerJs.includes("b.comissao_paga === true") && workerJs.includes("INSERT OR IGNORE INTO comissoes_pagas"));
@@ -158,6 +158,13 @@ checar("InfinitePay: sem chave no código (só env opcional)", !/inchk_[A-Za-z0-
 checar("reserva sem encaminhamento WhatsApp", !indexHtml.includes('value="whatsapp"') && !appJs.includes("Enviar reserva paga no WhatsApp") && !appJs.includes("pagamentoIndisponivel"));
 checar("tentar pagar de novo no site", appJs.includes("/api/pagamento/novo-link") && workerJs.includes("novoLinkInfinitePay"));
 checar("migração 0011 da InfinitePay existe", existsSync(join(RAIZ, "migracoes", "0011_infinitepay_cobrancas.sql")));
+// ---------- 9. Correção dinheiro (22/12/2026) ----------
+checar("migração 0012 (alertas/reconciliação/UNIQUE txn) existe", existsSync(join(RAIZ, "migracoes", "0012_dinheiro_alertas_reconciliacao.sql")));
+checar("InfinitePay fail-closed (chave ou INFINITEPAY_ATIVO=1)", workerJs.includes('env.INFINITEPAY_ATIVO === "1"'));
+checar("novo-link no portão público (Origin + rate-limit)", workerJs.includes('"/api/pagamento/novo-link": { tipos:'));
+checar("estorno pendente manual explícito (nunca nada_pago com cobrança paga)", workerJs.includes("pendente_manual") && workerJs.includes("pagamento_alertas"));
+checar("encontro de barco no retorno usa PLANOS_COM_BARQUEIRO", workerJs.includes("PLANOS_COM_BARQUEIRO.includes(c.plano)"));
+checar("comissão por pagante (registrarIndicacao com adultos)", workerJs.includes("registrarIndicacao(env, id, b.indicacao, d.adultos)"));
 
 console.log(`\n${total - falhas}/${total} verificações passaram${falhas ? ` — ${falhas} FALHA(S)` : ""}.`);
 process.exit(falhas ? 1 : 0);

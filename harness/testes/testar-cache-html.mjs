@@ -18,7 +18,7 @@ for (const r of ROTAS) {
   checar(`cache ${r}: a 2ª resposta vem do cache (HIT)`, b.headers.get("x-html-cache") === "HIT", b.headers.get("x-html-cache"));
   checar(`cache ${r}: corpo do HIT idêntico ao da montagem`, hash(ta) === hash(tb), hash(ta) + " × " + hash(tb));
   checar(`cache ${r}: navegador continua com max-age=0, must-revalidate`, /max-age=0/.test(b.headers.get("cache-control") || "") && /must-revalidate/.test(b.headers.get("cache-control") || ""), b.headers.get("cache-control"));
-  checar(`cache ${r}: headers de segurança e CSP preservados no HIT`, !!b.headers.get("strict-transport-security") && !!b.headers.get("content-security-policy-report-only") && /text\/html/.test(b.headers.get("content-type") || ""));
+  checar(`cache ${r}: headers de segurança e CSP preservados no HIT`, !!b.headers.get("strict-transport-security") && !!b.headers.get("content-security-policy") && !b.headers.has("content-security-policy-report-only") && /text\/html/.test(b.headers.get("content-type") || ""));
 }
 {
   const a = await fetch(BASE + "/?utm_source=teste&fonte=parceiro-abcdefg2");

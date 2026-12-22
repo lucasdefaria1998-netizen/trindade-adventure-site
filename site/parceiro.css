@@ -120,3 +120,15 @@ body.parceiro-body .btn-secundario:hover{background:#eef5ef !important}
 .painel-graf .g-dia.ativo .g-barra,.painel-graf .g-dia:hover .g-barra{fill:#14231a}
 .comodidades .btn{flex-basis:100%}
 @media (min-width:560px){.comodidades .btn{flex-basis:auto;margin-left:auto}}
+
+/* Correção total 22/12/2026: contraste do selo (branco sobre #a87b2b falhava) e toque. */
+.folheto-selo{background:#7c5a1a}
+.folheto a,.parceiro-pagina a{min-height:44px;display:inline-flex;align-items:center}
+/* 22/12/2026: upload com botão próprio em pt-BR (sem "Choose File" do navegador) */
+.parceiro-foto{position:relative}
+.parceiro-foto .foto-arquivo{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.parceiro-foto .botao-foto{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #0a4526;border-radius:10px;background:#fff;color:#0a4526;font-weight:600;cursor:pointer}
+.parceiro-foto .foto-arquivo:focus-visible + .botao-foto{outline:2px solid #0d6b38;outline-offset:2px}
+.parceiro-foto .nome-arquivo{font-size:13px;font-weight:400;color:#5b6a60;overflow-wrap:anywhere}
+.parceiro-folheto[hidden]{display:none!important}
+.parceiro-ok .parceiro-qrs:has(.qr-caixa[hidden]){grid-template-columns:minmax(0,420px);justify-content:center}

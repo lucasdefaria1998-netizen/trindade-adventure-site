@@ -6,8 +6,8 @@
 <title>Painel do parceiro | Trindade Adventure</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/estilo.min.css?v=20261202-comodidades">
-<link rel="stylesheet" href="/parceiro.css?v=20261202-crm">
+<link rel="stylesheet" href="/estilo.min.css?v=20261222-correcao-total">
+<link rel="stylesheet" href="/parceiro.css?v=20261222-correcao-total">
 </head>
 <body class="parceiro-body">
 <main class="parceiro-pagina parceiro-pagina-larga">
@@ -16,19 +16,19 @@
     <h1 id="pTitulo">Painel do parceiro</h1>
     <p id="pSub">Carregando…</p>
   </header>
-  <p class="parceiro-aviso" id="pPendente" hidden>Seu cadastro está <b>em aprovação</b>. Os QR codes já podem ser impressos; o voucher passa a valer assim que a Trindade Adventure aprovar.</p>
+  <p class="parceiro-aviso" id="pPendente" hidden>Seu cadastro está em aprovação. Os QR Codes já podem ser impressos; a parceria passa a valer assim que a Trindade Adventure aprovar.</p>
 
   <p class="parceiro-ajuda" id="pRepasse" hidden></p>
   <section class="parceiro-resumo" id="pResumo" hidden>
     <div><b id="pQtd">0</b><span id="rQtd">vouchers</span></div>
     <div><b id="pPessoas">0</b><span id="rPessoas">pessoas</span></div>
     <div><b id="pValor">R$ 0</b><span id="rValor">em vouchers</span></div>
-    <div><b id="pScans">0</b><span>leituras do QR de indicação</span></div>
+    <div><b id="pScans">0</b><span>leituras do QR Code de indicação</span></div>
   </section>
 
   <div class="painel-busca" id="pBusca" hidden>
     <button class="painel-mic" id="pMic" type="button" aria-label="Falar com o painel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-    <span id="pMicDica">Toque e fale: “minhas vendas”, “imprimir QR”, “o que tenho no restaurante”, “atualizar”.</span>
+    <span id="pMicDica">Toque e fale: “minhas indicações”, “imprimir QR Code”, “atualizar”.</span>
   </div>
 
   <section class="parceiro-cartao" id="pGrafico" hidden>
@@ -39,7 +39,7 @@
 
   <section class="parceiro-cartao" id="pComodidades" hidden>
     <h2>O que o seu restaurante oferece</h2>
-    <p class="parceiro-ajuda">Marque o que tem. Aparece para os clientes na página de parceiros da Trindade Adventure.</p>
+    <p class="parceiro-ajuda">Marque o que tem. Aparece para os clientes na página “Onde usar meu voucher” da Trindade Adventure.</p>
     <form id="pComForm" class="comodidades">
       <label><input type="checkbox" name="comodidades" value="pe_na_areia"> Pé na areia</label>
       <label><input type="checkbox" name="comodidades" value="cadeira_guarda_sol"> Cadeira e guarda-sol</label>
@@ -53,14 +53,14 @@
 
   <section class="parceiro-qrs" id="pQrs" hidden>
     <div class="qr-caixa" id="caixaVoucher">
-      <h2>QR do voucher</h2>
-      <p>Para o balcão. O turista lê no dia do passeio e confirma o voucher aqui.</p>
+      <h2>QR Code do voucher</h2>
+      <p>Para o balcão. O cliente lê no dia do passeio, digita o código da reserva e confirma o voucher aqui.</p>
       <div class="qr-img" id="qrVoucher"></div>
       <code id="urlVoucher"></code>
       <button class="btn btn-secundario" type="button" data-imprimir="voucher">Imprimir</button>
     </div>
     <div class="qr-caixa">
-      <h2>QR de indicação</h2>
+      <h2>QR Code de indicação</h2>
       <p>Para cartões e adesivos. Leva o cliente ao site da Trindade Adventure com a sua indicação.</p>
       <div class="qr-img" id="qrIndicacao"></div>
       <code id="urlIndicacao"></code>
@@ -78,6 +78,6 @@
   <p class="parceiro-ajuda">Guarde o endereço desta página (favoritos): ele é o seu acesso. Não compartilhe.</p>
 </main>
 <script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
-<script src="/painel-parceiro.js?v=20261202-crm2" defer></script>
+<script src="/painel-parceiro.js?v=20261222-correcao-total" defer></script>
 </body>
 </html>

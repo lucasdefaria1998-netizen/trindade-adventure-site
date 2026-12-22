@@ -29,13 +29,15 @@ const DB = {
 globalThis.fetch = async url => {
   if (String(url).startsWith("https://challenges.cloudflare.com/"))
     return new Response(JSON.stringify({ success: true, hostname: "example.com", metadata: { result_with_testing_key: true } }), { headers: { "content-type": "application/json" } });
+  if (String(url) === "http://infinitepay.teste/links")
+    return Response.json({ url: "https://link.infinitepay.io/trindade-adventure/teste" });
   throw new Error("fetch inesperado: " + url);
 };
 const src = readFileSync(new URL("../../site/_worker.js", import.meta.url), "utf8");
 const w = await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
 const ORIGEM = "https://trindadeadventury.com.br";
 const ENV = { DB, ASSETS: { fetch: async () => new Response(readFileSync(new URL("../../site/index.html", import.meta.url), "utf8"), { headers: { "content-type": "text/html; charset=utf-8" } }) },
-  TURNSTILE_SECRET: "1x0000000000000000000000000000000AA", ADMIN_KEY: "admin-teste", CRIAR_ESQUEMA: "1", INFINITEPAY_DESLIGADO: "1" };
+  TURNSTILE_SECRET: "1x0000000000000000000000000000000AA", ADMIN_KEY: "admin-teste", CRIAR_ESQUEMA: "1", INFINITEPAY_ATIVO: "1", INFINITEPAY_API_URL: "http://infinitepay.teste" };
 
 const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 const data = new Date(hoje + "T12:00:00Z"); data.setUTCDate(data.getUTCDate() + 6);
@@ -51,7 +53,7 @@ async function reservar(extra) {
 
 for (const [plano, preco] of [["galhetas", 200], ["praia-do-sono", 250]]) {
   const r = await reservar({ plano });
-  checar(`reserva ${plano} fecha (200)`, r.status === 200 && !!r.corpo?.codigo, JSON.stringify(r).slice(0, 200));
+  checar(`reserva ${plano} fecha até o pagamento (200 + link, código só após pagar)`, r.status === 200 && !!r.corpo?.pagamento?.link && !r.corpo?.codigo, JSON.stringify(r).slice(0, 200));
   const linha = db.prepare("SELECT total, voucher, hora FROM reservas WHERE plano = ? ORDER BY criado_em DESC LIMIT 1").get(plano);
   checar(`${plano} total R$ ${preco * 2} p/ 2 pax`, Number(linha?.total) === preco * 2, JSON.stringify(linha));
   checar(`${plano} voucher 0`, Number(linha?.voucher) === 0, JSON.stringify(linha));

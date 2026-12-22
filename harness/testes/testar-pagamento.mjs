@@ -1,4 +1,8 @@
-// Testes da regra de pagamento online (Asaas, só Pix) de todos os passeios com preço e horário fixos: 30% ou 100%
+// Testes da regra de pagamento online legada (Asaas) — InfinitePay desligada de propósito
+// neste arquivo (INFINITEPAY_DESLIGADO=1) e pausa do Asaas desligada por env só aqui
+// (PAGAMENTO_PAUSADO=0), para continuar cobrindo sinal/saldo/estorno do código Asaas.
+// O fluxo InfinitePay atual é coberto por testar-infinitepay-unit.mjs e
+// testar-dinheiro-correcoes.mjs. de todos os passeios com preço e horário fixos: 30% ou 100%
 // para outro dia, 100% no mesmo dia, código logo após o pagamento (webhook), link do saldo (painel e automático 12 h
 // antes), cancelamento com sinal retido aos 15 min da saída, pago sem vaga (reagendar / devolver).
 //
@@ -137,6 +141,7 @@ const ENV_ON = {
   } },
   TURNSTILE_SECRET: "1x0000000000000000000000000000000AA", CRIAR_ESQUEMA: "1", // 22/12/2026: DDL gateado desde 21/12; banco local de teste precisa criar o esquema
   PAGAMENTO_ONLINE: "1", ASAAS_API_KEY: "chave-asaas-de-teste", ASAAS_WEBHOOK_TOKEN: TOKEN, ASAAS_API_URL: "http://asaas.teste",
+  INFINITEPAY_DESLIGADO: "1", PAGAMENTO_PAUSADO: "0",
   ADMIN_KEY: "admin-teste",
   AVISOS: { fetch: async (url, opts) => { avisos.push(JSON.parse(opts.body)); return new Response(JSON.stringify({ ok: true }), { status: 200 }); } }
 };
@@ -212,7 +217,7 @@ const pagar = (ckId, evento = "CHECKOUT_PAID", id = "evt_" + (++seqEv)) => webho
 // ======================= desligado: nada muda =======================
 {
   const r = await reservar({}, ENV_OFF);
-  checar("D1  desligado: trilha segue o fluxo antigo (código + WhatsApp, sem pagamento)", r.status === 200 && /^TA-/.test(r.corpo.codigo) && r.corpo.whatsapp && !r.corpo.pagamento, JSON.stringify(r));
+  checar("D1  desligado: reserva NÃO cai no WhatsApp nem segura vaga (503 claro, sem código)", r.status === 503 && r.corpo.motivo === "pagamento_indisponivel" && !r.corpo.codigo && !r.corpo.whatsapp, JSON.stringify(r));
   const disp = await getJSON("/api/disponibilidade?data=" + AMANHA, ENV_OFF);
   checar("D1  desligado: /api/disponibilidade sem pagamentoOnline", disp.status === 200 && !("pagamentoOnline" in disp.corpo));
   const wh = await webhook({ id: "evt_x", event: "CHECKOUT_PAID", checkout: { id: "x" } }, TOKEN, ENV_OFF);
@@ -229,7 +234,7 @@ const pagar = (ckId, evento = "CHECKOUT_PAID", id = "evt_" + (++seqEv)) => webho
   checar("T0  versão de termo diferente da atual → 422 e nenhuma chamada ao Asaas", velho.status === 422 && asaasPedidos.length === 0, JSON.stringify(velho));
   const html = readFileSync(new URL("../../site/index.html", import.meta.url), "utf8");
   const textoOff = w.textoTermosDe(html, false);
-  checar("T0  v0-provisorio reusa o texto já publicado dos Termos (sem texto novo)", textoOff.length > 200 && textoOff.includes("O cancelamento é gratuito até 12 horas antes da saída") && textoOff.includes("valor total via Pix") && textoOff.includes("voucher é usado") && !/snorkel incluso/.test(textoOff), textoOff.slice(0, 180));
+  checar("T0  v0-provisorio reusa o texto já publicado dos Termos (sem texto novo)", textoOff.length > 200 && /O cancelamento é gratuito até 12 ?h(?:oras)? antes da saída/.test(textoOff) && textoOff.includes("InfinitePay") && textoOff.includes("voucher é usado") && !/snorkel incluso/.test(textoOff), textoOff.slice(0, 180));
   const hash = await w.hashTexto(w.textoTermosDe(html, true));
   checar("T0  hash SHA-256 do texto tem 64 hex", /^[a-f0-9]{64}$/.test(hash) && hash === await w.hashTexto(w.textoTermosDe(html, true)), hash);
   const okAceite = await reservar({ consentiuWhatsapp: false, pagamento: "sinal" });
@@ -272,7 +277,7 @@ const pagar = (ckId, evento = "CHECKOUT_PAID", id = "evt_" + (++seqEv)) => webho
 {
   const disp = await getJSON("/api/disponibilidade?data=" + AMANHA);
   const p = disp.corpo.pagamentoOnline;
-  checar("L1  ligado: disponibilidade informa os passeios com pagamento (todos de PLANOS), 30% e o 'hoje' de Trindade", p && p.planos.join() === "essencial,adventure,boat,diversao" && p.percentualSinal === 30 && p.hoje === HOJE, JSON.stringify(p));
+  checar("L1  ligado: disponibilidade informa os passeios com pagamento (todos de PLANOS), 100% integral sem percentualSinal e o 'hoje' de Trindade", p && p.planos.join() === "essencial,adventure,boat,galhetas,praia-do-sono,diversao" && p.somenteIntegral === true && p.percentual === 100 && !("percentualSinal" in p) && p.hoje === HOJE, JSON.stringify(p));
   relogio("2026-10-27T02:30:00Z"); // 23:30 de 26/10 em Trindade (já é 27/10 em UTC)
   const d2 = await getJSON("/api/disponibilidade?data=" + AMANHA);
   checar("L1  'hoje' segue o fuso de Trindade, não o UTC (23h30 de 26/10)", d2.corpo.pagamentoOnline.hoje === HOJE, d2.corpo.pagamentoOnline.hoje);
@@ -355,7 +360,7 @@ let refSinal, idSinal;
 {
   const r = await reservar({ plano: "adventure", hora: 8, pagamento: "integral" });
   const pg = r.corpo.pagamento;
-  checar("I1  Adventure amanhã + 100%: cobra o total (R$ 150), saldo 0", r.status === 200 && pg.valor === 150 && pg.saldo === 0 && pg.modalidade === "integral", JSON.stringify(r.corpo));
+  checar("I1  Adventure amanhã + 100%: cobra o total (R$ 130, preço de 22/12/2026), saldo 0", r.status === 200 && pg.valor === 130 && pg.saldo === 0 && pg.modalidade === "integral", JSON.stringify(r.corpo));
   await pagar(checkoutPorRef(pg.ref));
   const res = reservaPorRef(pg.ref);
   checar("I1  pago: confirmada e 'quitado'", res.status === "confirmada" && res.pagamento_status === "quitado");
@@ -444,7 +449,7 @@ let refSinal, idSinal;
   const boat = await reservar({ plano: "boat", hora: 8.5, pagamento: "sinal" });
   checar("F3  Boat também paga online: 30% de R$ 400 = R$ 120, saldo R$ 280, sem código antes do pagamento", boat.status === 200 && boat.corpo.pagamento && boat.corpo.pagamento.valor === 120 && boat.corpo.pagamento.saldo === 280 && !boat.corpo.codigo && asaasPedidos.length === 1 && asaasPedidos[0].corpo.billingTypes.join() === "PIX,CREDIT_CARD", JSON.stringify(boat.corpo));
   const precos = src.match(/essencial: \{[^}]*preco: (\d+)/)[1] + "/" + src.match(/adventure: \{[^}]*preco: (\d+)/)[1] + "/" + src.match(/boat: \{[^}]*preco: (\d+)/)[1];
-  checar("F3  preços dos planos (80/150/400)", precos === "80/150/400", precos);
+  checar("F3  preços dos planos (80/130/400)", precos === "80/130/400", precos);
 }
 
 // ======================= saldo no dia: sem cobrança automática e sem cancelar =======================
@@ -466,7 +471,7 @@ let refT1, idT1, refT2, idT2;
   checar("T1  rota de tarefas: sem TAREFAS_TOKEN configurado → 404; token errado → 401", (await tarefa("x", ENV_ON)).status === 404 && (await tarefa("errado")).status === 401 && (await tarefa(null)).status === 401);
   relogio("2026-10-28T00:30:00Z"); // faltam menos de 12 h para a saída das 9h20
   const t1 = await tarefa();
-  checar("T1  tarefa perto da saída não cobra saldo nem cancela", t1.status === 200 && t1.corpo.saldosGerados === 0 && t1.corpo.cancelados === 0 && asaasPedidos.length === 0, JSON.stringify(t1.corpo));
+  checar("T1  tarefa perto da saída não cobra saldo nem cancela (só reconcilia InfinitePay, desligada aqui)", t1.status === 200 && t1.corpo.reconciliadas === 0 && asaasPedidos.length === 0 && reservaPorRef(refT1).status === "confirmada", JSON.stringify(t1.corpo));
   relogio("2026-10-28T13:30:00Z"); // 10h30, depois da saída das 9h20 e do antigo corte de 15 min
   const gDepois = await getJSON("/api/disponibilidade?data=" + D3);
   const ainda = reservaPorRef(refT1);
@@ -716,7 +721,7 @@ async function cancelarCliente(codigo, telefone) {
   const DB_PROIBIDO = { prepare: () => { tocouDB = true; throw new Error("não devia tocar o D1"); } };
   await w.default.scheduled({ cron: "*/5 * * * *" }, { ...ENV_OFF, DB: DB_PROIBIDO }, { waitUntil: p => p });
   await w.default.scheduled({ cron: "*/5 * * * *" }, { DB: DB_PROIBIDO }, { waitUntil: p => p });
-  checar("O1  desligado: /api/tarefas/pagamento → 404 e scheduled sai sem tocar o D1", rt.status === 404 && !tocouDB && sqls.length === 0, `${rt.status} ${tocouDB} ${sqls.length}`);
+  checar("O1  desligado: tarefa com token responde 200 sem tocar o D1 (sem token é 404, ver T1) e scheduled idem", rt.status === 200 && !tocouDB && sqls.length === 0, `${rt.status} ${tocouDB} ${sqls.length}`);
 }
 
 console.log(`\n${total - falhas}/${total} verificações passaram${falhas ? ` — ${falhas} FALHA(S)` : ""}.\n`);

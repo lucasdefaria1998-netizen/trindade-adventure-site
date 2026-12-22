@@ -28,13 +28,15 @@ const DB = {
 globalThis.fetch = async url => {
   if (String(url).startsWith("https://challenges.cloudflare.com/"))
     return new Response(JSON.stringify({ success: true, hostname: "example.com", metadata: { result_with_testing_key: true } }), { headers: { "content-type": "application/json" } });
+  if (String(url) === "http://infinitepay.teste/links")
+    return Response.json({ url: "https://link.infinitepay.io/trindade-adventure/teste" });
   throw new Error("fetch inesperado: " + url);
 };
 const src = readFileSync(new URL("../../site/_worker.js", import.meta.url), "utf8");
 const w = await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
 const ORIGEM = "https://trindadeadventury.com.br";
 const ENV = { DB, ASSETS: { fetch: async () => new Response(readFileSync(new URL("../../site/index.html", import.meta.url), "utf8"), { headers: { "content-type": "text/html; charset=utf-8" } }) },
-  TURNSTILE_SECRET: "1x0000000000000000000000000000000AA", ADMIN_KEY: "chave-de-teste-local", CRIAR_ESQUEMA: "1", INFINITEPAY_DESLIGADO: "1" };
+  TURNSTILE_SECRET: "1x0000000000000000000000000000000AA", ADMIN_KEY: "chave-de-teste-local", CRIAR_ESQUEMA: "1", INFINITEPAY_ATIVO: "1", INFINITEPAY_API_URL: "http://infinitepay.teste" };
 const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 const ontem = new Date(hoje + "T12:00:00Z"); ontem.setUTCDate(ontem.getUTCDate() - 1);
 const DATA_ONTEM = ontem.toISOString().slice(0, 10);
@@ -109,7 +111,8 @@ inserir("pend2345", "Pendente Teste", "Vendedor", "pendente");
     headers: { origin: ORIGEM, "content-type": "application/json", "cf-connecting-ip": "10.8.8.8" },
     body: JSON.stringify(corpo) }), ENV);
   const j = await r.json().catch(() => ({}));
-  const linha = j.codigo ? db.prepare("SELECT indicado_por, comissao_valor FROM reservas WHERE codigo = ?").get(j.codigo) : null;
+  // Código só sai após pagar; a reserva pendente é localizada pelo telefone do teste.
+  const linha = db.prepare("SELECT indicado_por, comissao_valor FROM reservas WHERE telefone = '24999990002' ORDER BY criado_em DESC LIMIT 1").get();
   checar("reserva do site via QR de pousada gera comissão R$ 20",
     [200, 201].includes(r.status) && linha?.indicado_por === "pous2345" && Number(linha?.comissao_valor) === 20,
     r.status + " " + JSON.stringify(linha));

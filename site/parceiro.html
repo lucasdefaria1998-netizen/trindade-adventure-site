@@ -7,49 +7,83 @@
 <meta name="description" content="Cadastro de empresas parceiras da Trindade Adventure.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/estilo.min.css?v=20261202-comodidades">
-<link rel="stylesheet" href="/parceiro.css?v=20261212-vaga">
+<link rel="stylesheet" href="/estilo.min.css?v=20261222-correcao-total">
+<link rel="stylesheet" href="/parceiro.css?v=20261222-correcao-total">
 </head>
 <body class="parceiro-body">
 <main class="parceiro-pagina">
   <header class="parceiro-topo">
     <a class="parceiro-marca" href="/">Trindade Adventure</a>
     <h1>Seja nosso parceiro</h1>
-    <p id="introParceiro">Preencha os dados do seu negócio e envie duas fotos. Ao terminar, você já recebe os seus QR codes (voucher e indicação) e o link do seu painel. O voucher passa a valer quando a Trindade Adventure aprovar.</p>
+    <p id="introParceiro">Cadastro sem custo. Preencha os dados do seu negócio e envie duas fotos. Restaurante e parceiro do voucher recebem o QR Code do voucher e o de indicação; pousada recebe só o QR Code de indicação e ganha R$ 10 por pessoa indicada que fechar um passeio. Ao terminar, você recebe o link do seu painel. A parceria passa a valer quando a Trindade Adventure aprovar.</p>
   </header>
 
-  <!-- Folheto do Programa de Parcerias (25/11/2026, pedido do Lucas): explica antes do cadastro. -->
-  <section class="parceiro-folheto" data-so-negocio aria-labelledby="folhetoTitulo">
-    <p class="folheto-selo">Programa de parcerias · Restaurantes parceiros</p>
-    <h2 id="folhetoTitulo">Mais movimento e novas oportunidades para o seu restaurante</h2>
+  <!-- Folheto do Programa de Parcerias (25/11/2026): parceiro do voucher. Pousada tem folheto próprio abaixo. -->
+  <section class="parceiro-folheto" data-folheto-voucher aria-labelledby="folhetoTitulo">
+    <p class="folheto-selo">Programa de parcerias · Parceiros do voucher</p>
+    <h2 id="folhetoTitulo">Mais movimento e novas oportunidades para o seu negócio</h2>
     <div class="folheto-grade">
       <div class="folheto-caixa">
         <h3>Por que ser nosso parceiro?</h3>
         <ul>
           <li>Receba clientes vindos do site, do Instagram, de pousadas e de estacionamentos.</li>
-          <li>Turistas podem usar o voucher de R$&nbsp;60 da Trindade Adventure no seu restaurante.</li>
+          <li>Turistas podem usar o voucher de R$&nbsp;60 da Trindade Adventure no seu negócio (só nos passeios Trindade Adventure e Trindade Boat).</li>
           <li>Aumente o consumo, o giro e o faturamento do seu estabelecimento.</li>
         </ul>
       </div>
       <div class="folheto-caixa">
         <h3>Como funciona o voucher?</h3>
         <ol>
-          <li>O turista apresenta o código do voucher.</li>
-          <li>O garçom valida no painel do restaurante.</li>
-          <li>O voucher de R$&nbsp;60 é aplicado na conta.</li>
-          <li>O valor é registrado para repasse ao restaurante.</li>
+          <li>No dia do passeio, o turista lê o QR Code do voucher no seu balcão.</li>
+          <li>Ele digita o código da reserva e recebe um número de voucher.</li>
+          <li>Ele mostra o número à sua equipe, que confere antes de aceitar.</li>
+          <li>O voucher de R$&nbsp;60 por pessoa pagante é aplicado na conta e fica registrado para repasse.</li>
         </ol>
       </div>
       <div class="folheto-caixa">
-        <h3>Vantagens para o seu restaurante</h3>
+        <h3>Vantagens para o seu negócio</h3>
         <ul class="folheto-check">
-          <li>Mais clientes e visibilidade para o seu restaurante.</li>
-          <li>Passeios com duração de cerca de 3 horas (mais giro de mesas).</li>
-          <li>Repasse integral de R$&nbsp;60 por cada cliente que usar o voucher no local.</li>
+          <li>Mais clientes e visibilidade para o seu negócio.</li>
+          <li>Trindade Adventure dura cerca de 3 horas (mais giro de mesas); o Trindade Boat dura cerca de 8 horas.</li>
+          <li>Repasse integral de R$&nbsp;60 por pessoa pagante que usar o voucher no local, por Pix.</li>
         </ul>
       </div>
     </div>
-    <p class="folheto-chamada">Seja um restaurante parceiro: preencha o cadastro abaixo.</p>
+    <p class="folheto-chamada">Cadastro sem custo: preencha abaixo e receba o QR Code do voucher e o de indicação.</p>
+  </section>
+
+  <!-- Folheto da pousada (22/12/2026): só indicação com comissão; voucher nunca vale em pousada. -->
+  <section class="parceiro-folheto" data-folheto-pousada hidden aria-labelledby="folhetoPousadaTitulo">
+    <p class="folheto-selo">Programa de parcerias · Pousadas parceiras</p>
+    <h2 id="folhetoPousadaTitulo">Ganhe R$&nbsp;10 por pessoa indicada que fechar um passeio</h2>
+    <div class="folheto-grade">
+      <div class="folheto-caixa">
+        <h3>Quanto a sua pousada ganha?</h3>
+        <ul>
+          <li><b>R$&nbsp;10 por pessoa</b> indicada que fechar um passeio pelo seu QR Code de indicação.</li>
+          <li>Um grupo de 4 pessoas = R$&nbsp;40 para a pousada.</li>
+          <li>Cadastro sem custo, com QR Code de indicação próprio.</li>
+        </ul>
+      </div>
+      <div class="folheto-caixa">
+        <h3>Como funciona?</h3>
+        <ol>
+          <li>Você faz o cadastro e recebe o seu QR Code de indicação e o link do painel.</li>
+          <li>O hóspede lê o QR Code e reserva o passeio pelo site.</li>
+          <li>A reserva fica registrada no nome da pousada.</li>
+          <li>Você acompanha as indicações no painel e recebe a comissão por Pix.</li>
+        </ol>
+      </div>
+      <div class="folheto-caixa">
+        <h3>Importante</h3>
+        <ul class="folheto-check">
+          <li>A pousada só indica: <b>o voucher de R$&nbsp;60 não vale em pousadas</b> e não há QR Code de voucher para a pousada.</li>
+          <li>O voucher vale nos restaurantes e demais parceiros do voucher, nos passeios Trindade Adventure e Trindade Boat.</li>
+          <li>Painel próprio para ver leituras, indicações e comissões.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="folheto-chamada">Cadastro sem custo: preencha abaixo e receba o seu QR Code de indicação.</p>
   </section>
 
   <!-- 27/11/2026: folheto das pessoas físicas (vendedor, barqueiro, guia), no mesmo formato do folheto do negócio. -->
@@ -60,7 +94,7 @@
       <div class="folheto-caixa">
         <h3>Quanto você ganha?</h3>
         <ul>
-          <li><b>R$&nbsp;10 por pessoa</b> que fechar o passeio pelo seu QR code.</li>
+          <li><b>R$&nbsp;10 por pessoa</b> que fechar o passeio pelo seu QR Code.</li>
           <li>Um grupo de 4 pessoas = R$&nbsp;40 para você.</li>
           <li>Sem limite: quanto mais gente você indicar, mais você ganha.</li>
         </ul>
@@ -68,7 +102,7 @@
       <div class="folheto-caixa">
         <h3>Como funciona?</h3>
         <ol>
-          <li>Você faz o cadastro e recebe o seu QR code.</li>
+          <li>Você faz o cadastro e recebe o seu QR Code.</li>
           <li>O turista lê o seu QR e reserva o passeio pelo site.</li>
           <li>A reserva fica registrada no seu nome.</li>
           <li>Você acompanha tudo no seu painel e recebe no Pix.</li>
@@ -78,7 +112,7 @@
         <h3>Vantagens para você</h3>
         <ul class="folheto-check">
           <li>Cadastro gratuito, só com seus dados e uma foto.</li>
-          <li>Passeios de cerca de 3 horas, fáceis de oferecer ao turista.</li>
+          <li>Passeios para oferecer ao turista: Trindade Adventure (cerca de 3 horas) e Trindade Boat (cerca de 8 horas).</li>
           <li>Painel próprio para ver suas indicações.</li>
           <li>Pagamento na sua chave Pix.</li>
         </ul>
@@ -105,10 +139,11 @@
         <option>Pousada</option>
         <option>Estacionamento</option>
         <option>Banana boat, sofá e stand-up</option>
+        <option value="Comércio">Comércio (quiosque, banca…)</option>
       </select>
     </label>
     <fieldset class="comodidades" data-so-restaurante hidden>
-      <legend>O que o restaurante oferece? <span class="opcional">marque o que tem</span></legend>
+      <legend>O que o restaurante oferece? <span class="opcional">Marque o que tem.</span></legend>
       <label><input type="checkbox" name="comodidades" value="pe_na_areia"> Pé na areia</label>
       <label><input type="checkbox" name="comodidades" value="cadeira_guarda_sol"> Cadeira e guarda-sol</label>
       <label><input type="checkbox" name="comodidades" value="musica_ao_vivo"> Música ao vivo</label>
@@ -132,17 +167,21 @@
       <textarea name="descricao" rows="3" maxlength="400"></textarea>
     </label>
 
-    <label><span data-rotulo-pix>Chave Pix para o repasse dos vouchers</span>
+    <label><span data-rotulo-pix>Chave Pix (repasse dos vouchers ou comissões, conforme a categoria)</span>
       <input name="pix" type="text" maxlength="77" autocomplete="off" autocapitalize="none" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" required>
     </label>
     <fieldset class="parceiro-fotos">
       <legend data-rotulo-fotos>Duas fotos do seu negócio</legend>
       <label class="parceiro-foto"><span data-rotulo-foto1>Foto 1</span>
-        <input name="foto1" type="file" accept="image/jpeg,image/png,image/webp" required>
+        <input class="foto-arquivo" name="foto1" type="file" accept="image/jpeg,image/png,image/webp" required>
+        <span class="botao-foto">Escolher foto</span>
+        <span class="nome-arquivo" data-nome-arquivo="1">Nenhuma foto escolhida · JPEG, PNG ou WebP</span>
         <img alt="" hidden data-previa="1">
       </label>
-      <label class="parceiro-foto" data-so-negocio>Foto 2
-        <input name="foto2" type="file" accept="image/jpeg,image/png,image/webp" required>
+      <label class="parceiro-foto" data-so-negocio><span>Foto 2</span>
+        <input class="foto-arquivo" name="foto2" type="file" accept="image/jpeg,image/png,image/webp" required>
+        <span class="botao-foto">Escolher foto</span>
+        <span class="nome-arquivo" data-nome-arquivo="2">Nenhuma foto escolhida · JPEG, PNG ou WebP</span>
         <img alt="" hidden data-previa="2">
       </label>
     </fieldset>
@@ -150,7 +189,7 @@
     <section class="parceiro-termo" aria-labelledby="termoTitulo">
       <h2 id="termoTitulo">Termo de Compromisso do Parceiro</h2>
       <div class="parceiro-termo-texto" id="termoTexto" tabindex="0">Carregando o termo…</div>
-      <label class="parceiro-aceite"><input type="checkbox" name="aceiteTermo" id="aceiteTermo" required disabled> <span>Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras do voucher e do repasse.</span></label>
+      <label class="parceiro-aceite"><input type="checkbox" name="aceiteTermo" id="aceiteTermo" required disabled> <span id="rotuloAceite">Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras do voucher, do repasse e da comissão de indicação.</span></label>
     </section>
 
     <p class="parceiro-msg" id="msgParceiro" role="status" aria-live="polite"></p>
@@ -161,29 +200,29 @@
     <div class="parabens">
       <div class="parabens-selo" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
       <h2 id="okTitulo" tabindex="-1">Parabéns, você se cadastrou!</h2>
-      <p class="parabens-sub">Bem-vindo à rede de parceiros da Trindade Adventure.</p>
+      <p class="parabens-sub" id="okSub">Você entrou para a rede de parceiros da Trindade Adventure.</p>
       <ol class="parabens-passos">
-        <li><b>Agora:</b> guarde o link do seu painel e os seus QR codes, logo abaixo.</li>
+        <li id="okPassoAgora"><b>Agora:</b> guarde o link do seu painel e os seus QR Codes, logo abaixo.</li>
         <li><b>Em breve:</b> a equipe confere o cadastro e chama você no WhatsApp.</li>
-        <li><b>Aprovado:</b> o seu negócio aparece no site e os QR codes passam a valer.</li>
+        <li id="okPassoAprovado"><b>Aprovado:</b> os seus QR Codes passam a valer.</li>
       </ol>
     </div>
-    <p id="okTexto">Seus QR codes já estão prontos. O <b>voucher passa a valer</b> assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).</p>
+    <p id="okTexto">Seus QR Codes já estão prontos. Eles passam a valer assim que a Trindade Adventure aprovar o cadastro (a equipe chama você no WhatsApp).</p>
     <div class="parceiro-link-painel" id="okPainel" hidden>
-      <p class="parceiro-ajuda"><b>Seu painel:</b> guarde este link — é o seu acesso para ver os vouchers e imprimir os QR codes. Não compartilhe.</p>
+      <p class="parceiro-ajuda" id="okAjudaPainel"><b>Seu painel:</b> guarde este link — é o seu acesso para acompanhar a parceria e imprimir os QR Codes. Não compartilhe.</p>
       <input id="okLink" type="text" readonly aria-label="Link do seu painel">
       <button class="btn btn-secundario btn-sm" type="button" id="okCopiar">Copiar link</button>
       <a class="btn btn-primario btn-sm" id="okAbrir" href="#">Abrir meu painel</a>
       <a class="btn btn-secundario btn-sm" id="okWa" href="#" target="_blank" rel="noopener">Mandar para o meu WhatsApp</a>
     </div>
     <div class="parceiro-qrs" id="okQrs" hidden>
-      <div class="qr-caixa" id="okCaixaVoucher"><h2>QR do voucher</h2><p>Para o balcão: o turista lê no dia do passeio.</p><div class="qr-img" id="okQrVoucher"></div></div>
-      <div class="qr-caixa"><h2>QR de indicação</h2><p>Para cartões e adesivos.</p><div class="qr-img" id="okQrIndicacao"></div></div>
+      <div class="qr-caixa" id="okCaixaVoucher"><h2>QR Code do voucher</h2><p>Para o balcão: o cliente lê no dia do passeio e digita o código da reserva.</p><div class="qr-img" id="okQrVoucher"></div></div>
+      <div class="qr-caixa"><h2>QR Code de indicação</h2><p id="okTextoIndicacao">Para cartões e adesivos.</p><div class="qr-img" id="okQrIndicacao"></div></div>
     </div>
     <a class="btn btn-secundario" href="/">Voltar ao site</a>
   </section>
 </main>
 <script src="/vendor/qrcode-generator-0.14.0.js" defer></script>
-<script src="/parceiro.js?v=20261212-vagas" defer></script>
+<script src="/parceiro.js?v=20261222-correcao-total" defer></script>
 </body>
 </html>

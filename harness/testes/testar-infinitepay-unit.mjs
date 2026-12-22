@@ -41,7 +41,7 @@ const src = readFileSync(new URL("../../site/_worker.js", import.meta.url), "utf
 const w = await import("data:text/javascript;base64," + Buffer.from(src).toString("base64"));
 const ORIGEM = "https://trindadeadventury.com.br";
 const ENV = { DB, ASSETS: { fetch: async () => new Response(readFileSync(new URL("../../site/index.html", import.meta.url), "utf8"), { headers: { "content-type": "text/html; charset=utf-8" } }) },
-  TURNSTILE_SECRET: "1x0000000000000000000000000000000AA", CRIAR_ESQUEMA: "1", INFINITEPAY_API_URL: "http://infinitepay.teste" };
+  TURNSTILE_SECRET: "1x0000000000000000000000000000000AA", CRIAR_ESQUEMA: "1", INFINITEPAY_ATIVO: "1", INFINITEPAY_API_URL: "http://infinitepay.teste" };
 const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 const daqui = n => { const d = new Date(hoje + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 await w.default.fetch(new Request(ORIGEM + "/api/parceiros/vitrine"), ENV);

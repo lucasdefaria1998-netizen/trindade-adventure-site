@@ -3,5 +3,7 @@ Allow: /
 # Painel da operação (login) e API: não são páginas para busca.
 Disallow: /admin
 Disallow: /api/
+# /cameras saiu do ar (22/12/2026): não indexar a rota antiga.
+Disallow: /cameras
 
 Sitemap: https://trindadeadventury.com.br/sitemap.xml
