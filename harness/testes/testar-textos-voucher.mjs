@@ -38,7 +38,7 @@ checar("VS texto aprovado do voucher aparece nos cartões e no detalhe", home.sp
 checar("VS estacionamento: voucher vale na hora de pagar, no dia (decisão do Lucas, 25/11)", home.includes("no estacionamento (é só usar na hora de pagar, no dia do passeio)") && !home.includes("comprando antes"));
 checar("VS valor do voucher continua R$ 60 no app.js (Adventure e Boat)", /id:"adventure"[^\n]*voucher:60/.test(textos["app.js"]) && /id:"boat"[^\n]*voucher:60/.test(textos["app.js"]));
 checar("VS cupom das pousadas saiu (decisão do Lucas, 25/11)", !/TRINDADE10|cupom:/.test(textos["app.js"] + textos["_worker.js"]));
-checar("VS termo parceiro-v3: pousada só indica, sem voucher, comissão R$ 10/pessoa", textos["_worker.js"].includes('TERMO_PARCEIRO_VERSAO = "parceiro-v3"') && /Pousada parceira só indica: o voucher não vale em pousadas/.test(textos["_worker.js"]) && /comissão de R\$ 10 por pessoa indicada que fechar um passeio/.test(textos["_worker.js"]) && !/combinada à parte/.test(textos["_worker.js"]));
+checar("VS termo parceiro-v4: pousada só indica, sem voucher, comissão R$ 10/pessoa; restaurante também comissiona", textos["_worker.js"].includes('TERMO_PARCEIRO_VERSAO = "parceiro-v4"') && /Restaurante, pousada, vendedor, barqueiro e guia aprovados ganham comissão/.test(textos["_worker.js"]) && /Pousada parceira só indica: o voucher não vale em pousadas/.test(textos["_worker.js"]) && /comissão de R\$ 10 por pessoa indicada que fechar um passeio/.test(textos["_worker.js"]) && !/combinada à parte/.test(textos["_worker.js"]));
 checar("VS colete salva-vidas continua citado (equipamento)", /Colete salva-vidas/.test(home));
 
 console.log(`\n${total - falhas}/${total} verificações passaram.` + (falhas ? ` — ${falhas} FALHA(S).` : ""));

@@ -34,6 +34,7 @@
   var retrato = window.matchMedia && matchMedia('(max-width: 640px)').matches;
   var acabou = false, tocando = false, pronto = false, inicio = Date.now();
   var pular = document.querySelector('[data-pular-abertura]');
+  if (pular) pular.hidden = false; // visível de imediato (23/12): não espera o vídeo tocar
   var fim = function () {
     if (acabou) return; acabou = true;
     if (pular) pular.hidden = true;

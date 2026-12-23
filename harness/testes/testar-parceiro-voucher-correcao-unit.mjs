@@ -62,10 +62,10 @@ const get = caminho => w.default.fetch(new Request(ORIGEM + caminho), ENV);
 const painel = token => w.default.fetch(new Request(ORIGEM + "/api/parceiro/painel", { headers: { "x-parceiro-token": token } }), ENV);
 
 const termo = await (await get("/api/parceiros/termo")).json();
-checar("termo v3: seção 6 com R$ 10/pessoa, sem 'combinada à parte'",
-  termo.versao === "parceiro-v3" && JSON.stringify(termo.secoes).includes("R$ 10 por pessoa indicada que fechar um passeio") &&
+checar("termo v4: seção 6 com R$ 10/pessoa (restaurante incluso), sem 'combinada à parte'",
+  termo.versao === "parceiro-v4" && JSON.stringify(termo.secoes).includes("Restaurante, pousada, vendedor") && JSON.stringify(termo.secoes).includes("R$ 10 por pessoa indicada que fechar um passeio") &&
   !JSON.stringify(termo.secoes).includes("combinada à parte"), termo.versao);
-checar("termo v3: pousada só indica, sem QR de voucher",
+checar("termo v4: pousada só indica, sem QR de voucher",
   JSON.stringify(termo.secoes).includes("Pousada parceira só indica") && JSON.stringify(termo.secoes).includes("não recebe QR Code de voucher"));
 
 const FOTO = "data:image/jpeg;base64,/9j/" + "A".repeat(200);

@@ -54,9 +54,14 @@
       form.querySelector("[data-rotulo-pix]").textContent = "Chave Pix para receber suas comissões";
       document.getElementById("rotuloAceite").textContent = "Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras da comissão de indicação (R$ 10 por pessoa indicada que fechar um passeio).";
     } else if (voucher) {
-      document.getElementById("introParceiro").textContent = "Cadastro sem custo. Preencha os dados do seu negócio e envie duas fotos. Ao terminar, você já recebe o QR Code do voucher, o QR Code de indicação e o link do seu painel. O voucher passa a valer quando a Trindade Adventure aprovar.";
-      form.querySelector("[data-rotulo-pix]").textContent = "Chave Pix para o repasse dos vouchers";
-      document.getElementById("rotuloAceite").textContent = "Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras do voucher e do repasse.";
+      var restaurante = form.elements.tipo.value === "Restaurante";
+      document.getElementById("introParceiro").textContent = restaurante
+        ? "Restaurante parceiro: cadastro sem custo. Preencha os dados e envie duas fotos. Ao terminar, você recebe o QR Code do voucher, o QR Code de indicação e o link do seu painel — e ganha R$ 10 por pessoa indicada que fechar um passeio pelo seu QR. O voucher e a comissão passam a valer quando a Trindade Adventure aprovar."
+        : "Cadastro sem custo. Preencha os dados do seu negócio e envie duas fotos. Ao terminar, você já recebe o QR Code do voucher, o QR Code de indicação e o link do seu painel. O voucher passa a valer quando a Trindade Adventure aprovar.";
+      form.querySelector("[data-rotulo-pix]").textContent = restaurante ? "Chave Pix para o repasse dos vouchers e das comissões" : "Chave Pix para o repasse dos vouchers";
+      document.getElementById("rotuloAceite").textContent = restaurante
+        ? "Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras do voucher, do repasse e da comissão de indicação (R$ 10 por pessoa indicada que fechar um passeio)."
+        : "Li e aceito o Termo de Compromisso do Parceiro, inclusive as regras do voucher e do repasse.";
     } else {
       document.getElementById("introParceiro").textContent = TEXTOS.negocio.intro;
       form.querySelector("[data-rotulo-pix]").textContent = TEXTOS.negocio.pix;
@@ -70,7 +75,7 @@
   // (é a própria pessoa), e no fim só o QR de indicação — o QR do voucher é do balcão de um negócio.
   var TEXTOS = {
     negocio: {
-      intro: "Cadastro sem custo. Preencha os dados do seu negócio e envie duas fotos. Restaurante e parceiro do voucher recebem o QR Code do voucher e o de indicação; pousada recebe só o QR Code de indicação e ganha R$ 10 por pessoa indicada que fechar um passeio. Ao terminar, você recebe o link do seu painel. A parceria passa a valer quando a Trindade Adventure aprovar.",
+      intro: "Cadastro sem custo. Preencha os dados do seu negócio e envie duas fotos. Restaurante recebe o QR Code do voucher e o de indicação e ganha R$ 10 por pessoa indicada que fechar um passeio; pousada recebe só o QR Code de indicação e também ganha R$ 10 por pessoa indicada. Ao terminar, você recebe o link do seu painel. A parceria passa a valer quando a Trindade Adventure aprovar.",
       nome: "Nome do negócio", descricao: "Fale um pouco do seu negócio", pix: "Chave Pix (repasse dos vouchers ou comissões, conforme a categoria)",
       fotos: "Duas fotos do seu negócio", foto1: "Foto 1"
     },
@@ -188,7 +193,7 @@
     var vend = !!PESSOA[modo];
     if (vend ? !fotos.foto1 : (!fotos.foto1 || !fotos.foto2)) return mostrar(vend ? "Envie uma foto sua." : "Envie as duas fotos do seu negócio.", true);
     if (modo === "guia" && !/^[A-Za-z0-9][A-Za-z0-9.\/-]{3,29}$/.test(f.credenciamento.value.trim())) return mostrar("Informe o seu código de credenciamento de guia.", true);
-    if (!f.pix.value.trim()) return mostrar((vend || ehPousada()) ? "Informe a chave Pix para receber suas comissões." : "Informe a chave Pix para o repasse dos vouchers.", true);
+    if (!f.pix.value.trim()) return mostrar((vend || ehPousada()) ? "Informe a chave Pix para receber suas comissões." : f.tipo.value === "Restaurante" ? "Informe a chave Pix para o repasse dos vouchers e das comissões." : "Informe a chave Pix para o repasse dos vouchers.", true);
     if (!f.aceiteTermo.checked || !termoVersao) return mostrar("Leia e aceite o Termo de Compromisso do Parceiro.", true);
     botao.disabled = true; mostrar("Enviando…");
     fetch("/api/parceiros/cadastro", {
@@ -221,8 +226,8 @@
   // Pousada e pessoa física só recebem QR de indicação; QR do voucher só para parceiro do voucher.
   function mostrarFim(j) {
     var tipo = j.tipo || (PESSOA[modo] || form.elements.tipo.value);
-    var comissionado = !!PESSOA[modo] || tipo === "Pousada";
-    var comVoucher = !comissionado && TIPOS_VOUCHER.indexOf(tipo) >= 0;
+    var comissionado = !!PESSOA[modo] || tipo === "Pousada" || tipo === "Restaurante";
+    var comVoucher = TIPOS_VOUCHER.indexOf(tipo) >= 0; // restaurante: voucher E comissão (23/12/2026)
     document.querySelector(".parceiro-abas").hidden = true;
     if (j.repetido) {
       document.getElementById("okTitulo").textContent = "Você já tinha cadastro";

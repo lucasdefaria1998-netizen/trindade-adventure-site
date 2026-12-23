@@ -478,7 +478,7 @@ dialog::backdrop{background:rgba(6,26,15,.5)}
   <h3 style="font-size:15px;margin-bottom:12px">Reserva manual (balcão / telefone)</h3>
   <div class="grade-form">
     <label>Passeio
-      <select id="mPlano"><option value="essencial">Essencial — R$ 80</option><option value="adventure">Adventure — R$ 130</option><option value="boat">Boat — R$ 400</option><option value="galhetas">Praia das Galhetas — R$ 200</option><option value="praia-do-sono">Praia do Sono — R$ 250</option><option value="pescaria">Pescaria embarcada (5h) — R$ 900</option></select>
+      <select id="mPlano"><option value="essencial">Essencial — R$ 80</option><option value="adventure">Adventure — R$ 130</option><option value="boat">Boat — R$ 400</option><option value="diversao">Trindade Diversão — R$ 150</option><option value="galhetas">Praia das Galhetas — R$ 200</option><option value="praia-do-sono">Praia do Sono — R$ 250</option><option value="pescaria">Pescaria embarcada (5h) — R$ 900</option></select>
     </label>
     <label>Data <input type="date" id="mData"></label>
     <label>Horário <input id="mHora" placeholder="8, 9, 8.5..." inputmode="decimal"></label>
@@ -713,8 +713,10 @@ function acoesReserva(r) {
     b.push('<button class="btn sm primary" data-pag="reagendar" data-id="' + esc(r.id) + '">reagendar</button>');
     b.push('<button class="btn sm danger" data-pag="devolver" data-id="' + esc(r.id) + '">devolver</button>');
   }
-  if (r.pagamento_status === "estorno_manual" || r.pagamento_status === "devolucao_manual") {
-    b.push('<button class="btn sm primary" data-pag="estorno-feito" data-id="' + esc(r.id) + '">marcar estorno feito</button>');
+  if (r.pagamento_status === "estorno_manual" || r.pagamento_status === "devolucao_manual" || Number(r.estorno_pendente) > 0) {
+    // Duplicidade em reserva confirmada também ganha botão (23/12): concluir não cancela.
+    b.push('<button class="btn sm primary" data-pag="estorno-feito" data-id="' + esc(r.id) + '">' +
+      (r.status === "confirmada" ? "marcar estorno da duplicidade feito" : "marcar estorno feito") + '</button>');
     if (r.pagamento_status === "devolucao_manual")
       b.push('<button class="btn sm" data-pag="devolver" data-id="' + esc(r.id) + '">tentar devolver de novo</button>');
   }
@@ -950,8 +952,9 @@ const ABAS_PARCEIROS = [ABA_PENDENTES, "Pousadas", "Restaurantes", "Banana boat,
 const ABA_PESSOAS = "Vendedores, barqueiros e guias";
 const ABA_DO_TIPO = { "Pousada": "Pousadas", "Restaurante": "Restaurantes", "Banana boat, sofá e stand-up": "Banana boat, sofá e stand-up", "Estacionamento": "Estacionamentos", "Vendedor": ABA_PESSOAS_TXT, "Barqueiro": ABA_PESSOAS_TXT, "Guia": ABA_PESSOAS_TXT };
 const ehPessoaParceiro = t => t === "Vendedor" || t === "Barqueiro" || t === "Guia";
-// Comissão de indicação: pessoas + pousada ativa (22/12/2026). Voucher é outra coisa (pousada não aceita).
-const ehComissionadoParceiro = t => ehPessoaParceiro(t) || t === "Pousada";
+// Comissão de indicação: pessoas + pousada (22/12/2026) + restaurante (23/12/2026, decisão do dono).
+// Voucher é outra coisa (pousada não aceita; restaurante aceita e também comissiona).
+const ehComissionadoParceiro = t => ehPessoaParceiro(t) || t === "Pousada" || t === "Restaurante";
 const abaDoParceiro = t => ABA_DO_TIPO[t] || "Outros";
 let abaParceiro = null; // null = escolhe sozinho: pendentes, se houver; senão Pousadas
 let ultimosParceiros = [];
@@ -1254,8 +1257,11 @@ async function carregarConfig() {
   carregarCsp();
   let d;
   try { d = await api("/config"); } catch (e) { return aviso("Erro: " + e.message, true); }
+  const NUM_CFG = { capacidade: ' type="number" min="1" max="200" step="1"', slot_inicio: ' type="number" min="0" max="23" step="0.5"',
+    slot_fim: ' type="number" min="0" max="23.5" step="0.5"', saida_apos: ' type="number" min="0" max="120" step="1"',
+    cancelamento_h: ' type="number" min="0" max="168" step="1"' };
   $("#formConfig").innerHTML = CAMPOS_CFG.map(([k, l]) =>
-    "<label>" + l + '<input id="cfg_' + k + '" value="' + esc(d.config[k] || "") + '"' +
+    "<label>" + l + '<input id="cfg_' + k + '" value="' + esc(d.config[k] || "") + '"' + (NUM_CFG[k] || "") +
     (k === "retorno_limite" ? ' placeholder="18:20 (padrão)"' : "") + "></label>"
   ).join("");
 }

@@ -103,3 +103,5 @@ Nenhuma mudança em `_worker.js`, `app.js`, preços ou fluxo de reserva/pagament
   mobile 390px e desktop 1280px, seção voucher60 visível, só os cards
   Adventure R$ 130 e Boat R$ 400, sem overflow horizontal.
 - QR/plaquinha já podem ser impressos: o QR aponta pra página no ar.
+
+- GitHub: branch `producao-2026-12-22`, commit `ffdf5fd3` (35 arquivos de texto).

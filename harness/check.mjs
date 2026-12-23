@@ -143,8 +143,8 @@ varrer(SITE); varrer(join(RAIZ, "harness"));
 checar("varredura de segredos concluída", true);
 
 // ---------- 8. Monitoramento de indicação (22/12/2026) ----------
-checar("comissão inclui pousada ativa (ehComissionado)", /ehComissionado = tipo => ehPessoa\(tipo\) \|\| tipo === "Pousada"/.test(workerJs));
-checar("registrarIndicacao comissiona os mesmos tipos de ehComissionado", workerJs.includes("p.tipo IN ('Vendedor','Barqueiro','Guia','Pousada')") && workerJs.includes("p.status = 'ativo'"));
+checar("comissão inclui pousada e restaurante ativos (ehComissionado)", /ehComissionado = tipo => ehPessoa\(tipo\) \|\| tipo === "Pousada" \|\| tipo === "Restaurante"/.test(workerJs));
+checar("registrarIndicacao comissiona os mesmos tipos de ehComissionado", workerJs.includes("p.tipo IN ('Vendedor','Barqueiro','Guia','Pousada','Restaurante')") && workerJs.includes("p.status = 'ativo'"));
 checar("mensagem WhatsApp leva linha de indicação", appJs.includes("linhaWhatsApp") && appJs.includes("Indicação: ${nome} (${codigo})"));
 checar("reserva manual aceita indicado_por validado", workerJs.includes("b.indicado_por") && workerJs.includes("Parceiro indicador não encontrado"));
 checar("reserva manual permite comissão já paga", workerJs.includes("b.comissao_paga === true") && workerJs.includes("INSERT OR IGNORE INTO comissoes_pagas"));

@@ -281,7 +281,15 @@ function focarTitulo(alvo) {
 function ligarLinksWhatsApp(raiz) {
   $$("[data-wa]", raiz || document).forEach(a => {
     const numero = a.dataset.waNumero || CFG.whatsapp;
-    a.href = `https://wa.me/${numero}?text=${encodeURIComponent(a.dataset.wa)}`;
+    let msg = a.dataset.wa;
+    // 23/12/2026 (ag09): quem veio do QR da pousada e clica num WhatsApp genérico
+    // (inclusive passeio sob consulta, que fecha manual) leva a linha de indicação —
+    // sem ela a comissão se perde na conversa. Link do próprio parceiro não leva.
+    if (!a.dataset.waNumero && typeof Indicacao !== "undefined") {
+      const linha = Indicacao.linhaWhatsApp();
+      if (linha && !msg.includes("Indicação:")) msg = msg.replace(/\s+$/, "") + "\n" + linha;
+    }
+    a.href = `https://wa.me/${numero}?text=${encodeURIComponent(msg)}`;
   });
 }
 
@@ -400,13 +408,39 @@ const Indicacao = {
     try {
       const q = new URLSearchParams(location.search);
       const fonte = (q.get("fonte") || "").toLowerCase();
-      // ?parceiro=<código> (link antigo/QR com parceiroVia=qr) vale igual a /p/<código>: o servidor confere na reserva.
-      const m = /^parceiro-([a-z2-7]{8})$/.exec(fonte) || /^()([a-z2-7]{8})$/.exec((q.get("parceiro") || "").trim().toLowerCase());
-      if (m) {
-        const codigo = m[2] || m[1];
+      // ?parceiro=<código> (link antigo/QR com parceiroVia=qr) vale igual a /p/<código>.
+      const mFonte = /^parceiro-([a-z2-7]{8})$/.exec(fonte);
+      const mParceiro = /^([a-z2-7]{8})$/.exec((q.get("parceiro") || "").trim().toLowerCase());
+      const gravar = (codigo, nome) => {
         const anterior = JSON.parse(localStorage.getItem(this.CHAVE) || "null");
-        const nome = anterior && anterior.codigo === codigo ? (anterior.nome || "") : "";
-        localStorage.setItem(this.CHAVE, JSON.stringify({ codigo, ts: Date.now(), nome }));
+        const nomeFinal = nome || (anterior && anterior.codigo === codigo ? (anterior.nome || "") : "");
+        localStorage.setItem(this.CHAVE, JSON.stringify({ codigo, ts: Date.now(), nome: nomeFinal }));
+        if (typeof ligarLinksWhatsApp === "function") ligarLinksWhatsApp();
+      };
+      if (mFonte) {
+        // /p/<código> já foi validado no servidor antes do redirect: grava direto.
+        gravar(mFonte[1], "");
+      } else if (mParceiro) {
+        // 23/12/2026 (ag09): ?parceiro= NÃO validado não apaga atribuição válida anterior.
+        // Validar no servidor (ativo ou pendente) antes de sobrescrever; código forjado/
+        // recusado/inexistente preserva o anterior. Sem anterior, grava provisório para
+        // não perder a indicação num envio rápido — e remove se o servidor recusar.
+        const codigo = mParceiro[1];
+        const anteriorCodigo = this.codigo();
+        if (codigo !== anteriorCodigo) {
+          if (!anteriorCodigo) gravar(codigo, "");
+          chamarAPI("/api/parceiro?codigo=" + encodeURIComponent(codigo) + "&validar=1").then(r => {
+            if (r.status === 200 && r.corpo && r.corpo.ok) gravar(codigo, r.corpo.nome ? String(r.corpo.nome).slice(0, 80) : "");
+            else if (r.status === 404 && !anteriorCodigo) {
+              try {
+                const atual = JSON.parse(localStorage.getItem(this.CHAVE) || "null");
+                if (atual && atual.codigo === codigo) localStorage.removeItem(this.CHAVE);
+              } catch (e) {}
+              if (typeof ligarLinksWhatsApp === "function") ligarLinksWhatsApp();
+            }
+            // rede fora (status 0): mantém o que estava (anterior ou provisório)
+          }).catch(() => {});
+        }
       }
       // Nome de quem indicou (22/12/2026): para a mensagem do WhatsApp levar "Indicação: nome (código)"
       // e o fechamento fora do site não perder a comissão. Só busca se ainda não sabemos o nome.
@@ -734,6 +768,12 @@ const Vitrine = {
   async carregar() {
     if (this.carregada) return;
     this.carregada = true;
+    // 23/12/2026 (ag04): estado vazio não pisca antes da API — skeleton enquanto carrega.
+    for (const caixa of $$("[data-vitrine]")) {
+      if (!caixa.querySelector(".vitrine-carregando"))
+        caixa.insertAdjacentHTML("beforeend", '<p class="vitrine-carregando" role="status">Carregando parceiros…</p>');
+    }
+    for (const vazio of $$("[data-vitrine-vazia]")) vazio.hidden = true;
     let lista = [];
     try {
       const r = await fetch("/api/parceiros/vitrine", { headers: { accept: "application/json" } });
@@ -741,6 +781,7 @@ const Vitrine = {
       if (j && j.ok && Array.isArray(j.parceiros)) lista = j.parceiros;
     } catch (e) { /* sem rede: ficam só as pousadas fixas e os avisos */ }
     this.lista = lista;
+    for (const sk of $$(".vitrine-carregando")) sk.remove();
     for (const caixa of $$("[data-vitrine]")) {
       const tipo = caixa.dataset.vitrine;
       // "todos" (página Onde usar meu voucher, 26/11/2026): todo parceiro aprovado, menos pousada (o voucher não vale lá).
@@ -852,8 +893,16 @@ function aplicarRota(rolarTopo) {
     if (nome === "passeios") mostrarRoteiro(plano);
     if (nome === "reservar") { reserva.plano = plano; desenharReserva(); }
   } else if (plano && nome === "reservar") {
-    // Deep-link de passeio sob consulta ou inexistente: nunca cai num passeio pagável em silêncio.
+    // Deep-link de passeio sob consulta ou inexistente: nunca cai num passeio pagável
+    // em silêncio — nenhum plano marcado, resumo neutro, sem total (23/12/2026, ag21/ag03).
     reserva.planoInvalido = plano;
+    reserva.plano = null;
+    reserva.hora = null;
+    desenharReserva();
+  } else if (!plano && nome === "reservar" && reserva.planoInvalido) {
+    // /reservar limpo depois do deep link inválido: a flag não gruda.
+    reserva.planoInvalido = "";
+    if (!reserva.plano) reserva.plano = "adventure";
     desenharReserva();
   }
   const avisoPlano = $("#avisoPlanoInvalido");
@@ -1629,6 +1678,21 @@ function desenharIdades() {
 
 function desenharResumo() {
   atualizarBarqueiros();
+  if (reserva.planoInvalido || !reserva.plano) {
+    // Resumo neutro do deep link inválido: sem passeio, sem total, sem botão de pagar.
+    const set = (sel, txt) => { const el = $(sel); if (el) el.textContent = txt; };
+    set("#rsPasseio", "Nenhum passeio selecionado");
+    set("#rsData", `${dataBR(reserva.data)} (${diaSemana(reserva.data)})`);
+    set("#rsHora", "—"); set("#rsEncontro", "—"); set("#rsCalculo", "—");
+    set("#rsSubtotal", "—"); set("#rsTotal", "—"); set("#rsSinal", "—"); set("#bfTotal", "—");
+    const g0 = grupoDaReserva();
+    set("#rsPax", `${g0.pessoas} ${g0.pessoas === 1 ? "pessoa" : "pessoas"}`);
+    const v0 = $("#rsVoucherLinha"); if (v0) v0.hidden = true;
+    const gar = $("#rsGarantia"); if (gar) gar.textContent = "Escolha um passeio acima para ver o total e concluir a reserva.";
+    const nota = $("#resumoNota"); if (nota) nota.textContent = "Nenhum passeio foi selecionado por você ainda.";
+    for (const sel of ["#btnEnviarReserva", "#btnEnviarBarra"]) { const b = $(sel); if (b) b.textContent = "Escolha um passeio"; }
+    return;
+  }
   const p = planoPor(reserva.plano);
   const g = grupoDaReserva();
   const total = totalDaReserva(p, g);
@@ -1963,6 +2027,12 @@ function chaveDoEnvio(assinatura) {
 }
 
 function mostrarPagamento(pg) {
+  // 23/12/2026 (ag21): a ref vai para o endereço ANTES de sair para o checkout —
+  // voltar do InfinitePay (ou a aba recarregar) cai na tela de acompanhamento/retomada,
+  // igual ao Pix na página. Antes voltava para o formulário limpo, travado 30 min.
+  if (RetornoPagamento.REF.test(String(pg.ref))) {
+    try { history.replaceState(history.state, "", "/reservar?pagamento=" + pg.ref); } catch (e) { /* segue sem */ }
+  }
   const p = planoPor(reserva.plano);
   const g = grupoDaReserva();
   const alvo = $("#reservaFeita");
@@ -2071,6 +2141,8 @@ const RetornoPagamento = {
     if (extra.banana) linhas.push(`Banana boat: ${extra.banana} ${extra.banana === 1 ? "pessoa" : "pessoas"}`);
     if (extra.volta) linhas.push(`Volta de barco: ${extra.volta} ${extra.volta === 1 ? "pessoa" : "pessoas"}`);
     linhas.push(`Valor pago pelo site: ${BRL(st.valor)}`);
+    const linhaInd = Indicacao.linhaWhatsApp();
+    if (linhaInd) linhas.push(linhaInd);
     if (Number(st.saldo) > 0) linhas.push(`Saldo no dia: ${BRL(st.saldo)}`);
     if (extra.nome) linhas.push("", `Nome: ${extra.nome}`);
     if (extra.tel) linhas.push(`WhatsApp: ${extra.tel}`);
@@ -2168,11 +2240,66 @@ const RetornoPagamento = {
       }
     } catch (e) { /* sem armazenamento */ }
   },
+  // 23/12/2026 (ag21): pagamento recente guardado neste navegador (volta do checkout
+  // sem ?pagamento=, aba descartada, 409 duplicado) vira oferta de retomada.
+  recente() {
+    try {
+      let melhor = null;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith("trindade.pg.")) continue;
+        const ref = k.slice("trindade.pg.".length);
+        if (!this.REF.test(ref)) continue;
+        const v = JSON.parse(localStorage.getItem(k) || "null");
+        const t = Number(v && v.t) || 0;
+        if (Date.now() - t > 40 * 60 * 1000) continue; // vaga segurada ~35 min
+        if (!melhor || t > melhor.t) melhor = { ref, t };
+      }
+      return melhor;
+    } catch (e) { return null; }
+  },
+  async oferecerRetomada() {
+    const rec = this.recente();
+    if (!rec) return false;
+    if (new URLSearchParams(location.search).get("pagamento") === rec.ref) return false;
+    const st = await this.consultar(rec.ref);
+    if (!st || !st.ok || st.status === "expirado") {
+      if (st && st.status === "expirado") { try { localStorage.removeItem(this.chave(rec.ref)); } catch (e) {} }
+      return false;
+    }
+    const alvo = $("#reservaFeita"), form = $("#formReserva");
+    if (!alvo) return false;
+    const pago = st.status === "pago";
+    alvo.innerHTML = `<div class="caixa confirma">
+      <div><h2>${pago ? "Você já pagou uma reserva" : "Retomar pagamento"}</h2>
+      <p>${pago ? "Encontramos um pagamento confirmado neste aparelho. Veja o código da reserva."
+        : "Você começou uma reserva e a vaga ainda está segurada por alguns minutos. Continue o pagamento de onde parou — não precisa fazer outro pedido."}</p></div>
+      ${st.passeio ? `<div class="linhas"><div class="linha"><span>Passeio</span><b>${esc(st.passeio)}</b></div>
+      ${st.data ? `<div class="linha"><span>Data</span><b class="num">${esc(dataBR(st.data))}${st.hora ? " · " + esc(st.hora) : ""}</b></div>` : ""}
+      ${st.valor ? `<div class="linha linha-ouro"><span>Valor</span><b class="num">${esc(BRL(st.valor))}</b></div>` : ""}</div>` : ""}
+      <a class="btn btn-primario btn-largo" href="/reservar?pagamento=${rec.ref}">${pago ? "Ver minha reserva paga" : "Retomar pagamento"}</a>
+      <button class="btn btn-secundario btn-largo" type="button" data-descartar-retomada>Descartar e fazer outro pedido</button>
+    </div>`;
+    alvo.hidden = false;
+    if (form) form.hidden = true;
+    rolarAte(alvo); focarTitulo(alvo);
+    const btn = alvo.querySelector("[data-descartar-retomada]");
+    if (btn) btn.onclick = () => {
+      try { localStorage.removeItem(this.chave(rec.ref)); } catch (e) {}
+      alvo.hidden = true; if (form) form.hidden = false;
+      desenharReserva(); window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    return true;
+  },
   // Página aberta de volta pelo Asaas: /reservar?pagamento=<ref>
   aoVoltar() {
     this.limparAntigos();
     const ref = new URLSearchParams(location.search).get("pagamento");
-    if (!ref || !this.REF.test(ref)) return;
+    if (!ref || !this.REF.test(ref)) {
+      // Sem ref na URL: se há pagamento recente guardado, oferece retomar (só no /reservar).
+      if (location.pathname === "/reservar") this.oferecerRetomada();
+      return;
+    }
     const alvo = $("#reservaFeita"), form = $("#formReserva");
     if (!alvo || !form) return;
     form.hidden = true;
@@ -2265,7 +2392,14 @@ async function tentarPagarDeNovo(ref, btn) {
   try {
     const r = await chamarAPI("/api/pagamento/novo-link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref }) });
     const link = r.corpo && r.corpo.pagamento ? linkAsaasSeguro(r.corpo.pagamento.link) : null;
-    if (r.status === 200 && link) { location.href = link; return; }
+    if (r.status === 200 && link) {
+      const refNova = r.corpo.pagamento.ref;
+      if (RetornoPagamento.REF.test(String(refNova))) {
+        RetornoPagamento.guardar(refNova, RetornoPagamento.lerDados(ref));
+        try { history.replaceState(history.state, "", "/reservar?pagamento=" + refNova); } catch (e) { /* segue */ }
+      }
+      location.href = link; return;
+    }
     torrada((r.corpo && r.corpo.erro) || "Não foi possível gerar o link agora. Tente de novo em instantes.");
   } catch (e) { torrada("Não foi possível gerar o link agora. Confira a internet e tente de novo."); }
   if (btn) btn.disabled = false;
@@ -2383,6 +2517,7 @@ function ligarFormaPagamento() {
 }
 
 function rotularBotaoEnvio(p) {
+  if (reserva.planoInvalido || !reserva.plano) return; // resumo neutro já rotulou
   const pagaNoSite = pagaNoSitePlano(p);
   ligarFormaPagamento();
   const bloco = $("#blocoFormaPagamento");
@@ -2625,7 +2760,10 @@ function ligarReserva() {
       if (abaWA) abaWA.close();
       const motivo = resultado.corpo && resultado.corpo.motivo;
       if (motivo === "duplicado") {
-        torrada("Já recebemos um pedido igual há poucos minutos. Se for outro grupo, aguarde alguns minutos e tente de novo.");
+        // Pedido igual já existe: se este aparelho guarda o pagamento dele, retoma em vez de travar.
+        RetornoPagamento.oferecerRetomada().then(mostrou => {
+          if (!mostrou) torrada("Já recebemos um pedido igual há poucos minutos. Se for outro grupo, aguarde alguns minutos e tente de novo.");
+        });
         return;
       }
       if (motivo === "chave_em_uso") { chaveEnvio = null; torrada("Não foi possível enviar agora. Tente de novo."); return; }

@@ -55,6 +55,7 @@ const inserir = (codigo, nome, tipo, status) => db.prepare(
 inserir("ana23456", "Ana Luiza Teste", "Vendedor", "ativo");
 inserir("pous2345", "Pousada Teste", "Pousada", "ativo");
 inserir("pend2345", "Pendente Teste", "Vendedor", "pendente");
+inserir("rest2345", "Restaurante Teste", "Restaurante", "ativo");
 
 // 1) Scan do QR grava linha com data/hora e mantém o contador.
 {
@@ -118,6 +119,26 @@ inserir("pend2345", "Pendente Teste", "Vendedor", "pendente");
     r.status + " " + JSON.stringify(linha));
 }
 
+// 5b) Restaurante ativo também comissiona R$ 10/pessoa (decisão do dono 23/12/2026):
+// manual confirmada e reserva do site (plaquinha /voucher60?parceiro=<código>).
+{
+  const rm = await admin("/api/admin/reservas", { plano: "essencial", data: DATA_ONTEM, hora: 14, pax: 2,
+    nome: "Cliente Restaurante", indicado_por: "rest2345" });
+  const jm = await rm.json().catch(() => ({}));
+  checar("restaurante ativo (manual): comissão R$ 20 (2 pessoas)", rm.status === 200 && jm.comissao_valor === 20, JSON.stringify(jm));
+  const amanha = new Date(hoje + "T12:00:00Z"); amanha.setUTCDate(amanha.getUTCDate() + 4);
+  const corpo = { plano: "adventure", data: amanha.toISOString().slice(0, 10), hora: 8, pax: 3, adultos: 2, criancas: 1, idadesCriancas: [10],
+    nome: "Cliente Plaquinha", telefone: "24999990003", origem: "direto", aceiteTermos: true, termoVersao: "v0-provisorio",
+    "cf-turnstile-response": "XXXX.DUMMY.TOKEN.XXXX", indicacao: "rest2345" };
+  const r = await w.default.fetch(new Request(ORIGEM + "/api/reservas", { method: "POST",
+    headers: { origin: ORIGEM, "content-type": "application/json", "cf-connecting-ip": "10.8.8.9" },
+    body: JSON.stringify(corpo) }), ENV);
+  const linha = db.prepare("SELECT indicado_por, comissao_valor, voucher FROM reservas WHERE telefone = '24999990003' ORDER BY criado_em DESC LIMIT 1").get();
+  checar("reserva do site via plaquinha de restaurante: comissão R$ 20 (2 pagantes, criança fora) e voucher R$ 120",
+    [200, 201].includes(r.status) && linha?.indicado_por === "rest2345" && Number(linha?.comissao_valor) === 20 && Number(linha?.voucher) === 120,
+    r.status + " " + JSON.stringify(linha));
+}
+
 // 6) Visão diária: scans, indicadas, manual sem indicação e comissão a pagar.
 {
   await admin("/api/admin/reservas", { plano: "essencial", data: DATA_ONTEM, hora: 13, pax: 2, nome: "Sem Indicacao" });
@@ -130,6 +151,8 @@ inserir("pend2345", "Pendente Teste", "Vendedor", "pendente");
   checar("comissão a pagar inclui pousada (R$ 30 da manual confirmada)", (j.comissaoAPagar || []).some(x => x.codigo === "pous2345" && Number(x.valor) === 30),
     JSON.stringify(j.comissaoAPagar));
   checar("comissão já paga da Ana Luiza não aparece a pagar", !(j.comissaoAPagar || []).some(x => x.codigo === "ana23456"));
+  checar("comissão a pagar inclui restaurante (R$ 20 da manual confirmada)", (j.comissaoAPagar || []).some(x => x.codigo === "rest2345" && Number(x.valor) === 20),
+    JSON.stringify(j.comissaoAPagar));
 }
 
 // 7) Mensagem do WhatsApp: com e sem indicação (app.js em processo, localStorage falso).

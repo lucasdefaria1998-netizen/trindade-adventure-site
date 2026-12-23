@@ -28,11 +28,14 @@
         var p = j.parceiro;
         desenharGrafico(j); mostrarComodidades(p); $("pBusca").hidden = !Rec;
         $("pTitulo").textContent = p.nome;
-        var vend = ["Vendedor", "Barqueiro", "Guia", "Pousada"].includes(p.tipo); // comissionado: comissão, sem voucher
+        var vend = ["Vendedor", "Barqueiro", "Guia", "Pousada"].includes(p.tipo); // só indicação: comissão, sem voucher
+        var restaurante = p.tipo === "Restaurante"; // 23/12/2026: aceita voucher E ganha comissão de indicação
         var aprovado = p.tipo === "Pousada" ? "aprovada" : "aprovado";
         $("pSub").textContent = p.tipo + " parceir" + (p.tipo === "Pousada" ? "a" : "o") + " · Trindade Adventure" + (p.status === "ativo" ? " · " + aprovado : p.status === "recusado" ? " · desativado" : "");
         $("pPendente").textContent = vend
           ? "Seu cadastro está em aprovação. O QR Code de indicação já pode ser impresso; a comissão de R$ 10 por pessoa indicada passa a valer assim que a Trindade Adventure aprovar."
+          : restaurante
+          ? "Seu cadastro está em aprovação. Os QR Codes já podem ser impressos; o voucher e a comissão de R$ 10 por pessoa indicada passam a valer assim que a Trindade Adventure aprovar."
           : "Seu cadastro está em aprovação. Os QR Codes já podem ser impressos; o voucher passa a valer assim que a Trindade Adventure aprovar.";
         $("pPendente").hidden = p.status !== "pendente";
         $("pMicDica").textContent = p.tipo === "Restaurante"
@@ -40,8 +43,11 @@
           : vend ? "Toque e fale: “minhas indicações”, “imprimir QR”, “atualizar”."
           : "Toque e fale: “minhas vendas”, “imprimir QR”, “atualizar”.";
         var rep = $("pRepasse");
+        var comRest = restaurante && j.comissoes ? j.comissoes.totais : null;
         rep.textContent = (vend ? "Você ganha R$ 10 por pessoa de cada passeio fechado por quem leu o seu QR Code. A comissão conta quando o passeio é pago e vai por Pix" + (p.pix ? " na chave " + p.pix : "") + "."
-          : "Repasse dos vouchers: todo dia a partir das 19h, por Pix" + (p.pix ? " na chave " + p.pix : "") + ".") +
+          : "Repasse dos vouchers: todo dia a partir das 19h, por Pix" + (p.pix ? " na chave " + p.pix : "") + "." +
+            (restaurante ? " Você também ganha R$ 10 por pessoa de cada passeio fechado por quem leu o seu QR Code de indicação (inclusive a plaquinha do voucher); a comissão conta quando o passeio é pago." +
+              (comRest ? " Comissão de indicação: " + real(comRest.aReceber) + " a receber · " + real(comRest.pago) + " já recebido." : "") : "")) +
           (p.termoVersao ? " Termo de compromisso aceito em " + dataBR(p.termoAceitoEm) + "." : " Termo de compromisso ainda não aceito — fale com a equipe.");
         rep.hidden = false;
         $("pQtd").textContent = j.totais.quantidade; $("pPessoas").textContent = j.totais.pessoas;
