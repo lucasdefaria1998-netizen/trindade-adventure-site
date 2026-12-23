@@ -1345,3 +1345,12 @@ details summary{min-height:44px;display:flex;align-items:center}
   /* Metade vazia em tela larga: a cabeça usa a largura toda, o texto segue legível. */
   .pagina-cabeca{max-width:980px}
 }
+
+/* Pagina /voucher60 (23/12/2026): so 2 passeios tem voucher, entao a grade
+   fica em 2 colunas iguais no desktop (a grade da home e de 3). */
+@media(min-width:1024px){
+  .grade-voucher60{grid-template-columns:1fr 1fr}
+  .grade-voucher60 .galeria{height:320px}
+}
+.grade-voucher60{margin:24px 0 0;padding:0;overflow:visible}
+.voucher60-nota{margin-top:16px}

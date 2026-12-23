@@ -1,61 +1,105 @@
-# Correção total pós-30-agentes (22/12/2026)
+# Página /voucher60 — passeios com voucher de R$ 60 (QR do parceiro)
 
-Ordem do usuário 19:13: "Corrige tudo, incluindo o lote de texto".
-Fonte: testes-30-agentes-pos-infinitepay-2026-12-22/VEREDITO.md (itens 1–23 + lote de texto).
-Base: infinitepay-checkout-2026-12-22 (deployment 31d40a2e, rollback c92c87cd).
-Quatro frentes em frentes/ (dinheiro, vagas-seguranca, front-texto, parceiro-voucher),
-merge de 3 vias + integração com 45 conflitos resolvidos.
+Preparado em 23/12/2026, **não publicado**. Cópia da produção
+`correcao-total-2026-12-22/` (deployment `d8fa2f0a`), sem `frentes/` e sem
+screenshots antigos. Publicação só com ok explícito do usuário.
 
-## Testes (baseline → integrado)
-- harness/check.mjs: 89/93 → 97/97
-- textos-voucher 63/63 · infinitepay-unit 16/16 · indicação 19/19 ·
-  galhetas/sono 10/10 · dinheiro-correcoes 32/32 (novo) ·
-  vagas-seguranca 47/47 (novo) · parceiro-voucher 27/27 (novo) · pagamento 150/150
-- QA visual local mobile 390 + desktop (screenshots-correcao-total/): home, passeios,
-  reservar, Boat, parceiro, confirmação simulada Boat Praia do Rancho voucher R$120.
+## Pedido
 
-## Escolhas provisórias (dono pode reverter)
-Diversão R$150 sem voucher (valor que o worker já cobrava); Cabeça do Índio fora do
-/reservar; Pescaria pública R$900/pessoa 5h sem venda online; City Tour transporte não
-incluso; voucher/comissão por pessoa pagante; Mamanguá/Saco Bravo R$460 (roteiro
-atendimento-whatsapp.md alinhado); oversell fechado sem mudar capacidade; "Quem leva
-você" vazia removida; /cameras fora do ar/indexação; links ICMBio corrigidos p/ URL
-oficial verificada; estorno InfinitePay manual com alerta (provedor sem API de estorno);
-pousadas aprovadas sem vitrine nova (decisão pendente do dono).
+QR Code físico no parceiro (ex.: restaurante Na Chapa: "aqui você tem um
+voucher de 60 reais, entenda mais") levando a uma página só com os passeios
+que têm voucher.
 
-## Publicação — BLOQUEADA em 22/12 ~19:55
-Cartão de aprovação Cloudflare expirou sem resposta na primeira leitura da API.
-Nada alterado em produção. Para publicar: usuário presente aprovar o cartão
-(de preferência "sempre permitir"), então: confirmar canônico/rollback → env
-INFINITEPAY_ATIVO=1 se não houver secret → pré-checagem + migração 0012 no D1 →
-Direct Upload texto cru → verificação visual ao vivo → SECOES.md + GitHub
-branch producao-2026-12-22. Teste real R$1 segue do usuário.
+## Quais passeios têm voucher (evidência nos dados)
 
-## Publicação — 22/12/2026 20:24 -03 (NO AR)
+Tabela `PLANOS` do worker (`site/_worker.js`, linhas ~1517–1534; mesma tabela
+no `app.js`, conferida pela harness):
 
-- Ordem do usuário às 19:57 -03 ("Tenta publicar agora, estou aqui pra aprovar").
-  Canônico confirmado antes: `31d40a2e` (rollback).
-- Pré-checagem D1: nenhum `transaction_nsu` duplicado. Migração 0012 aplicada
-  (tabelas `pagamento_alertas`, `pagamento_reconciliacao`, índice UNIQUE parcial
-  de replay). Env de produção `INFINITEPAY_ATIVO=1` (plain_text) criado — não havia
-  secret `INFINITEPAY_API_KEY`; demais env/bindings intactos.
-- Direct Upload: 17 assets novos em texto cru (`base64:false`; gzip só como
-  transporte dentro da chamada, descomprimido antes do envio), upsert de 551
-  hashes, check-missing zerado. Worker exato encenado em tabela temporária no D1
-  para montar o deployment e tabela apagada em seguida (conferido: não restou).
-- **Deployment `d8fa2f0a`** (d8fa2f0a-da35-4f6e-9f66-8b9eca364124), production,
-  estágio deploy success 23:24:05 UTC / 20:24 -03, canônico confirmado na API.
-  Rollback: `31d40a2e`.
-- **Verificação ao vivo** (trindadeadventury.com.br, ~20:25 -03): home com
-  Adventure R$130, Diversão R$150 sem voucher, Galhetas/Sono Rancho 8h30/11h,
-  pousada R$10/pessoa sem voucher; `/reservar` íntegro; `/passeios/boat` Rancho
-  8h30/11h e voucher por pagante; `/parceiro` pousada só QR de indicação + R$10;
-  `/api/clima` 200; `/api/disponibilidade?data=2026-12-29` 200 com
-  `pagamentoOnline` (essencial/adventure/boat/galhetas/praia-do-sono/diversao,
-  100%) e horários barco [8.5,11].
-- **QA visual renderizada** mobile 390 + desktop (`screenshots-publicacao/`,
-  artefato exato + atributo `data-pagamento-online` que o worker injeta ao vivo):
-  home, passeios, reservar ("Concluir reserva e pagar", total R$260 Adventure
-  2 pax), Boat, parceiro — sem overflow, sem botão de fechamento por WhatsApp.
-- Nenhuma reserva, pagamento, link real ou scan de QR criado. **Pendente:** só o
-  teste real de R$1 pago pelo usuário.
+- `adventure`: R$ 130, **voucher 60** ✅
+- `boat`: R$ 400, **voucher 60** ✅
+- `essencial` R$ 80, `galhetas` R$ 200, `praia-do-sono` R$ 250,
+  `diversao` R$ 150, `pescaria` R$ 900: voucher **0** ❌
+
+Só Adventure e Boat entraram. Voucher por pessoa pagante (criança não gera),
+já incluído no preço, usado inteiro num lugar só no dia do passeio, nos
+restaurantes e parceiros do voucher — nunca em pousadas (texto igual ao da
+página `/onde-usar-meu-voucher`).
+
+## Rota: /voucher60 (não /voucher)
+
+`/voucher` já existe e é a página de **resgate** do voucher no balcão
+(`/v/<código>` → `/voucher`, `_worker.js` ~547–557). Usar esse endereço
+quebraria o resgate. A página nova é **`/voucher60`**:
+`https://trindadeadventury.com.br/voucher60`.
+
+Indicação de parceiro preservada: `?parceiro=<código>` nesta página é
+capturado pelo `app.js` (`Parceiro.capturar`) como em qualquer outra, e o
+registro `/p/<código>` / comissão de R$ 10 por pessoa não foi tocado.
+Se quiserem comissão pro restaurante que exibe a plaquinha, dá pra imprimir
+uma versão com `?parceiro=<código dele>` — decisão do usuário, não feita aqui.
+
+## O que mudou (4 arquivos, diff em `voucher60.diff`)
+
+- `site/index.html`: rota `/voucher60` no site-config + seção nova
+  `data-secao="voucher60"` (cabeça, "Como funciona", cards Adventure/Boat com
+  foto, preço, inclusos, encontro e botões Saiba mais / Reservar
+  `?plano=adventure|boat`); `?v=` do CSS trocado para `20261223-voucher60`.
+- `site/estilo.css` + `site/estilo.min.css`: grade de 2 colunas no desktop
+  (a da home é fileira de 3) e respiro da nota final. Sem JS novo.
+- `site/sitemap.xml`: entrada `/voucher60`.
+
+Nenhuma mudança em `_worker.js`, `app.js`, preços ou fluxo de reserva/pagamento.
+
+## Testes
+
+- `node harness/check.mjs`: **97/97** (antes e depois).
+- `testar-textos-voucher.mjs`: **63/63**.
+- `testar-parceiro-voucher-correcao-unit.mjs`: **27/27**.
+- `testar-passeios-galhetas-sono-unit.mjs`: **10/10**.
+- Visual (servidor local + Chromium, `screenshots-voucher60/shot.mjs`):
+  mobile 390px e desktop 1280px, seção certa visível, título/meta certos,
+  só os 2 cards, **sem overflow horizontal** (390/390 e 1280/1280), texto
+  legível. Screenshots: `screenshots-voucher60/voucher60-mobile.png` e
+  `voucher60-desktop.png`.
+
+## QR e plaquinha (`qr-plaquinha/`)
+
+- `qr-voucher60-2048.png` — QR 2048×2048 pra
+  `https://trindadeadventury.com.br/voucher60`, gerado com a mesma biblioteca
+  do site (`site/vendor/qrcode-generator-0.14.0.js`, nível M). Sem decodificador
+  disponível no ambiente para conferir a leitura de volta — conferir com a
+  câmera do celular antes de imprimir em quantidade.
+- `plaquinha-voucher60-a5.png` / `.pdf` — A5 300dpi (1748×2480):
+  "Aqui você tem voucher de R$ 60 — nos passeios Adventure e Boat" + QR +
+  "Aponte a câmera do celular e entenda como funciona" + URL.
+
+## Falta para publicar
+
+1. Ok explícito do usuário (rota `/voucher60`, texto da página e da plaquinha).
+2. Publicar esta cópia (assets como texto puro, nunca base64/gzip), registrar
+   rollback `d8fa2f0a`, conferir a tela renderizada em produção no mobile,
+   atualizar `SECOES.md` e subir o código pro GitHub.
+3. Só depois imprimir/colocar a plaquinha — o QR aponta pra uma página que
+   ainda não existe em produção (hoje responderia 404).
+
+## Publicação — 23/12/2026 (NO AR)
+
+- Ok explícito do usuário às 10:00 -03 ("Aprovado, publica a página do voucher").
+  Canônico confirmado antes: `d8fa2f0a` (rollback).
+- Direct Upload: só os 4 assets novos (`index.html`, `estilo.css`,
+  `estilo.min.css`, `sitemap.xml`) em texto cru (`base64:false`), hashes
+  conferidos por SHA-256 antes do envio, upsert dos 551 hashes, check-missing
+  zerado. Payload encenado em tabela temporária no D1 e tabela apagada em
+  seguida (conferido: não restou). Worker e `_headers` idênticos aos de
+  produção — indicação/comissão e resgate `/v/<código>` intocados.
+- **Deployment `38cae0ae`** (38cae0ae-4097-4642-afbb-ed1c07d9da52), production,
+  criado 13:16:49 UTC / 10:16 -03. Rollback: `d8fa2f0a`.
+- Verificação ao vivo: `/voucher60` oscilou 200/404 nos primeiros minutos de
+  propagação e estabilizou em 200 (conferido 3× seguidas às 10:42 -03, título
+  "Passeios com voucher de R$ 60 em Trindade"); home 200, `/reservar` 200,
+  `/api/clima` 200. `/voucher` direto responde 404 como antes (o resgate é
+  `/v/<código>`, que serve a página internamente; worker inalterado).
+- QA visual renderizada com os bytes de produção (`screenshots-publicacao/`):
+  mobile 390px e desktop 1280px, seção voucher60 visível, só os cards
+  Adventure R$ 130 e Boat R$ 400, sem overflow horizontal.
+- QR/plaquinha já podem ser impressos: o QR aponta pra página no ar.

@@ -179,6 +179,13 @@
       "titulo": "Onde usar meu voucher em Trindade | Trindade Adventure",
       "descricao": "Restaurantes, quiosques, bancas, banana boat e estacionamento parceiros em Trindade onde o voucher de R$ 60 dos passeios vale."
     },
+    "/voucher60": {
+      "secao": "voucher60",
+      "titulo": "Passeios com voucher de R$ 60 em Trindade | Trindade Adventure",
+      "descricao": "Trindade Adventure (R$ 130) e Trindade Boat (R$ 400) incluem voucher de R$ 60 por pessoa pagante para usar nos restaurantes e parceiros do voucher em Trindade.",
+      "imagem": "/assets/og-adventure-praia-meio.jpg",
+      "imagemAlt": "Praia do Meio, em Trindade, com a ponta de pedras e o morro coberto de mata"
+    },
     "/passeios/diversao": {
       "secao": "passeios",
       "foco": {
@@ -262,8 +269,8 @@
      (defer) troca para "all". Sem JavaScript, o <noscript> carrega do jeito normal. Até a fonte
      carregar, o texto aparece na fonte do sistema, com métricas parecidas. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Work+Sans:wght@400;500;600;700&display=swap" media="print" data-async>
-<link rel="stylesheet" href="/estilo.min.css?v=20261222-correcao-total" media="print" data-async>
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Work+Sans:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261222-correcao-total"></noscript>
+<link rel="stylesheet" href="/estilo.min.css?v=20261223-voucher60" media="print" data-async>
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Work+Sans:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/estilo.min.css?v=20261223-voucher60"></noscript>
 <script src="/boot.js?v=20261125-pular" defer></script>
 <link rel="preload" as="image" href="/assets/otim/abertura-t3-fim-retrato-864.webp" media="(max-width: 640px)" fetchpriority="high">
 <link rel="preload" as="image" href="/assets/abertura-t3-fim-1920.webp" media="(min-width: 641px)" fetchpriority="high">
@@ -1999,6 +2006,86 @@
     <div class="parceiro-detalhe-corpo"></div>
     <form method="dialog"><button class="btn btn-secundario" type="submit">Fechar</button></form>
   </dialog>
+</section>
+
+<!-- ======================= PASSEIOS COM VOUCHER (QR do parceiro) =======================
+     23/12/2026: pagina do QR fisico no parceiro (ex.: restaurante Na Chapa: "aqui voce tem
+     um voucher de 60 reais, entenda mais"). So os passeios com voucher de R$ 60 nos dados
+     (PLANOS do _worker.js/app.js): Adventure e Boat. A rota NAO e /voucher: esse endereco
+     e a pagina de resgate do voucher no balcao (/v/<codigo>). Indicacao de parceiro segue
+     valendo: ?parceiro=<codigo> nesta pagina e capturado pelo app.js como em qualquer outra. -->
+<section class="secao" id="voucher60" data-secao="voucher60" aria-labelledby="titulo-voucher60" hidden>
+  <header class="pagina-cabeca">
+    <h1 data-titulo id="titulo-voucher60">Passeios com voucher de R$ 60</h1>
+    <p>Dois passeios da Trindade Adventure já incluem <b>R$ 60 de voucher por pessoa pagante</b> para usar nos restaurantes e parceiros do voucher em Trindade. O voucher já está dentro do preço — não é um valor a mais.</p>
+  </header>
+
+  <div class="caixa voucher-regra">
+    <h2>Como funciona</h2>
+    <ul class="lista-check">
+      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Reserve pelo site</b> um dos passeios abaixo e pague por Pix ou cartão. A confirmação vem logo depois do pagamento.</span></li>
+      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Cada pessoa pagante ganha <b>R$ 60 de voucher</b>. Criança que não paga não gera voucher.</span></li>
+      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>No dia do passeio, no parceiro, leia o QR Code do balcão e digite o código da sua reserva (TA-…). O voucher da reserva é usado inteiro num lugar só.</span></li>
+      <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Vale nos <b>restaurantes e parceiros do voucher</b> (quiosque, bancas, banana boat e estacionamento). <a class="link-texto" href="/onde-usar-meu-voucher">Veja onde usar</a>. O voucher não vale em pousadas.</span></li>
+    </ul>
+  </div>
+
+  <h2 class="sr">Passeios que incluem o voucher</h2>
+  <div class="grade-passeios grade-voucher60">
+      <article class="card-passeio card-destaque" data-href="/passeios/adventure">
+        <div class="galeria">
+          <div class="galeria-trilho" tabindex="0" role="region" aria-label="Foto do Trindade Adventure">
+            <figure class="galeria-slide">
+              <img src="/assets/otim/drone-meio-0913-960.webp" srcset="/assets/otim/drone-meio-0913-480.webp 480w, /assets/otim/drone-meio-0913-960.webp 960w, /assets/otim/drone-meio-0913-1280.webp 1280w" sizes="(max-width: 760px) 92vw, 560px" width="1280" height="720" alt="Praia do Meio, em Trindade, vista de drone: a ponta de pedras e o mar verde" loading="lazy" decoding="async">
+            </figure>
+          </div>
+        </div>
+        <div class="card-corpo">
+          <a class="sr" href="/passeios/adventure">Ver detalhes do passeio Trindade Adventure</a>
+          <p class="card-chamada">Inclui voucher de R$ 60</p>
+          <h3>Trindade Adventure</h3>
+          <p class="card-preco"><b>R$ 130</b><span>por pessoa</span><span class="card-duracao">≈3h</span></p>
+          <ul class="lista-check card-inclusos">
+            <li>Snorkel com máscara na piscina natural</li>
+            <li>Cachoeira da Pedra que Engole</li>
+            <li><span><b>Voucher de R$ 60</b> por pessoa pagante, para usar nos parceiros</span></li>
+          </ul>
+          <p class="card-garantia">Encontro na Praia do Meio, placa das trilhas · cancelamento gratuito até 12h antes da saída</p>
+          <div class="card-acoes">
+            <a class="btn btn-secundario" href="/passeios/adventure">Saiba mais</a>
+            <a class="btn btn-primario" href="/reservar?plano=adventure">Reservar</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="card-passeio" data-href="/passeios/boat">
+        <div class="galeria">
+          <div class="galeria-trilho" tabindex="0" role="region" aria-label="Foto do Trindade Boat">
+            <figure class="galeria-slide">
+              <img src="/assets/otim/boat-enseada-morro-960.webp" srcset="/assets/otim/boat-enseada-morro-480.webp 480w, /assets/otim/boat-enseada-morro-960.webp 960w, /assets/otim/boat-enseada-morro-1080.webp 1080w" sizes="(max-width: 760px) 92vw, 560px" width="1080" height="720" alt="Enseada de água verde-azulada com ondas pequenas e um morro coberto de mata ao fundo. Foto: FotosIncriveis.com.br (uso autorizado)" loading="lazy" decoding="async">
+            </figure>
+          </div>
+        </div>
+        <div class="card-corpo">
+          <a class="sr" href="/passeios/boat">Ver detalhes do passeio Trindade Boat</a>
+          <p class="card-chamada">Inclui voucher de R$ 60</p>
+          <h3>Trindade Boat</h3>
+          <p class="card-preco"><b>R$ 400</b><span>por pessoa</span><span class="card-duracao">≈8h</span></p>
+          <ul class="lista-check card-inclusos">
+            <li>Barco — 5 paradas de praia, mais o almoço</li>
+            <li>Snorkel com máscara na piscina natural</li>
+            <li><span><b>Voucher de R$ 60</b> por pessoa pagante, para usar nos parceiros</span></li>
+          </ul>
+          <p class="card-garantia">Encontro na Praia do Rancho, às 8h30 ou às 11h · cancelamento gratuito até 12h antes da saída</p>
+          <div class="card-acoes">
+            <a class="btn btn-secundario" href="/passeios/boat">Saiba mais</a>
+            <a class="btn btn-primario" href="/reservar?plano=boat">Reservar</a>
+          </div>
+        </div>
+      </article>
+  </div>
+
+  <p class="nota voucher60-nota">Os demais passeios não incluem voucher. Quer ver todos? <a class="link-texto" href="/passeios">Todos os passeios</a>.</p>
 </section>
 
 <!-- ======================= PESCARIA ======================= -->
