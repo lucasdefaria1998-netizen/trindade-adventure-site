@@ -185,3 +185,16 @@ plaquinha 2 pagantes + criança = comissão R$ 20 e voucher R$ 120, comissão a 
 harness 97/97, correcao-30agentes 45/45, dinheiro 32/32, infinitepay 16/16, pagamento 150/150,
 vagas-seguranca 47/47, parceiro-voucher 27/27, textos-voucher 63/63, galhetas-sono 10/10, pixel 9/9,
 origem-campanha 19/19. Nenhuma reserva/pagamento real criado.
+
+## Publicação — 23/12/2026 12:03 (America/Sao_Paulo)
+
+Publicado após o usuário confirmar presença às 11:59 ("Estou aqui, tenta publicar de novo";
+a tentativa anterior tinha travado num cartão expirado sem tocar produção).
+Deployment `2988277d` (2988277d-69e2-4075-a481-c949c03704de), production, branch main,
+rollback `38cae0ae`. Assets em texto cru (`base64:false`, SHA-256 conferido), upsert de
+551 hashes, check-missing zerado, worker/headers com SHA conferido, tabela temporária de
+staging no D1 apagada após o deploy. Verificado ao vivo: `/`, `/voucher60`, `/reservar`
+e `/api/clima` em 200; screenshots mobile 390 + desktop de home/voucher60/reservar em
+`screenshots-publicacao/`, sem overflow, conferidos visualmente. GitHub: branch
+`producao-2026-12-22`, commit `4d29ad80` (38 arquivos de texto, sem segredos/binários/
+screenshots). Nenhuma reserva/pagamento real criado.

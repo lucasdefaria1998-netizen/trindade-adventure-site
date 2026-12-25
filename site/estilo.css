@@ -940,11 +940,17 @@ html[data-rota-atual="inicio"] .topbar:not(.is-scrolled) .nav a:not(.nav-cta){co
 .hero-colunas p:not(.hero-coluna-titulo){font-size:15px;line-height:1.5;color:#DDD8CB}
 .hero-colunas .link-seta{margin-top:auto;padding-top:4px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#F2EEE5}
 .hero-colunas .link-seta:focus-visible,#inicio>.hero .btn:focus-visible{outline:2px solid #F2EEE5;outline-offset:3px}
+/* 25/12/2026: o card do ponto de encontro tem DOIS links de mapa (trilhas e barcos);
+   empilha texto+link de cada um, senão no mobile os dois caem na mesma célula do grid. */
+.hero-colunas li.hero-coluna-encontro .link-seta{margin-top:0}
+.hero-colunas li.hero-coluna-encontro a + p{margin-top:10px}
 @media(max-width:860px){
   .hero-colunas{grid-template-columns:1fr;gap:8px}
   .hero-colunas li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;padding:12px 14px}
   .hero-colunas p:not(.hero-coluna-titulo){grid-column:1}
   .hero-colunas .link-seta{grid-column:2;grid-row:1 / span 2;margin:0;padding:0;min-height:44px}
+  .hero-colunas li.hero-coluna-encontro{display:flex;flex-direction:column;align-items:stretch;gap:2px}
+  .hero-colunas li.hero-coluna-encontro .link-seta{grid-column:auto;grid-row:auto;align-self:flex-start;white-space:normal;padding:10px 0;min-height:44px}
 }
 @media(max-width:640px){
   /* celular: a foto (recorte vertical: pedra da esquerda + água) ocupa o topo inteira, sem
